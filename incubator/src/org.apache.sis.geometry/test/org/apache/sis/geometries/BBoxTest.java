@@ -87,4 +87,16 @@ public class BBoxTest extends GeometryTest {
         assertEquals(0,  new BBox(CRS_3D, 0,0,0, 2,3,0).getVolume().getValue().doubleValue());
         assertThrows(UnsupportedOperationException.class, () -> new BBox(CRS_2D, 0,0, 4,5).getVolume());
     }
+
+    /**
+     * The signed distance is positive outside the box and negative inside.
+     */
+    @Test
+    public void testSignedDistance() {
+        final BBox box = new BBox(CRS_3D, 0,0,0, 2,2,2);
+        assertEquals( 3,                  box.signedDistance(Vector.of(5, 1, 1)),   TOLERANCE);
+        assertEquals( 2.8284271247461903, box.signedDistance(Vector.of(4, 4, 1)),   TOLERANCE);     // √8
+        assertEquals(-1,                  box.signedDistance(Vector.of(1, 1, 1)),   TOLERANCE);
+        assertEquals(-0.5,                box.signedDistance(Vector.of(1, 1, 1.5)), TOLERANCE);
+    }
 }

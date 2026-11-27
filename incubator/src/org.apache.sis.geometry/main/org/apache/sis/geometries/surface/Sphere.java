@@ -161,6 +161,17 @@ public sealed interface Sphere extends ParametricCurveSurface
     }
 
     /**
+     * Returns the signed distance from the ball bounded by this sphere to the given position:
+     * positive outside the ball, negative inside.
+     *
+     * @param  position  the position to measure, of the dimension of this sphere.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    default double signedDistance(final Vector<?> position) {
+        return position.distance(getCenter()) - getRadius();
+    }
+
+    /**
      * Returns the {@linkplain #getCenter() center} of this sphere, with the attributes of its data point.
      *
      * @see "ISO 19107:2019 section 6.4.4.8"

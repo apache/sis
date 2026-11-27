@@ -187,6 +187,48 @@ public sealed interface Capsule extends Surface
     }
 
     /**
+     * Returns the signed distance from the solid enclosed by this capsule to the given position:
+     * positive outside, negative inside.
+     *
+     * <ul>
+     *   <li>Exact for different radii, the surface being made of two spherical caps and a band of cone.</li>
+     *   <li>A capsule whose larger sphere contains the smaller one is that larger sphere.</li>
+     * </ul>
+     *
+     * @param  position  the position to measure, of the dimension of this capsule.
+     * @return the signed distance, in the units of the coordinate system axes.
+     *
+     * @see <a href="https://iquilezles.org/articles/distfunctions/">Round cone distance function, by Inigo Quilez</a>
+     */
+    default double signedDistance(final Vector<?> position) {
+        final double r1 = getRadiusBottom();
+        final double r2 = getRadiusTop();
+        final Vector<?> bottom = getDataPoints().getPosition(0).copy(DataType.DOUBLE);
+        final Vector<?> axis   = getDataPoints().getPosition(1).copy(DataType.DOUBLE).subtract(bottom);
+        final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(bottom);
+        final double l2 = axis.lengthSquare();
+        final double rr = r1 - r2;
+        final double a2 = l2 - rr * rr;
+        if (!(a2 > 0)) {
+            // One sphere contains the other, the capsule is the larger sphere.
+            return (r1 >= r2) ? offset.length() - r1 : offset.subtract(axis).length() - r2;
+        }
+        final double y  = offset.dot(axis);
+        final double z  = y - l2;
+        final double x2 = offset.combine(l2, axis, -y).lengthSquare();
+        final double y2 = y * y * l2;
+        final double z2 = z * z * l2;
+        final double k  = Math.signum(rr) * rr * rr * x2;
+        if (Math.signum(z) * a2 * z2 > k) {
+            return Math.sqrt(x2 + z2) / l2 - r2;                    // Nearest to the top cap.
+        }
+        if (Math.signum(y) * a2 * y2 < k) {
+            return Math.sqrt(x2 + y2) / l2 - r1;                    // Nearest to the bottom cap.
+        }
+        return (Math.sqrt(x2 * a2 / l2) + y * rr) / l2 - r1;       // Nearest to the band.
+    }
+
+    /**
      * Returns the centroid of this surface, which is on the axis of this capsule.
      * The two data points are interpolated, so the centroid gets their attributes.
      *

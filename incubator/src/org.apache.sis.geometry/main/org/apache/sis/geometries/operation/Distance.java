@@ -17,20 +17,123 @@
 package org.apache.sis.geometries.operation;
 
 import java.util.List;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.ToDoubleFunction;
+import org.apache.sis.geometries.BBox;
+import org.apache.sis.geometries.Geometry;
+import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Point;
+import org.apache.sis.geometries.surface.Capsule;
+import org.apache.sis.geometries.surface.Sphere;
+import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.Maths;
 import org.apache.sis.maths.Vectors;
 import org.apache.sis.maths.Vector;
 
 
 /**
- * Distance 2D processors.
+ * Distance computations between positions and geometries.
  *
  * @author Johann Sorel (Geomatys)
  */
 public final class Distance {
 
+    /**
+     * Number of iterations of the golden-section search along the axis of a capsule,
+     * enough to reach the precision of double values.
+     */
+    private static final int GOLDEN_SECTION_ITERATIONS = 80;
+
     private Distance(){}
+
+    /**
+     * Returns the signed distance between the solids enclosed by the two given geometries, as in collision detection:
+     * the gap between them when they are apart, zero or a negative value when they overlap.
+     * The solids intersect when the result is zero or negative.
+     *
+     * <ul>
+     *   <li>One of the geometries shall be a {@link Sphere} or a {@link Capsule}.</li>
+     *   <li>The other geometry may be a sphere, a capsule, a {@link BBox}, a {@link HyperPlane} or a {@link Plane}.
+     *       The planes are taken as infinite sheets without side.</li>
+     *   <li>The negative value is the depth of the overlap for two spheres or a sphere and a plane,
+     *       and an approximation of it otherwise.</li>
+     * </ul>
+     *
+     * @param  first   the first geometry.
+     * @param  second  the second geometry, in the reference system of the first one.
+     * @return the signed distance, in the units of the coordinate system axes.
+     * @throws OperationException if the geometries are not in the same reference system.
+     * @throws UnsupportedOperationException if the pair of geometry types is not supported.
+     */
+    public static double signedDistance(final Geometry first, final Geometry second) {
+        ProcessorUtils.ensureSameCRS(first, second);
+        if (first instanceof Sphere sphere) {
+            return signedDistance(second, sphere.getCenter()) - sphere.getRadius();
+        }
+        if (second instanceof Sphere sphere) {
+            return signedDistance(first, sphere.getCenter()) - sphere.getRadius();
+        }
+        if (first instanceof Capsule capsule) {
+            return alongAxis(capsule, (position) -> signedDistance(second, position));
+        }
+        if (second instanceof Capsule capsule) {
+            return alongAxis(capsule, (position) -> signedDistance(first, position));
+        }
+        throw new UnsupportedOperationException("The signed distance between a " + first.getGeometryType()
+                + " and a " + second.getGeometryType() + " is not supported.");
+    }
+
+    /**
+     * Returns the signed distance from the solid enclosed by the given geometry to the given position.
+     */
+    private static double signedDistance(final Geometry geometry, final Vector<?> position) {
+        return switch (geometry) {
+            case Sphere     cdt -> cdt.signedDistance(position);
+            case Capsule    cdt -> cdt.signedDistance(position);
+            case BBox       cdt -> cdt.signedDistance(position);
+            case HyperPlane cdt -> Math.abs(cdt.signedDistance(position));
+            case Plane      cdt -> cdt.distance(position);
+            default -> throw new UnsupportedOperationException(
+                    "The signed distance to a " + geometry.getGeometryType() + " is not supported.");
+        };
+    }
+
+    /**
+     * Returns the smallest signed distance between the solid enclosed by a capsule and a convex solid.
+     * The capsule is the union of the balls whose centers and radii are interpolated along its axis,
+     * so the signed distance to the balls is a convex function of the position along the axis,
+     * whose minimum is found by a golden-section search.
+     *
+     * @param  capsule         the capsule.
+     * @param  signedDistance  signed distance from the convex solid to a position.
+     * @return the smallest signed distance between the capsule and the convex solid.
+     */
+    private static double alongAxis(final Capsule capsule, final ToDoubleFunction<Vector<?>> signedDistance) {
+        final Vector<?> bottom = capsule.getDataPoints().getPosition(0).copy(DataType.DOUBLE);
+        final Vector<?> top    = capsule.getDataPoints().getPosition(1);
+        final double r1 = capsule.getRadiusBottom();
+        final double r2 = capsule.getRadiusTop();
+        final DoubleUnaryOperator distance = (t) -> signedDistance.applyAsDouble(bottom.lerp(top, t)) - (r1 + (r2 - r1) * t);
+        final double ratio = (Math.sqrt(5) - 1) / 2;
+        double lower = 0, upper = 1;
+        double t1 = upper - ratio * (upper - lower), d1 = distance.applyAsDouble(t1);
+        double t2 = lower + ratio * (upper - lower), d2 = distance.applyAsDouble(t2);
+        for (int i = 0; i < GOLDEN_SECTION_ITERATIONS; i++) {
+            if (d1 <= d2) {
+                upper = t2;
+                t2 = t1; d2 = d1;
+                t1 = upper - ratio * (upper - lower);
+                d1 = distance.applyAsDouble(t1);
+            } else {
+                lower = t1;
+                t1 = t2; d1 = d2;
+                t2 = lower + ratio * (upper - lower);
+                d2 = distance.applyAsDouble(t2);
+            }
+        }
+        return Math.min(Math.min(d1, d2), Math.min(distance.applyAsDouble(0), distance.applyAsDouble(1)));
+    }
 
     /**
      * Calculate distance between two points.

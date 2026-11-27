@@ -334,6 +334,25 @@ public final class BBox extends GeneralEnvelope implements Geometry {
     }
 
     /**
+     * Returns the signed distance from this box to the given position:
+     * positive outside the box, negative inside.
+     *
+     * @param  position  the position to measure, of the dimension of this box.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    public double signedDistance(final Vector<?> position) {
+        double outside = 0;
+        double inside  = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < getDimension(); i++) {
+            // Distance to the nearest face on this axis, negative if the position is between the faces.
+            final double q = Math.abs(position.get(i) - getMedian(i)) - getSpan(i) / 2;
+            outside += Math.max(q, 0) * Math.max(q, 0);
+            inside   = Math.max(inside, q);
+        }
+        return Math.sqrt(outside) + Math.min(inside, 0);
+    }
+
+    /**
      * Returns the span of this box on the given axis, or zero if that span is not positive.
      */
     private double length(final int dimension) {

@@ -179,4 +179,20 @@ public class CapsuleTest extends GeometryTest {
         assertThrows(UnsupportedOperationException.class, capsule::getCentroid);
         assertThrows(UnsupportedOperationException.class, capsule::getEnclosedVolume);
     }
+
+    /**
+     * The signed distance to a capsule of equal radii is the distance to its axis minus the radius.
+     * With different radii, the nearest part may be a cap or the band of cone.
+     */
+    @Test
+    public void testSignedDistance() {
+        assertEquals(2, capsule(1, 1, 0,0,0, 0,0,2).signedDistance(Vector.of(3, 0, 1)), TOLERANCE);
+        final Capsule cone = capsule(2, 1, 0,0,0, 0,0,2);
+        assertEquals(1.1622776601683795, cone.signedDistance(Vector.of(3, 0, 1)),   TOLERANCE);     // √10 − 2
+        assertEquals(3.220153254455,     cone.signedDistance(Vector.of(5, 0, 1.5)), TOLERANCE);
+        assertEquals( 3, cone.signedDistance(Vector.of(0, 0, -5)), TOLERANCE);
+        assertEquals( 7, cone.signedDistance(Vector.of(0, 0, 10)), TOLERANCE);
+        assertEquals(-2, cone.signedDistance(Vector.of(0, 0, 0)),  TOLERANCE);
+        assertEquals( 1, capsule(1, 3, 0,0,0, 0,0,1).signedDistance(Vector.of(0, 0, 5)), TOLERANCE);
+    }
 }

@@ -20,7 +20,10 @@ import java.util.List;
 import javax.measure.Quantity;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryFactory;
+import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Point;
+import org.apache.sis.geometries.surface.Capsule;
+import org.apache.sis.geometries.surface.Sphere;
 import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.maths.DataType;
@@ -192,5 +195,52 @@ public class DistanceTest extends AbstractD9IMTest {
         //a segment without length is a point.
         assertEquals(new Distance.SegmentPoint(1, 0.5), Distance.nearestSegment(List.of(vector(0,0), vector(0,0), vector(2,0)), vector(1, 1)));
         assertThrows(IllegalArgumentException.class, () -> Distance.nearestSegment(List.of(vector(0,0)), vector(1, 1)));
+    }
+
+    private static Sphere sphere(final double x, final double y, final double z, final double radius) {
+        return GeometryFactory.DEFAULT.createSphere(GeometryFactory.DEFAULT.createDataPoints(CRS_3D, x, y, z), radius);
+    }
+
+    private static Capsule capsule(final double r1, final double r2, final double... axis) {
+        final Capsule capsule = GeometryFactory.DEFAULT.createCapsule(GeometryFactory.DEFAULT.createDataPoints(CRS_3D, axis));
+        capsule.setRadiusBottom(r1);
+        capsule.setRadiusTop(r2);
+        return capsule;
+    }
+
+    /**
+     * Tests {@link Distance#signedDistance(Geometry, Geometry)} with spheres.
+     */
+    @Test
+    public void testSignedDistanceOfSpheres() {
+        assertEquals( 2,   Distance.signedDistance(sphere(0, 0, 0, 1), sphere(5, 0, 0, 2)), TOLERANCE);
+        assertEquals(-3,   Distance.signedDistance(sphere(0, 0, 0, 3), sphere(1, 0, 0, 1)), TOLERANCE);
+        assertEquals( 1.5, Distance.signedDistance(sphere(3, 0, 1, 0.5), capsule(1, 1, 0,0,0, 0,0,2)), TOLERANCE);
+        assertEquals( 0.6622776601683795, Distance.signedDistance(capsule(2, 1, 0,0,0, 0,0,2), sphere(3, 0, 1, 0.5)), TOLERANCE);
+        assertEquals( 2,   Distance.signedDistance(sphere(5, 1, 1, 1), BOX_3D), TOLERANCE);
+        assertEquals( 3,   Distance.signedDistance(sphere(1, 2, 0, 2), PLANE_Z5), TOLERANCE);
+        assertEquals(-1,   Distance.signedDistance(PLANE_Z5, sphere(1, 2, 6, 2)), TOLERANCE);
+    }
+
+    /**
+     * Tests {@link Distance#signedDistance(Geometry, Geometry)} with capsules of different radii.
+     */
+    @Test
+    public void testSignedDistanceOfCapsules() {
+        final Capsule cone  = capsule(2, 1, 0,0,0, 0,0,2);
+        final Capsule other = capsule(0.5, 0.5, 4,-1,1, 4,1,1);
+        assertEquals(1.6231056256176606, Distance.signedDistance(cone, other), TOLERANCE);     // √17 − 2.5
+        assertEquals(1.6231056256176606, Distance.signedDistance(other, cone), TOLERANCE);
+        assertEquals(1, Distance.signedDistance(cone, new BBox(CRS_3D, 3,-1,-1, 5,1,1)), TOLERANCE);
+        assertEquals(2, Distance.signedDistance(cone, PLANE_Z5), TOLERANCE);
+    }
+
+    /**
+     * The signed distance needs a sphere or a capsule, in the same reference system as the other geometry.
+     */
+    @Test
+    public void testSignedDistanceUnsupported() {
+        assertThrows(UnsupportedOperationException.class, () -> Distance.signedDistance(BOX_3D, PLANE_Z5));
+        assertThrows(OperationException.class, () -> Distance.signedDistance(sphere(0, 0, 0, 1), SQUARE));
     }
 }

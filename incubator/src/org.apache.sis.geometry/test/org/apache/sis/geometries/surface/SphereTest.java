@@ -164,4 +164,13 @@ public class SphereTest extends GeometryTest {
         sphere.setCenter(Vector.of(0, 0, 0));
         assertPosition(1, 2, 3, centroid.getPosition());
     }
+
+    /**
+     * The signed distance is positive outside the ball and negative inside.
+     */
+    @Test
+    public void testSignedDistance() {
+        assertEquals( 3, sphere().signedDistance(Vector.of(1, 2, 8)), TOLERANCE);
+        assertEquals(-2, sphere().signedDistance(Vector.of(1, 2, 3)), TOLERANCE);
+    }
 }
