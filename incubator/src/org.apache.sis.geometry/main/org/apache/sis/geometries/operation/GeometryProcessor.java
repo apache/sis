@@ -518,6 +518,21 @@ public final class GeometryProcessor {
     }
 
     /**
+     * Returns a simplified version of the geometry without the points too close to the previous point kept.
+     * This is faster than {@link #simplify(Geometry, double)} but keeps more points.
+     *
+     * @param geom geometry to simplify.
+     * @param tolerance minimal distance in CRS units between two consecutive points of the simplified geometry.
+     *        If not strictly positive, the geometry is returned unchanged.
+     * @return simplified geometry of the same type.
+     *
+     * @see RadialDistance
+     */
+    public Geometry simplifyRadial(Geometry geom, double tolerance) {
+        return RadialDistance.simplify(geom, tolerance);
+    }
+
+    /**
      * Add a Z axis on the geometry and configure it's ordinates.
      *
      * @param geom geometry to transform, if it already has a 3D crs and given crs is null, geometry crs will be preserved.
