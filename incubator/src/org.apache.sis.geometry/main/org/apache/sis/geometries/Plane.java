@@ -22,6 +22,7 @@ import org.opengis.annotation.UML;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.geometry.Envelope;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
+import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.SampleSystem;
@@ -122,6 +123,61 @@ public final class Plane extends AbstractGeometry{
 
     public void setNormal(Vector<?> normal) {
         this.normal = normal;
+    }
+
+    /**
+     * Returns the distance from this plane to the given position.
+     *
+     * <ul>
+     *   <li>The sizes of a {@linkplain #isQuad() quad} are ignored: the plane is taken as infinite.</li>
+     * </ul>
+     *
+     * @param  position  the position to measure, of the dimension of this plane.
+     * @return the distance, in the units of the coordinate system axes.
+     */
+    public double distance(final Vector<?> position) {
+        return Math.abs(offset(position)) / normal.length();
+    }
+
+    /**
+     * Returns the position of this plane nearest to the given position.
+     *
+     * <ul>
+     *   <li>The sizes of a {@linkplain #isQuad() quad} are ignored: the plane is taken as infinite.</li>
+     * </ul>
+     *
+     * @param  position  the position to project, of the dimension of this plane.
+     * @return the orthogonal projection of the position on this plane.
+     */
+    public Vector<?> project(final Vector<?> position) {
+        return position.copy(DataType.DOUBLE).combine(1, normal, -offset(position) / normal.lengthSquare());
+    }
+
+    /**
+     * Returns the mirror image of the given position through this plane.
+     *
+     * @param  position  the position to reflect, of the dimension of this plane.
+     * @return the position at the same distance on the other side of this plane.
+     */
+    public Vector<?> reflect(final Vector<?> position) {
+        return position.copy(DataType.DOUBLE).combine(1, normal, -2 * offset(position) / normal.lengthSquare());
+    }
+
+    /**
+     * Returns the angle between the given direction and this plane.
+     *
+     * @param  direction  the direction to measure, of the dimension of this plane.
+     * @return the angle in radians, from 0 for a direction in this plane to π/2 for a direction along the normal.
+     */
+    public double angle(final Vector<?> direction) {
+        return Math.abs(Math.PI / 2 - direction.shortestAngle(normal));
+    }
+
+    /**
+     * Returns the dot product of the normal with the vector from the position of this plane to the given position.
+     */
+    private double offset(final Vector<?> position) {
+        return normal.dot(position.copy(DataType.DOUBLE).subtract(getPosition()));
     }
 
     /**

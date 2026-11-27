@@ -22,6 +22,7 @@ import org.opengis.annotation.UML;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.geometry.Envelope;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
+import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.SampleSystem;
@@ -110,6 +111,54 @@ public final class HyperPlane extends AbstractGeometry{
 
     public void setNormal(Vector<?> normal) {
         this.normal = normal;
+    }
+
+    /**
+     * Returns the signed distance from this hyperplane to the given position:
+     * positive on the side the normal points to, negative on the other side.
+     *
+     * @param  position  the position to measure, of the dimension of this hyperplane.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    public double signedDistance(final Vector<?> position) {
+        return offset(position) / normal.length();
+    }
+
+    /**
+     * Returns the position of this hyperplane nearest to the given position.
+     *
+     * @param  position  the position to project, of the dimension of this hyperplane.
+     * @return the orthogonal projection of the position on this hyperplane.
+     */
+    public Vector<?> project(final Vector<?> position) {
+        return position.copy(DataType.DOUBLE).combine(1, normal, -offset(position) / normal.lengthSquare());
+    }
+
+    /**
+     * Returns the mirror image of the given position through this hyperplane.
+     *
+     * @param  position  the position to reflect, of the dimension of this hyperplane.
+     * @return the position at the same distance on the other side of this hyperplane.
+     */
+    public Vector<?> reflect(final Vector<?> position) {
+        return position.copy(DataType.DOUBLE).combine(1, normal, -2 * offset(position) / normal.lengthSquare());
+    }
+
+    /**
+     * Returns the angle between the given direction and this hyperplane.
+     *
+     * @param  direction  the direction to measure, of the dimension of this hyperplane.
+     * @return the angle in radians, from 0 for a direction in this hyperplane to π/2 for a direction along the normal.
+     */
+    public double angle(final Vector<?> direction) {
+        return Math.abs(Math.PI / 2 - direction.shortestAngle(normal));
+    }
+
+    /**
+     * Returns the dot product of the normal with the vector from the position of this hyperplane to the given position.
+     */
+    private double offset(final Vector<?> position) {
+        return normal.dot(position.copy(DataType.DOUBLE).subtract(getPosition()));
     }
 
     /**
