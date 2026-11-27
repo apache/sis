@@ -26,11 +26,19 @@ import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Representation;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
 import org.apache.sis.geometries.internal.shared.ConcatenatedDataPoints;
+import org.apache.sis.geometries.surface.Sphere;
+import org.apache.sis.maths.Vector;
 
 
 /**
  * A Frustum is a delimited space defined by one or many planes.
  * It is often used to clip models outside the camera visible area.
+ *
+ * <p>Constraints:</p>
+ * <ul>
+ *   <li>The normal of each plane points toward the inside of the frustum.</li>
+ *   <li>The sizes of the planes are ignored: each plane is taken as infinite.</li>
+ * </ul>
  *
  * @author Johann Sorel
  */
@@ -62,6 +70,68 @@ public final class Frustrum extends AbstractGeometry {
 
     public Plane[] getPlanes() {
         return planes;
+    }
+
+    /**
+     * Returns whether the given position is inside this frustum or on its boundary.
+     *
+     * @param  position  the position to test.
+     * @return whether the position is on the inner side of all planes.
+     */
+    public boolean contains(final Vector<?> position) {
+        for (final Plane plane : planes) {
+            if (plane.signedDistance(position) < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns whether the given box is entirely outside this frustum, for culling the shapes which cannot be seen.
+     *
+     * <ul>
+     *   <li>The test is conservative: a box is outside when it is entirely behind one of the planes,
+     *       so a box near an edge or a corner of the frustum may be reported as not outside.</li>
+     * </ul>
+     *
+     * @param  box  the box to test, of the dimension of the planes.
+     * @return {@code true} if the box is certainly outside, {@code false} if it may intersect this frustum.
+     */
+    public boolean isOutside(final Envelope box) {
+        for (final Plane plane : planes) {
+            // The corner of the box which is the farthest toward the inside of the plane.
+            final Vector<?> normal = plane.getNormal();
+            final double[] corner = new double[box.getDimension()];
+            for (int i = 0; i < corner.length; i++) {
+                corner[i] = (normal.get(i) >= 0) ? box.getMaximum(i) : box.getMinimum(i);
+            }
+            if (plane.signedDistance(Vector.of(corner)) < 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns whether the ball bounded by the given sphere is entirely outside this frustum,
+     * for culling the shapes which cannot be seen.
+     *
+     * <ul>
+     *   <li>The test is conservative: a ball is outside when it is entirely behind one of the planes,
+     *       so a ball near an edge or a corner of the frustum may be reported as not outside.</li>
+     * </ul>
+     *
+     * @param  sphere  the sphere to test, of the dimension of the planes.
+     * @return {@code true} if the ball is certainly outside, {@code false} if it may intersect this frustum.
+     */
+    public boolean isOutside(final Sphere sphere) {
+        for (final Plane plane : planes) {
+            if (plane.signedDistance(sphere.getCenter()) < -sphere.getRadius()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
