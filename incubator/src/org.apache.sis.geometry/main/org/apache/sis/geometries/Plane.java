@@ -23,6 +23,8 @@ import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.geometry.Envelope;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
 import org.apache.sis.maths.DataType;
+import org.apache.sis.maths.Matrix;
+import org.apache.sis.maths.MatrixND;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.SampleSystem;
@@ -85,6 +87,49 @@ public final class Plane extends AbstractGeometry{
         }
         this.points = points;
         this.normal = normal;
+    }
+
+    /**
+     * Returns the plane best fitting the given positions, which minimizes the sum of their squared distances
+     * to the plane. The plane passes by the centroid of the positions, and its normal is the direction in which
+     * the positions are the least spread: the eigenvector of the smallest eigenvalue of their covariance matrix.
+     *
+     * <ul>
+     *   <li>The direction of the normal is arbitrary, a plane having no side.</li>
+     *   <li>The normal is arbitrary among several ones if the positions are aligned.</li>
+     * </ul>
+     *
+     * @param  points  the positions to fit, at least one.
+     * @return the plane best fitting the positions.
+     * @throws IllegalArgumentException if there is no position.
+     *
+     * @see Matrix#symmetricEigen()
+     */
+    public static Plane fit(final DataPoints points) {
+        final int count = points.size();
+        if (count == 0) {
+            throw new IllegalArgumentException("No position to fit.");
+        }
+        Vector<?> centroid = points.getPosition(0).copy(DataType.DOUBLE);
+        for (int i = 1; i < count; i++) {
+            centroid = centroid.add(points.getPosition(i));
+        }
+        centroid = centroid.scale(1.0 / count);
+        final int dimension = centroid.getDimension();
+        final Matrix<?> covariance = MatrixND.create(dimension, dimension);
+        for (int r = 0; r < dimension; r++) {
+            covariance.set(r, r, 0);
+        }
+        for (int i = 0; i < count; i++) {
+            final Vector<?> offset = points.getPosition(i).copy(DataType.DOUBLE).subtract(centroid);
+            for (int r = 0; r < dimension; r++) {
+                for (int c = 0; c < dimension; c++) {
+                    covariance.set(r, c, covariance.get(r, c) + offset.get(r) * offset.get(c));
+                }
+            }
+        }
+        final Vector<?> normal = covariance.symmetricEigen().vectors()[0];
+        return new Plane(points.getCoordinateReferenceSystem(), centroid, normal);
     }
 
     @Override

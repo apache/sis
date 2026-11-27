@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries;
 
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.maths.Vector;
 
 // Test dependencies
@@ -56,5 +57,24 @@ public class PlaneTest extends GeometryTest {
     public void testAngle() {
         assertEquals(0,           PLANE.angle(Vector.of(0, 1, 1)), TOLERANCE);
         assertEquals(Math.PI / 2, PLANE.angle(Vector.of(2, 0, 0)), TOLERANCE);
+    }
+
+    /**
+     * Fits a plane on positions of the plane <var>z</var> = 2<var>x</var> + 1, then on positions
+     * alternately 0.1 above and below the plane <var>z</var> = 0. The direction of the normal is arbitrary.
+     */
+    @Test
+    public void testFit() {
+        final CoordinateReferenceSystem crs = Geometries.getUndefinedCRS(3);
+        Plane plane = Plane.fit(GeometryFactory.DEFAULT.createDataPoints(crs, 0,0,1,  1,0,3,  0,1,1,  1,1,3));
+        assertArrayEquals(new double[] {0.5, 0.5, 2}, plane.getPosition().toArrayDouble(), TOLERANCE);
+        final double[] normal = plane.getNormal().toArrayDouble();
+        final double sign = Math.signum(normal[0]);
+        assertArrayEquals(new double[] {0.8944271909999159, 0, -0.4472135954999579},
+                new double[] {sign * normal[0], sign * normal[1], sign * normal[2]}, TOLERANCE);
+
+        plane = Plane.fit(GeometryFactory.DEFAULT.createDataPoints(crs, 0,0,0.1,  2,0,-0.1,  0,2,-0.1,  2,2,0.1));
+        assertArrayEquals(new double[] {1, 1, 0}, plane.getPosition().toArrayDouble(), TOLERANCE);
+        assertEquals(1, Math.abs(plane.getNormal().get(2)), TOLERANCE);
     }
 }
