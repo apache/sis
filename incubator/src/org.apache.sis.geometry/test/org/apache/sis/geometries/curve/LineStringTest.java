@@ -25,6 +25,7 @@ import org.apache.sis.geometries.AttributeInterpolation;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryCollection;
+import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.maths.Array;
@@ -447,5 +448,45 @@ public abstract class LineStringTest extends GeometryTest {
     @Test
     @Disabled("Not implemented yet.")
     public void testUserProperties() {
+    }
+
+    private static LineString line2D(final double... coordinates) {
+        return GeometryFactory.DEFAULT.createLineString(GeometryFactory.DEFAULT.createDataPoints(Geometries.getUndefinedCRS(2), coordinates));
+    }
+
+    private static double[] positions(final Geometry geometry) {
+        return geometry.getDataPoints().getAttributeArray(DataPointsType.ATT_POSITION).toArrayDouble();
+    }
+
+    /**
+     * Positions within the line tolerance of the segment joining the ends are replaced by that segment.
+     */
+    @Test
+    public void testSmoothLine() {
+        final CompoundCurve curve = line2D(0,0,  1,0.01,  2,0,  3,-0.01,  4,0).smooth(0.1, 0.1);
+        assertEquals(1, curve.getNumCurves());
+        assertArrayEquals(new double[] {0,0,  4,0}, positions(assertInstanceOf(LineString.class, curve.getCurveN(0))));
+    }
+
+    /**
+     * Three positions not aligned are replaced by the quadratic Bézier curve passing through them.
+     */
+    @Test
+    public void testSmoothCurve() {
+        final CompoundCurve curve = line2D(0,0,  1,1,  2,0).smooth(0.1, 0.1);
+        assertEquals(1, curve.getNumCurves());
+        final Bezier bezier = assertInstanceOf(Bezier.class, curve.getCurveN(0));
+        assertArrayEquals(new double[] {0,0,  1,2,  2,0}, bezier.getControlPoints().toArrayDouble(), 1E-12);
+    }
+
+    /**
+     * A sharp corner fits neither a segment nor a quadratic curve: the line string is split
+     * until each section is straight, and the consecutive segments are merged.
+     */
+    @Test
+    public void testSmoothCorner() {
+        final CompoundCurve curve = line2D(0,0,  1,0,  2,0,  2,1,  2,2).smooth(0.1, 0.1);
+        assertEquals(1, curve.getNumCurves());
+        assertArrayEquals(new double[] {0,0,  1,0,  2,0,  2,2}, positions(assertInstanceOf(LineString.class, curve.getCurveN(0))));
     }
 }
