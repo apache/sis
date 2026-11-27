@@ -36,6 +36,8 @@ import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DE9IM;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometries;
+import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryCollection;
 import org.apache.sis.geometries.GeometryFactory;
@@ -237,6 +239,12 @@ public final class GeometryProcessor {
         if (geom2 instanceof Ray ray) {
             return Intersection.rayIntersection(ray, geom1);
         }
+        if (geom1 instanceof Triangle triangle && isPlane(geom2)) {
+            return Intersection.trianglePlaneIntersection(triangle, geom2);
+        }
+        if (geom2 instanceof Triangle triangle && isPlane(geom1)) {
+            return Intersection.trianglePlaneIntersection(triangle, geom1);
+        }
 
         //TODO : fallback on JTS until implemented, this loss the attributes !
         return fromJTS(jts(geom1).intersection(jts(geom2)), geom1);
@@ -363,9 +371,22 @@ public final class GeometryProcessor {
         if (geom2 instanceof Ray ray) {
             return !Intersection.rayIntersection(ray, geom1).isEmpty();
         }
+        if (geom1 instanceof Triangle triangle && isPlane(geom2)) {
+            return !Intersection.trianglePlaneIntersection(triangle, geom2).isEmpty();
+        }
+        if (geom2 instanceof Triangle triangle && isPlane(geom1)) {
+            return !Intersection.trianglePlaneIntersection(triangle, geom1).isEmpty();
+        }
 
         //TODO : fallback on JTS until implemented
         return jts(geom1).intersects(jts(geom2));
+    }
+
+    /**
+     * Returns whether the given geometry is a {@link HyperPlane} or a {@link Plane}.
+     */
+    private static boolean isPlane(final Geometry geometry) {
+        return (geometry instanceof HyperPlane) || (geometry instanceof Plane);
     }
 
     /**

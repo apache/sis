@@ -30,7 +30,9 @@ import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.geometries.mesh.MeshPrimitive;
+import org.apache.sis.geometries.operation.Intersection.PlanePlane;
 import org.apache.sis.geometries.operation.Intersection.RayInterval;
+import org.apache.sis.geometries.operation.Intersection.TrianglePlane;
 import org.apache.sis.referencing.CommonCRS;
 
 // Test dependencies
@@ -39,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -356,6 +359,64 @@ public class IntersectionTest extends AbstractD9IMTest {
         assertArrayEquals(new double[] {0, 1, 1}, inside.getPointN(0).getPosition().toArrayDouble(), TOLERANCE);
         assertArrayEquals(new double[] {2, 1, 1}, inside.getPointN(1).getPosition().toArrayDouble(), TOLERANCE);
         assertTrue(processor.intersection(ray(-1, 3, 1, 1, 0, 0), BOX_3D).isEmpty());
+    }
+
+    /**
+     * Tests {@link Intersection#planePlane(Vector, Vector, Vector, Vector, double)}.
+     */
+    @Test
+    public void testPlanePlane() {
+        PlanePlane line = Intersection.planePlane(v(0, 0, 5), v(0, 0, 2), v(1, 0, 0), v(-3, 0, 0), 0);
+        assertEquals(PlanePlane.Type.LINE, line.type());
+        assertArrayEquals(new double[] {1,  0, 5}, line.position().toArrayDouble(), TOLERANCE);
+        assertArrayEquals(new double[] {0, -6, 0}, line.direction().toArrayDouble(), TOLERANCE);
+
+        line = Intersection.planePlane(v(2, 0, 0), v(1, 1, 0), v(0, 0, 0), v(0, 0, 1), 0);
+        assertArrayEquals(new double[] {1,  1, 0}, line.position().toArrayDouble(), TOLERANCE);
+        assertArrayEquals(new double[] {1, -1, 0}, line.direction().toArrayDouble(), TOLERANCE);
+
+        assertEquals(PlanePlane.Type.NONE,       Intersection.planePlane(v(0, 0, 5), v(0, 0, 1), v(0, 0, 7), v(0, 0, 2), 0).type());
+        assertEquals(PlanePlane.Type.COINCIDENT, Intersection.planePlane(v(0, 0, 5), v(0, 0, 1), v(3, 3, 5), v(0, 0, -1), 0).type());
+    }
+
+    /**
+     * Tests {@link Intersection#trianglePlane(Vector, Vector, Vector, Vector, Vector, double)}
+     * on the triangle (0 0 0), (4 0 0), (0 4 4).
+     */
+    @Test
+    public void testTrianglePlane() {
+        final Vector<?> a = v(0, 0, 0), b = v(4, 0, 0), c = v(0, 4, 4);
+        final Vector<?> up = v(0, 0, 1);
+        TrianglePlane cut = Intersection.trianglePlane(a, b, c, v(0, 0, 1), up, 0);
+        assertEquals(TrianglePlane.Type.SEGMENT, cut.type());
+        assertArrayEquals(new double[] {3, 1, 1}, cut.start().toArrayDouble(), TOLERANCE);
+        assertArrayEquals(new double[] {0, 1, 1}, cut.end().toArrayDouble(),   TOLERANCE);
+
+        cut = Intersection.trianglePlane(a, b, c, v(0, 0, 4), up, 0);
+        assertEquals(TrianglePlane.Type.POINT, cut.type());
+        assertArrayEquals(new double[] {0, 4, 4}, cut.start().toArrayDouble(), TOLERANCE);
+
+        cut = Intersection.trianglePlane(a, b, c, v(0, 0, 0), up, 0);                      // An edge in the plane.
+        assertEquals(TrianglePlane.Type.SEGMENT, cut.type());
+        assertArrayEquals(new double[] {0, 0, 0}, cut.start().toArrayDouble(), TOLERANCE);
+        assertArrayEquals(new double[] {4, 0, 0}, cut.end().toArrayDouble(),   TOLERANCE);
+
+        assertEquals(TrianglePlane.Type.NONE,     Intersection.trianglePlane(a, b, c, v(0, 0, 10), up, 0).type());
+        assertEquals(TrianglePlane.Type.COPLANAR, Intersection.trianglePlane(a, b, v(0, 4, 0), v(7, 7, 0), up, 0).type());
+    }
+
+    /**
+     * Tests the intersection of a triangle with planes, the attributes of the triangle being interpolated.
+     */
+    @Test
+    public void testIntersectionOfTriangleAndPlane() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        final Plane plane = new Plane(CRS_3D, v(1, 0, 0), v(1, 0, 0));
+        final LineString cut = assertInstanceOf(LineString.class, processor.intersection(TRIANGLE_3D, plane));
+        assertAttributedPoint(1, 0, 5, 12.5, cut.getPointN(0));
+        assertAttributedPoint(1, 3, 5, 27.5, cut.getPointN(1));
+        assertSame(TRIANGLE_3D, processor.intersection(PLANE_Z5, TRIANGLE_3D));
+        assertTrue(processor.intersection(TRIANGLE_3D, new Plane(CRS_3D, v(9, 0, 0), v(1, 0, 0))).isEmpty());
     }
 
     /**

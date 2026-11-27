@@ -993,6 +993,157 @@ public final class Intersection {
     }
 
     /**
+     * Line where two planes meet, in 3 dimensions.
+     *
+     * @param type       whether the planes meet along a line, are parallel or are the same plane.
+     * @param position   for a line, its position nearest to the origin. Otherwise {@code null}.
+     * @param direction  for a line, its direction, which is the cross product of the plane normals. Otherwise {@code null}.
+     *
+     * @see #planePlane(Vector, Vector, Vector, Vector, double)
+     */
+    public record PlanePlane(Type type, Vector<?> position, Vector<?> direction) {
+        /**
+         * How two planes meet.
+         */
+        public enum Type {
+            /** The planes are parallel and distinct. */
+            NONE,
+            /** The planes meet along a line. */
+            LINE,
+            /** The planes are the same plane. */
+            COINCIDENT
+        }
+    }
+
+    /**
+     * Computes the line where two planes meet, in 3 dimensions.
+     *
+     * @param  point1     a position of the first plane.
+     * @param  normal1    normal of the first plane, not zero.
+     * @param  point2     a position of the second plane.
+     * @param  normal2    normal of the second plane, not zero.
+     * @param  tolerance  largest distance between parallel planes for considering them as the same plane.
+     * @return the line where the planes meet, or whether they are parallel or the same plane.
+     */
+    public static PlanePlane planePlane(Vector<?> point1, Vector<?> normal1, Vector<?> point2, Vector<?> normal2, double tolerance) {
+        final Vector<?> direction = normal1.cross(normal2);
+        final double det = direction.lengthSquare();
+        if (det == 0) {
+            final double distance = Math.abs(normal1.dot(point2.copy(DataType.DOUBLE).subtract(point1))) / normal1.length();
+            return new PlanePlane((distance <= tolerance) ? PlanePlane.Type.COINCIDENT : PlanePlane.Type.NONE, null, null);
+        }
+        // The point of the line nearest to the origin is a combination of the two normals.
+        final double h1  = normal1.dot(point1);
+        final double h2  = normal2.dot(point2);
+        final double n11 = normal1.lengthSquare();
+        final double n22 = normal2.lengthSquare();
+        final double n12 = normal1.dot(normal2);
+        final double c1  = (h1 * n22 - h2 * n12) / det;
+        final double c2  = (h2 * n11 - h1 * n12) / det;
+        return new PlanePlane(PlanePlane.Type.LINE, normal1.copy(DataType.DOUBLE).combine(c1, normal2, c2), direction);
+    }
+
+    /**
+     * Part of a triangle on a plane.
+     *
+     * @param type   whether the plane cuts the triangle along a segment, touches a corner, contains the triangle or misses it.
+     * @param start  first end of the segment, or the touched corner. {@code null} if there is no point.
+     * @param end    second end of the segment, or the same as {@code start} for a single point.
+     *
+     * @see #trianglePlane(Vector, Vector, Vector, Vector, Vector, double)
+     */
+    public record TrianglePlane(Type type, Vector<?> start, Vector<?> end) {
+        /**
+         * How a plane meets a triangle.
+         */
+        public enum Type {
+            /** The plane misses the triangle. */
+            NONE,
+            /** The plane touches a corner of the triangle. */
+            POINT,
+            /** The plane cuts the triangle, or contains one of its edges. */
+            SEGMENT,
+            /** The plane contains the triangle. */
+            COPLANAR
+        }
+    }
+
+    /**
+     * Computes the part of a triangle on a plane, in any number of dimensions.
+     * A corner within the tolerance of the plane is on the plane.
+     *
+     * @param  a          first corner of the triangle.
+     * @param  b          second corner of the triangle.
+     * @param  c          third corner of the triangle.
+     * @param  point      a position of the plane.
+     * @param  normal     normal of the plane, not zero.
+     * @param  tolerance  largest distance to the plane for considering a corner on it.
+     * @return the part of the triangle on the plane.
+     */
+    public static TrianglePlane trianglePlane(Vector<?> a, Vector<?> b, Vector<?> c, Vector<?> point, Vector<?> normal, double tolerance) {
+        final Vector<?>[] corners = {a, b, c};
+        final double length = normal.length();
+        final double[] distances = new double[3];
+        for (int i = 0; i < 3; i++) {
+            final double d = normal.dot(corners[i].copy(DataType.DOUBLE).subtract(point)) / length;
+            distances[i] = (Math.abs(d) <= tolerance) ? 0 : d;
+        }
+        if (distances[0] == 0 && distances[1] == 0 && distances[2] == 0) {
+            return new TrianglePlane(TrianglePlane.Type.COPLANAR, null, null);
+        }
+        // The corners on the plane, and the points where the edges cross the plane.
+        final List<Vector<?>> points = new ArrayList<>(2);
+        for (int i = 0; i < 3; i++) {
+            final int j = (i + 1) % 3;
+            if (distances[i] == 0) {
+                points.add(corners[i].copy(DataType.DOUBLE));
+            } else if (distances[i] * distances[j] < 0) {
+                points.add(corners[i].copy(DataType.DOUBLE).lerp(corners[j], distances[i] / (distances[i] - distances[j])));
+            }
+        }
+        return switch (points.size()) {
+            case 0  -> new TrianglePlane(TrianglePlane.Type.NONE, null, null);
+            case 1  -> new TrianglePlane(TrianglePlane.Type.POINT, points.get(0), points.get(0));
+            default -> new TrianglePlane(TrianglePlane.Type.SEGMENT, points.get(0), points.get(1));
+        };
+    }
+
+    /**
+     * Computes the part of a triangle on a hyperplane or a plane which is not a quad. The result is a point or
+     * a line string whose attributes are interpolated between the corners of the triangle, or the triangle itself
+     * if it is in the plane. The tolerance is {@value #RAY_TOLERANCE} times the largest absolute coordinate.
+     *
+     * @param  triangle  the triangle, in 3 dimensions.
+     * @param  plane     a {@link HyperPlane} or a {@link Plane}.
+     * @return the part of the triangle on the plane.
+     * @throws OperationException if the geometries are not in the same reference system,
+     *         or if the plane is a quad.
+     */
+    static Geometry trianglePlaneIntersection(final Triangle triangle, final Geometry plane) throws OperationException {
+        ProcessorUtils.ensureSameCRS(triangle, plane);
+        final Vector<?> point, normal;
+        switch (plane) {
+            case HyperPlane cdt -> {point = cdt.getPosition(); normal = cdt.getNormal();}
+            case Plane cdt when !cdt.isQuad() -> {point = cdt.getPosition(); normal = cdt.getNormal();}
+            case Plane cdt -> throw new OperationException("The intersection with a plane of finite size is not supported.");
+            default -> throw new IllegalArgumentException("Not a plane: " + plane.getGeometryType());
+        }
+        final DataPoints corners = triangle.getExteriorRing().getDataPoints();
+        final Vector<?> a = corners.getPosition(0);
+        final Vector<?> b = corners.getPosition(1);
+        final Vector<?> c = corners.getPosition(2);
+        final TrianglePlane hit = trianglePlane(a, b, c, point, normal, rayTolerance(a, b, c, point));
+        final int[] indices = {0, 1, 2};
+        return switch (hit.type()) {
+            case NONE     -> GeometryFactory.DEFAULT.createEmpty(triangle.getCoordinateReferenceSystem());
+            case COPLANAR -> triangle;
+            case POINT    -> corners.getInterpolatedPoint(indices, triangle.getBarycentricValue(hit.start()));
+            case SEGMENT  -> line(corners.getInterpolatedPoint(indices, triangle.getBarycentricValue(hit.start())),
+                                  corners.getInterpolatedPoint(indices, triangle.getBarycentricValue(hit.end())));
+        };
+    }
+
+    /**
      * Returns the squared length of the given vector.
      *
      * @throws IllegalArgumentException if the vector is zero.
