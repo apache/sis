@@ -34,6 +34,7 @@ import org.opengis.util.FactoryException;
 import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DE9IM;
+import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.HyperPlane;
@@ -205,6 +206,23 @@ public final class GeometryProcessor {
             if (geom2 instanceof Point pt2) {
                 return Quantities.create(Distance.distance(pt1, pt2), Geometries.getLinearUnit(pt1));
             }
+        }
+        if (geom1 instanceof Triangle t1 && geom2 instanceof Triangle t2 && t1.getDimension() == 3) {
+            ProcessorUtils.ensureSameCRS(t1, t2);
+            final DataPoints c1 = t1.getExteriorRing().getDataPoints();
+            final DataPoints c2 = t2.getExteriorRing().getDataPoints();
+            final double distance = Distance.nearestTriangleTriangle(
+                    c1.getPosition(0), c1.getPosition(1), c1.getPosition(2),
+                    c2.getPosition(0), c2.getPosition(1), c2.getPosition(2)).distance();
+            return Quantities.create(distance, Geometries.getLinearUnit(t1));
+        }
+        if (geom1 instanceof Point pt && geom2 instanceof Triangle triangle) {
+            ProcessorUtils.ensureSameCRS(pt, triangle);
+            return Quantities.create(triangle.nearest(pt.getPosition()).getPosition().distance(pt.getPosition()),
+                                     Geometries.getLinearUnit(pt));
+        }
+        if (geom2 instanceof Point pt && geom1 instanceof Triangle triangle) {
+            return distance(pt, triangle);
         }
 
         //TODO : fallback on JTS until implemented

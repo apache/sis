@@ -19,6 +19,7 @@ package org.apache.sis.geometries;
 import org.apache.sis.maths.Vector;
 
 // Test dependencies
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -98,5 +99,15 @@ public class BBoxTest extends GeometryTest {
         assertEquals( 2.8284271247461903, box.signedDistance(Vector.of(4, 4, 1)),   TOLERANCE);     // √8
         assertEquals(-1,                  box.signedDistance(Vector.of(1, 1, 1)),   TOLERANCE);
         assertEquals(-0.5,                box.signedDistance(Vector.of(1, 1, 1.5)), TOLERANCE);
+    }
+
+    /**
+     * The nearest position of a box is the given position clamped to the box.
+     */
+    @Test
+    public void testNearest() {
+        final BBox box = new BBox(CRS_3D, 0,0,0, 2,2,2);
+        assertArrayEquals(new double[] {2, 1, 0}, box.nearest(Vector.of(5, 1, -3)).toArrayDouble(), TOLERANCE);
+        assertArrayEquals(new double[] {1, 1, 1}, box.nearest(Vector.of(1, 1, 1)).toArrayDouble(), TOLERANCE);
     }
 }

@@ -136,6 +136,174 @@ public final class Distance {
     }
 
     /**
+     * Nearest points of two geometries.
+     *
+     * @param first   the point of the first geometry nearest to the second geometry.
+     * @param second  the point of the second geometry nearest to the first geometry.
+     */
+    public record NearestPoints(Vector<?> first, Vector<?> second) {
+        /**
+         * Returns the distance between the two geometries, which is the distance between their nearest points.
+         *
+         * @return the distance between the nearest points.
+         */
+        public double distance() {
+            return first.distance(second);
+        }
+    }
+
+    /**
+     * Returns the barycentric weights of the point of a triangle nearest to the given position, in any number of dimensions.
+     * The weights are those of a corner or of a point on an edge when the nearest point is on the boundary of the triangle.
+     *
+     * @param  position  the position for which to find the nearest point.
+     * @param  a         first corner of the triangle.
+     * @param  b         second corner of the triangle.
+     * @param  c         third corner of the triangle.
+     * @return barycentric weights of the nearest point, one per corner.
+     *
+     * @see "Christer Ericson, Real-Time Collision Detection, section 5.1.5"
+     */
+    public static double[] nearestOnTriangle(Vector<?> position, Vector<?> a, Vector<?> b, Vector<?> c) {
+        final Vector<?> origin = a.copy(DataType.DOUBLE);
+        final Vector<?> ab = b.copy(DataType.DOUBLE).subtract(origin);
+        final Vector<?> ac = c.copy(DataType.DOUBLE).subtract(origin);
+        final Vector<?> ap = position.copy(DataType.DOUBLE).subtract(origin);
+        final double d1 = ab.dot(ap);
+        final double d2 = ac.dot(ap);
+        if (d1 <= 0 && d2 <= 0) {
+            return new double[] {1, 0, 0};                                  // Corner a.
+        }
+        final Vector<?> bp = position.copy(DataType.DOUBLE).subtract(b);
+        final double d3 = ab.dot(bp);
+        final double d4 = ac.dot(bp);
+        if (d3 >= 0 && d4 <= d3) {
+            return new double[] {0, 1, 0};                                  // Corner b.
+        }
+        final double vc = d1 * d4 - d3 * d2;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+            final double v = d1 / (d1 - d3);
+            return new double[] {1 - v, v, 0};                              // Edge ab.
+        }
+        final Vector<?> cp = position.copy(DataType.DOUBLE).subtract(c);
+        final double d5 = ab.dot(cp);
+        final double d6 = ac.dot(cp);
+        if (d6 >= 0 && d5 <= d6) {
+            return new double[] {0, 0, 1};                                  // Corner c.
+        }
+        final double vb = d5 * d2 - d1 * d6;
+        if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+            final double w = d2 / (d2 - d6);
+            return new double[] {1 - w, 0, w};                              // Edge ac.
+        }
+        final double va = d3 * d6 - d5 * d4;
+        if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+            final double w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+            return new double[] {0, 1 - w, w};                              // Edge bc.
+        }
+        final double v = vb / (va + vb + vc);
+        final double w = vc / (va + vb + vc);
+        return new double[] {1 - v - w, v, w};                              // Inside.
+    }
+
+    /**
+     * Returns the nearest points of a segment and a triangle, in 3 dimensions.
+     * When the segment touches the triangle, both points are the same.
+     *
+     * @param  start  start of the segment.
+     * @param  end    end of the segment.
+     * @param  a      first corner of the triangle.
+     * @param  b      second corner of the triangle.
+     * @param  c      third corner of the triangle.
+     * @return the point of the segment and the point of the triangle nearest to each other.
+     */
+    public static NearestPoints nearestSegmentTriangle(Vector<?> start, Vector<?> end, Vector<?> a, Vector<?> b, Vector<?> c) {
+        final double[] s0 = start.toArrayDouble(), s1 = end.toArrayDouble();
+        final double[] pa = a.toArrayDouble(), pb = b.toArrayDouble(), pc = c.toArrayDouble();
+        final Intersection.SegmentTriangle hit = Intersection.segmentTriangle(s0, s1, pa, pb, pc, 0);
+        double ratio = Double.NaN;
+        switch (hit.type()) {
+            case INTERIOR, EDGE, VERTEX -> ratio = hit.ratio();
+            case COPLANAR -> {
+                final double[] normal = Maths.cross(Vectors.subtract(pb, pa), Vectors.subtract(pc, pa));
+                if (Vectors.lengthSquare(normal) != 0) {
+                    final List<Intersection.SegmentTriangle> inside = Intersection.segmentInTriangle2D(
+                            s0, s1, pa, pb, pc, Maths.projectionAxes(normal));
+                    if (!inside.isEmpty()) {
+                        ratio = inside.get(0).ratio();
+                    }
+                }
+            }
+            default -> {}
+        }
+        if (!Double.isNaN(ratio)) {
+            final Vector<?> point = start.copy(DataType.DOUBLE).lerp(end, ratio);
+            return new NearestPoints(point, point);
+        }
+        // Apart: the nearest points are on the ends of the segment or on the edges of the triangle.
+        NearestPoints nearest = null;
+        for (final Vector<?> point : new Vector<?>[] {start, end}) {
+            nearest = nearer(nearest, new NearestPoints(point.copy(DataType.DOUBLE), atWeights(nearestOnTriangle(point, a, b, c), a, b, c)));
+        }
+        final double[][] corners = {pa, pb, pc};
+        for (int i = 0; i < 3; i++) {
+            final double[] onSegment = new double[s0.length];
+            final double[] onEdge = new double[s0.length];
+            distanceSquare(s0, s1, onSegment, corners[i], corners[(i + 1) % 3], onEdge, new double[2], 0);
+            nearest = nearer(nearest, new NearestPoints(Vector.of(onSegment), Vector.of(onEdge)));
+        }
+        return nearest;
+    }
+
+    /**
+     * Returns the nearest points of two triangles, in 3 dimensions.
+     * When the triangles touch, both points are the same.
+     *
+     * @param  a0  first corner of the first triangle.
+     * @param  a1  second corner of the first triangle.
+     * @param  a2  third corner of the first triangle.
+     * @param  b0  first corner of the second triangle.
+     * @param  b1  second corner of the second triangle.
+     * @param  b2  third corner of the second triangle.
+     * @return the point of the first triangle and the point of the second triangle nearest to each other.
+     */
+    public static NearestPoints nearestTriangleTriangle(Vector<?> a0, Vector<?> a1, Vector<?> a2,
+                                                        Vector<?> b0, Vector<?> b1, Vector<?> b2)
+    {
+        final Intersection.TriangleTriangle hit = Intersection.triangleTriangle(
+                a0.toArrayDouble(), a1.toArrayDouble(), a2.toArrayDouble(),
+                b0.toArrayDouble(), b1.toArrayDouble(), b2.toArrayDouble(), 0);
+        if (hit.start() != null) {
+            final Vector<?> point = Vector.of(hit.start().position());
+            return new NearestPoints(point, point);
+        }
+        // Apart or coplanar: the nearest points include a point on an edge of one of the triangles.
+        final Vector<?>[] first = {a0, a1, a2}, second = {b0, b1, b2};
+        NearestPoints nearest = null;
+        for (int i = 0; i < 3; i++) {
+            final int j = (i + 1) % 3;
+            nearest = nearer(nearest, nearestSegmentTriangle(first[i], first[j], b0, b1, b2));
+            final NearestPoints reverse = nearestSegmentTriangle(second[i], second[j], a0, a1, a2);
+            nearest = nearer(nearest, new NearestPoints(reverse.second(), reverse.first()));
+        }
+        return nearest;
+    }
+
+    /**
+     * Returns the candidate whose points are the nearest to each other.
+     */
+    private static NearestPoints nearer(final NearestPoints current, final NearestPoints candidate) {
+        return (current == null || candidate.distance() < current.distance()) ? candidate : current;
+    }
+
+    /**
+     * Returns the position of the given barycentric weights in the triangle of the given corners.
+     */
+    private static Vector<?> atWeights(final double[] weights, final Vector<?> a, final Vector<?> b, final Vector<?> c) {
+        return a.copy(DataType.DOUBLE).combine(weights[0], b, weights[1]).combine(1, c, weights[2]);
+    }
+
+    /**
      * Calculate distance between two points.
      *
      * @param p1 first point

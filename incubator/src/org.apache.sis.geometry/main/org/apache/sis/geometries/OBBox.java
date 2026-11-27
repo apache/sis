@@ -249,6 +249,28 @@ public final class OBBox extends AbstractGeometry {
     }
 
     /**
+     * Returns the position of this box nearest to the given position.
+     * A position inside this box is its own nearest position.
+     *
+     * <ul>
+     *   <li>The axes of this box shall be orthogonal.</li>
+     * </ul>
+     *
+     * @param  position  the position for which to find the nearest position.
+     * @return the position of this box nearest to the given position.
+     */
+    public Vector<?> nearest(final Vector<?> position) {
+        final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(center);
+        Vector<?> nearest = center.copy(DataType.DOUBLE);
+        for (final Vector<?> axis : new Vector<?>[] {xAxis, yAxis, zAxis}) {
+            // Coordinate of the position along the axis, from -1 to 1 inside the box.
+            final double t = Math.clamp(offset.dot(axis) / axis.lengthSquare(), -1, 1);
+            nearest = nearest.combine(1, axis, t);
+        }
+        return nearest;
+    }
+
+    /**
      * Build oriented bbox from given envelope.
      * @param env
      */

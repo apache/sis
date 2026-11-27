@@ -334,6 +334,21 @@ public final class BBox extends GeneralEnvelope implements Geometry {
     }
 
     /**
+     * Returns the position of this box nearest to the given position.
+     * A position inside this box is its own nearest position.
+     *
+     * @param  position  the position for which to find the nearest position, of the dimension of this box.
+     * @return the position of this box nearest to the given position.
+     */
+    public Vector<?> nearest(final Vector<?> position) {
+        final double[] nearest = new double[getDimension()];
+        for (int i = 0; i < nearest.length; i++) {
+            nearest[i] = Math.clamp(position.get(i), getMinimum(i), getMaximum(i));
+        }
+        return Vector.of(nearest);
+    }
+
+    /**
      * Returns the signed distance from this box to the given position:
      * positive outside the box, negative inside.
      *

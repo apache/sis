@@ -32,6 +32,7 @@ import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.curve.LinearRing;
 import org.apache.sis.geometries.internal.shared.Curves;
 import org.apache.sis.geometries.internal.shared.DefaultTriangle;
+import org.apache.sis.geometries.operation.Distance;
 import org.apache.sis.geometries.operation.simplify.greedyinsert.WTriangle;
 import org.apache.sis.geometries.operation.triangulate.delaunay.OrientedTriangle;
 import org.apache.sis.maths.DataType;
@@ -208,6 +209,21 @@ public sealed interface Triangle extends Polygon
      */
     default Point interpolate(double[] weights) {
         return getExteriorRing().getDataPoints().viewInterpolatedPoint(new int[] {0, 1, 2}, weights);
+    }
+
+    /**
+     * Returns the point of this triangle nearest to the given position, with the attributes of this triangle
+     * interpolated at that point.
+     *
+     * @param  position  the position for which to find the nearest point.
+     * @return the point of this triangle nearest to the given position, independent of this triangle.
+     *
+     * @see Distance#nearestOnTriangle(Vector, Vector, Vector, Vector)
+     */
+    default Point nearest(Vector<?> position) {
+        final DataPoints corners = getExteriorRing().getDataPoints();
+        return corners.getInterpolatedPoint(new int[] {0, 1, 2}, Distance.nearestOnTriangle(position,
+                corners.getPosition(0), corners.getPosition(1), corners.getPosition(2)));
     }
 
     /**

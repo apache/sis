@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.Arrays;
 import java.util.List;
 import javax.measure.Quantity;
 import org.apache.sis.geometries.Geometry;
@@ -24,6 +25,7 @@ import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.surface.Capsule;
 import org.apache.sis.geometries.surface.Sphere;
+import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.maths.DataType;
@@ -33,6 +35,7 @@ import org.apache.sis.measure.Units;
 import org.apache.sis.referencing.CommonCRS;
 
 // Test dependencies
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -242,5 +245,84 @@ public class DistanceTest extends AbstractD9IMTest {
     public void testSignedDistanceUnsupported() {
         assertThrows(UnsupportedOperationException.class, () -> Distance.signedDistance(BOX_3D, PLANE_Z5));
         assertThrows(OperationException.class, () -> Distance.signedDistance(sphere(0, 0, 0, 1), SQUARE));
+    }
+
+    private static final Vector<?> A = Vector.of(0, 0, 0), B = Vector.of(4, 0, 0), C = Vector.of(0, 4, 0);
+
+    private static Triangle triangle(final double... corners) {
+        final double[] closed = Arrays.copyOf(corners, 12);
+        System.arraycopy(corners, 0, closed, 9, 3);
+        return GeometryFactory.DEFAULT.createTriangle(GeometryFactory.DEFAULT.createLinearRing(
+                GeometryFactory.DEFAULT.createDataPoints(CRS_3D, closed)));
+    }
+
+    private static void assertNearest(final double[] first, final double[] second, final Distance.NearestPoints actual) {
+        assertArrayEquals(first,  actual.first().toArrayDouble(),  TOLERANCE, "first");
+        assertArrayEquals(second, actual.second().toArrayDouble(), TOLERANCE, "second");
+    }
+
+    /**
+     * Tests {@link Distance#nearestOnTriangle(Vector, Vector, Vector, Vector)} in each region around the triangle
+     * (0 0 0), (4 0 0), (0 4 0).
+     */
+    @Test
+    public void testNearestOnTriangle() {
+        assertArrayEquals(new double[] {0.5,  0.25, 0.25}, Distance.nearestOnTriangle(Vector.of( 1,  1, 5), A, B, C), TOLERANCE);
+        assertArrayEquals(new double[] {1,    0,    0},    Distance.nearestOnTriangle(Vector.of(-2, -3, 0), A, B, C), TOLERANCE);
+        assertArrayEquals(new double[] {0,    1,    0},    Distance.nearestOnTriangle(Vector.of( 6, -1, 0), A, B, C), TOLERANCE);
+        assertArrayEquals(new double[] {0,    0,    1},    Distance.nearestOnTriangle(Vector.of(-1,  6, 2), A, B, C), TOLERANCE);
+        assertArrayEquals(new double[] {0.5,  0.5,  0},    Distance.nearestOnTriangle(Vector.of( 2, -3, 1), A, B, C), TOLERANCE);
+        assertArrayEquals(new double[] {0.75, 0,    0.25}, Distance.nearestOnTriangle(Vector.of(-2,  1, 0), A, B, C), TOLERANCE);
+        assertArrayEquals(new double[] {0,    0.5,  0.5},  Distance.nearestOnTriangle(Vector.of( 3,  3, 0), A, B, C), TOLERANCE);
+    }
+
+    /**
+     * Tests {@link Distance#nearestSegmentTriangle(Vector, Vector, Vector, Vector, Vector)}.
+     */
+    @Test
+    public void testNearestSegmentTriangle() {
+        assertNearest(new double[] {1, 1, 2}, new double[] {1, 1, 0},
+                Distance.nearestSegmentTriangle(Vector.of(1, 1, 2), Vector.of(1, 1, 5), A, B, C));
+        assertNearest(new double[] {1, 1, 0}, new double[] {1, 1, 0},
+                Distance.nearestSegmentTriangle(Vector.of(1, 1, -1), Vector.of(1, 1, 1), A, B, C));
+        assertNearest(new double[] {6, 0, 1}, new double[] {4, 0, 0},
+                Distance.nearestSegmentTriangle(Vector.of(6, 1, 1), Vector.of(6, -1, 1), A, B, C));
+        assertNearest(new double[] {0, 1, 0}, new double[] {0, 1, 0},
+                Distance.nearestSegmentTriangle(Vector.of(-1, 1, 0), Vector.of(5, 1, 0), A, B, C));
+    }
+
+    /**
+     * Tests {@link Distance#nearestTriangleTriangle(Vector, Vector, Vector, Vector, Vector, Vector)}.
+     */
+    @Test
+    public void testNearestTriangleTriangle() {
+        assertEquals(3, Distance.nearestTriangleTriangle(A, B, C,
+                Vector.of(1, 1, 3), Vector.of(2, 1, 3), Vector.of(1, 2, 3)).distance(), TOLERANCE);
+        assertEquals(0, Distance.nearestTriangleTriangle(A, B, C,
+                Vector.of(1, 1, -1), Vector.of(1, 1, 1), Vector.of(2, 2, 1)).distance(), TOLERANCE);
+        assertNearest(new double[] {4, 0, 0}, new double[] {6, 0, 1}, Distance.nearestTriangleTriangle(A, B, C,
+                Vector.of(6, 1, 1), Vector.of(6, -1, 1), Vector.of(7, 0, 1)));
+    }
+
+    /**
+     * Tests the distance between triangles, and between a point and a triangle, in 3 dimensions.
+     */
+    @Test
+    public void testDistanceOfTriangles() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        final Triangle base = triangle(0, 0, 0,  4, 0, 0,  0, 4, 0);
+        assertEquals(3, processor.distance(base, triangle(1, 1, 3,  2, 1, 3,  1, 2, 3)).getValue().doubleValue(), TOLERANCE);
+        assertEquals(3, processor.distance(GeometryFactory.DEFAULT.createPoint(CRS_3D, 1, 2, 8), TRIANGLE_3D).getValue().doubleValue(), TOLERANCE);
+        assertEquals(3, processor.distance(TRIANGLE_3D, GeometryFactory.DEFAULT.createPoint(CRS_3D, 1, 2, 8)).getValue().doubleValue(), TOLERANCE);
+    }
+
+    /**
+     * Tests {@link Triangle#nearest(Vector)}, which interpolates the attributes of the triangle.
+     */
+    @Test
+    public void testTriangleNearest() {
+        final Point nearest = TRIANGLE_3D.nearest(Vector.of(1, 2, 8));
+        assertArrayEquals(new double[] {1, 2, 5}, nearest.getPosition().toArrayDouble(), TOLERANCE);
+        assertEquals(22.5, nearest.getAttribute(ATT_TEST).get(0), TOLERANCE);
     }
 }
