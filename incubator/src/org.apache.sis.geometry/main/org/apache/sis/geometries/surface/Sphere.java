@@ -16,12 +16,16 @@
  */
 package org.apache.sis.geometries.surface;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.measure.Quantity;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.Geometry;
@@ -31,10 +35,17 @@ import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.Representation;
 import org.apache.sis.geometries.SurfaceInterpolation;
 import org.apache.sis.geometries.internal.shared.DefaultSphere;
+import org.apache.sis.geometries.mesh.MeshPrimitive;
+import org.apache.sis.geometries.solid.polyhedron.Icosahedron;
+import org.apache.sis.geometries.spherical.GreatCircleArc;
+import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.Maths;
+import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
+import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.measure.Quantities;
+import org.apache.sis.util.ArgumentChecks;
 
 
 /**
@@ -169,6 +180,85 @@ public sealed interface Sphere extends ParametricCurveSurface
      */
     default double signedDistance(final Vector<?> position) {
         return position.distance(getCenter()) - getRadius();
+    }
+
+    /**
+     * Returns a triangle mesh of this sphere made by subdividing an icosahedron, with the normals of the vertices.
+     * Each subdivision splits every triangle in four, its new corners being moved on the sphere.
+     * The mesh has 20⋅4<sup><var>n</var></sup> triangles for <var>n</var> subdivisions.
+     *
+     * <ul>
+     *   <li>The triangles are counterclockwise when seen from outside the sphere.</li>
+     *   <li>The vertices are shared by the triangles, contrarily to the {@linkplain #tessellate tessellation}
+     *       of the parametric form which has more vertices near the poles.</li>
+     * </ul>
+     *
+     * @param  subdivisions  number of subdivisions, 0 for the icosahedron.
+     * @return the triangles of the icosphere.
+     * @throws UnsupportedOperationException if this sphere is not 3-dimensional.
+     *
+     * @see Icosahedron
+     */
+    default MeshPrimitive.Triangles toIcosphere(final int subdivisions) {
+        ArgumentChecks.ensurePositive("subdivisions", subdivisions);
+        if (getDimension() != 3) {
+            throw new UnsupportedOperationException("The icosphere is computed in 3 dimensions only.");
+        }
+        // Unit vectors of the vertices, and indices of the triangle corners.
+        final List<Vector<?>> vertices = new ArrayList<>();
+        List<int[]> triangles = new ArrayList<>();
+        final Icosahedron icosahedron = new Icosahedron();
+        for (int f = 0; f < icosahedron.getFaceCount(); f++) {
+            final DataPoints corners = icosahedron.getFace(f).getExteriorRing().getDataPoints();
+            final int[] triangle = new int[3];
+            for (int k = 0; k < 3; k++) {
+                final Vector<?> corner = corners.getPosition(k);
+                int index = vertices.indexOf(corner);
+                if (index < 0) {
+                    index = vertices.size();
+                    vertices.add(corner);
+                }
+                triangle[k] = index;
+            }
+            triangles.add(triangle);
+        }
+        for (int level = 0; level < subdivisions; level++) {
+            // Middle of each edge, shared by the two triangles of the edge.
+            final Map<Long, Integer> middles = new HashMap<>();
+            final List<int[]> split = new ArrayList<>(triangles.size() * 4);
+            for (final int[] t : triangles) {
+                final int[] m = new int[3];
+                for (int k = 0; k < 3; k++) {
+                    final int a = t[k], b = t[(k + 1) % 3];
+                    m[k] = middles.computeIfAbsent(Math.min(a, b) * (long) Integer.MAX_VALUE + Math.max(a, b), (key) -> {
+                        vertices.add(GreatCircleArc.interpolate(vertices.get(a), vertices.get(b), 0.5));
+                        return vertices.size() - 1;
+                    });
+                }
+                split.add(new int[] {t[0], m[0], m[2]});
+                split.add(new int[] {t[1], m[1], m[0]});
+                split.add(new int[] {t[2], m[2], m[1]});
+                split.add(m);
+            }
+            triangles = split;
+        }
+        final Vector<?> center = getCenter();
+        final double radius = getRadius();
+        final List<Vector<?>> positions = new ArrayList<>(vertices.size());
+        for (final Vector<?> vertex : vertices) {
+            positions.add(center.copy(DataType.DOUBLE).combine(1, vertex, radius));
+        }
+        final List<Integer> index = new ArrayList<>(triangles.size() * 3);
+        for (final int[] t : triangles) {
+            for (final int corner : t) {
+                index.add(corner);
+            }
+        }
+        final MeshPrimitive.Triangles mesh = new MeshPrimitive.Triangles();
+        mesh.setPositions(NDArrays.of(positions, SampleSystem.of(getCoordinateReferenceSystem()), DataType.DOUBLE));
+        mesh.setNormals(NDArrays.of(vertices, SampleSystem.ofSize(3), DataType.FLOAT));
+        mesh.setIndex(NDArrays.ofUnsigned(1, index));
+        return mesh;
     }
 
     /**
