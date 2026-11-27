@@ -16,10 +16,21 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometry;
+import org.apache.sis.geometries.GeometryFactory;
+import org.apache.sis.geometries.Point;
+import org.apache.sis.geometries.curve.LineString;
+import org.apache.sis.geometries.surface.Polygon;
+import org.apache.sis.maths.Array;
+import org.apache.sis.maths.NDArrays;
 
 // Test dependencies
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.Test;
 
@@ -93,4 +104,38 @@ public class ConvexHullTest extends AbstractD9IMTest {
         assertEquals(500, areaOf(processor.convexHull(MULTI_POLYGON)), TOLERANCE, "The hull of two squares placed along a diagonal is a hexagon.");
     }
 
+    private static double[] positions(final Geometry geometry) {
+        return geometry.getDataPoints().getAttributeArray(DataPointsType.ATT_POSITION).toArrayDouble();
+    }
+
+    /**
+     * The hull of positions in 2 dimensions is computed natively: its ring is counterclockwise
+     * and starts at the lowest position.
+     */
+    @Test
+    public void testConvexHullVertices() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        final Polygon hull = assertInstanceOf(Polygon.class, processor.convexHull(LINE_SELF_CROSSING));
+        assertArrayEquals(new double[] {0,0,  10,0,  10,10,  0,10,  0,0}, positions(hull));
+
+        final LineString aligned = assertInstanceOf(LineString.class, processor.convexHull(MULTI_POINT_SPREAD));
+        assertArrayEquals(new double[] {5,5,  20,20}, positions(aligned));
+
+        final Point same = assertInstanceOf(Point.class, processor.convexHull(wkt("MULTIPOINT ((1 1), (1 1))")));
+        assertArrayEquals(new double[] {1, 1}, same.getPosition().toArrayDouble());
+    }
+
+    /**
+     * The vertices of the hull keep their attributes.
+     */
+    @Test
+    public void testConvexHullAttributes() {
+        final Map<String,Array> attributes = new LinkedHashMap<>();
+        attributes.put(DataPointsType.ATT_POSITION, NDArrays.of(CRS_2D, 0, 0,  2, 1,  4, 0,  2, 4));
+        attributes.put("TEST", NDArrays.of(1, 1.0, 2, 3, 4));
+        final LineString line = GeometryFactory.DEFAULT.createLineString(GeometryFactory.DEFAULT.createDataPoints(attributes));
+        final Polygon hull = assertInstanceOf(Polygon.class, new GeometryProcessor().convexHull(line));
+        assertArrayEquals(new double[] {0,0,  4,0,  2,4,  0,0}, positions(hull));
+        assertArrayEquals(new double[] {1, 3, 4, 1}, hull.getDataPoints().getAttributeArray("TEST").toArrayDouble());
+    }
 }

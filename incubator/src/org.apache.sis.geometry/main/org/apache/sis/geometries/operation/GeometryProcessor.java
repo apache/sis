@@ -18,6 +18,7 @@ package org.apache.sis.geometries.operation;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import java.util.Map.Entry;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 import javax.measure.Quantity;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
@@ -71,6 +73,7 @@ import org.apache.sis.maths.Cursor;
 import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.SampleSystem;
+import org.apache.sis.maths.Maths;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.Units;
@@ -153,13 +156,86 @@ public final class GeometryProcessor {
      */
     //@UML(identifier="3DconvexHull", specification=ISO_19107) // section 6.4.9
     public Geometry convexHull(Geometry geom) throws OperationException {
-        if (geom.isEmpty()) {
-            // The convex hull of the empty set is empty.
+        if (geom.isEmpty() || geom instanceof Point) {
+            // The convex hull of the empty set is empty, and a point is its own hull.
             return geom;
         }
-
+        if (geom.getDimension() == 2 && isMadeOfVertices(geom)) {
+            return convexHull2D(geom.getDataPoints());
+        }
         //TODO : fallback on JTS until implemented, this loss the attributes !
         return fromJTS(jts(geom).convexHull(), geom);
+    }
+
+    /**
+     * Returns whether the given geometry is entirely defined by its vertices, which are its data points.
+     * The convex hull of such a geometry is the convex hull of its data points.
+     */
+    private static boolean isMadeOfVertices(final Geometry geometry) {
+        return switch (geometry) {
+            case Point                 cdt -> true;
+            case LineString            cdt -> true;
+            case Polygon               cdt -> true;
+            case PolyhedralSurface<?>  cdt -> true;
+            case MeshPrimitive         cdt -> true;
+            case GeometryCollection<?> cdt -> cdt.stream().allMatch(GeometryProcessor::isMadeOfVertices);
+            default -> false;
+        };
+    }
+
+    /**
+     * Returns the convex hull of the given points in 2 dimensions, with Andrew's monotone chain algorithm.
+     * The hull is made of the given points with their attributes: a polygon whose ring is counterclockwise,
+     * or a line string or a point if all points are aligned or the same.
+     *
+     * @see "A. M. Andrew, Another efficient algorithm for convex hulls in two dimensions, 1979"
+     */
+    private static Geometry convexHull2D(final DataPoints points) {
+        final Vector<?>[] positions = new Vector<?>[points.size()];
+        for (int i = 0; i < positions.length; i++) {
+            positions[i] = points.getPosition(i);
+        }
+        final int[] sorted = IntStream.range(0, positions.length)
+                .filter((i) -> positions[i].isFinite()).boxed()
+                .sorted(Comparator.comparingDouble((Integer i) -> positions[i].get(0)).thenComparingDouble((i) -> positions[i].get(1)))
+                .mapToInt(Integer::intValue).toArray();
+        // Identical positions are kept once, otherwise they would make edges without length.
+        final int[] order = new int[sorted.length];
+        int count = 0;
+        for (final int i : sorted) {
+            if (count == 0 || !positions[i].equals(positions[order[count - 1]])) {
+                order[count++] = i;
+            }
+        }
+        if (count == 0) {
+            return GeometryFactory.DEFAULT.createEmpty(points.getCoordinateReferenceSystem());
+        }
+        // Lower chain from left to right, then upper chain from right to left, keeping only left turns.
+        final int[] hull = new int[2 * count];
+        int size = 0;
+        for (int i = 0; i < count; i++) {
+            while (size >= 2 && Maths.lineSide(positions[hull[size - 2]], positions[hull[size - 1]], positions[order[i]]) <= 0) {
+                size--;
+            }
+            hull[size++] = order[i];
+        }
+        for (int i = count - 2, lower = size + 1; i >= 0; i--) {
+            while (size >= lower && Maths.lineSide(positions[hull[size - 2]], positions[hull[size - 1]], positions[order[i]]) <= 0) {
+                size--;
+            }
+            hull[size++] = order[i];
+        }
+        size = Math.max(size - 1, 1);       // The last point is the first one.
+        final GeometryFactory factory = GeometryFactory.DEFAULT;
+        switch (size) {
+            case 1:  return points.getInterpolatedPoint(new int[] {hull[0]}, new double[] {1});
+            case 2:  return factory.createLineString(points.subset(Arrays.copyOf(hull, 2)));
+            default: {
+                final int[] ring = Arrays.copyOf(hull, size + 1);
+                ring[size] = ring[0];
+                return factory.createPolygon(factory.createLinearRing(points.subset(ring)), List.of());
+            }
+        }
     }
 
     /**
