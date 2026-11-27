@@ -35,9 +35,7 @@ import org.apache.sis.geometries.SurfaceInterpolation;
 import org.apache.sis.geometries.curve.Circle;
 import org.apache.sis.geometries.internal.shared.DefaultCylinder;
 import org.apache.sis.maths.DataType;
-import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
-import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vectors;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.measure.Quantities;
@@ -330,37 +328,14 @@ public sealed interface Cylinder extends Surface
         final var circles = new ArrayList<Circle>(2);
         final double radiusBottom = getRadiusBottom();
         final double radiusTop = getRadiusTop();
-        final SampleSystem ss = SampleSystem.of(crs);
+        final GeometryFactory factory = GeometryFactory.DEFAULT;
         if (radiusBottom > 0) {
-            circles.add(circle(ss, getDataPoints().getPosition(0), radiusBottom, u, w));
+            circles.add(factory.createCircle(crs, getDataPoints().getPosition(0), radiusBottom, u, w));
         }
         if (radiusTop > 0) {
-            circles.add(circle(ss, getDataPoints().getPosition(1), radiusTop, u, w.scale(-1)));
+            circles.add(factory.createCircle(crs, getDataPoints().getPosition(1), radiusTop, u, w.scale(-1)));
         }
-        return GeometryFactory.DEFAULT.createMultiCurve(crs, circles.toArray(Circle[]::new));
-    }
-
-    /**
-     * Returns the circle of the given center and radius in the plane of the two given unit vectors,
-     * turning from {@code u} toward {@code w}. The circle is made of four quarter arcs, since a
-     * single arc of a circle shall stay below a half turn.
-     */
-    private static Circle circle(SampleSystem system, final Vector<?> center, final double radius,
-                                 final Vector<?> u, final Vector<?> w)
-    {
-        final var points  = new ArrayList<Vector<?>>(5);
-        final var centers = new ArrayList<Vector<?>>(4);
-        final Vector<?>[] directions = {u, w, u.scale(-1), w.scale(-1), u};
-        for (final Vector<?> direction : directions) {
-            points.add(center.copy(DataType.DOUBLE).add(direction.scale(radius)));
-        }
-        for (int i = 0; i < 4; i++) {
-            centers.add(center.copy(DataType.DOUBLE));
-        }
-        final GeometryFactory factory = GeometryFactory.DEFAULT;
-        return factory.createCircle(
-                factory.createDataPoints(NDArrays.of(points, system, DataType.DOUBLE)),
-                NDArrays.of(centers, system, DataType.DOUBLE), null);
+        return factory.createMultiCurve(crs, circles.toArray(Circle[]::new));
     }
 
     @Override
