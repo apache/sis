@@ -377,6 +377,12 @@ public final class GeometryProcessor {
         if (geom2 instanceof Triangle triangle && isPlane(geom1)) {
             return !Intersection.trianglePlaneIntersection(triangle, geom1).isEmpty();
         }
+        if (geom1 instanceof Triangle triangle && geom2 instanceof BBox box) {
+            return Intersection.triangleBoxIntersects(triangle, box);
+        }
+        if (geom2 instanceof Triangle triangle && geom1 instanceof BBox box) {
+            return Intersection.triangleBoxIntersects(triangle, box);
+        }
 
         //TODO : fallback on JTS until implemented
         return jts(geom1).intersects(jts(geom2));

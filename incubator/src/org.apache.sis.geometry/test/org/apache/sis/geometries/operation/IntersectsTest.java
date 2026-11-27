@@ -16,8 +16,11 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.Arrays;
 import org.apache.sis.geometries.Geometry;
+import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.Plane;
+import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.maths.Vector;
 
 // Test dependencies
@@ -115,11 +118,23 @@ public class IntersectsTest extends AbstractD9IMTest {
         new TestCase(ray(-1, 2, 2, 1, 0, 0),  RING_3D,                false, null),
         new TestCase(ray(1, 2, 0,  0, 0, 1),  quad(),                 null,  OperationException.class),
         new TestCase(TRIANGLE_3D,             PLANE_Z5,               true,  null),
+        new TestCase(TRIANGLE_3D,             BOX_3D,                 false, null),
+        new TestCase(BOX_3D, triangle(-10, -10, 1,  10, -10, 1,  0, 10, 1), true,  null),
         new TestCase(PLANE_Z5,                TRIANGLE_3D,            true,  null),
         new TestCase(ray(-1, 1, 1, 1, 0, 0),  BOX_3D,                 true,  null),
         new TestCase(ray(-1, 3, 1, 1, 0, 0),  BOX_3D,                 false, null),
         new TestCase(ray(1, 2, 0,  0, 0, 1),  SQUARE,                 null,  UnsupportedOperationException.class)
     };
+
+    /**
+     * Returns the triangle of the given corners, in {@link #CRS_3D}.
+     */
+    private static Triangle triangle(final double... corners) {
+        final double[] closed = Arrays.copyOf(corners, 12);
+        System.arraycopy(corners, 0, closed, 9, 3);
+        return GeometryFactory.DEFAULT.createTriangle(GeometryFactory.DEFAULT.createLinearRing(
+                GeometryFactory.DEFAULT.createDataPoints(CRS_3D, closed)));
+    }
 
     /**
      * Returns the square of size 2 × 2 centered on (0 0 5) in the plane <var>z</var> = 5.

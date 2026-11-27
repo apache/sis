@@ -420,6 +420,19 @@ public class IntersectionTest extends AbstractD9IMTest {
     }
 
     /**
+     * Tests {@link Intersection#triangleBox(Vector, Vector, Vector, Envelope)} on the box from (0 0 0) to (2 2 2).
+     */
+    @Test
+    public void testTriangleBox() {
+        assertTrue (Intersection.triangleBox(v(0.5, 0.5, 0.5), v(1, 0.5, 0.5), v(0.5, 1, 0.5), BOX_3D), "Inside.");
+        assertTrue (Intersection.triangleBox(v(-10, -10, 1), v(10, -10, 1), v(0, 10, 1), BOX_3D), "Crossing the whole box.");
+        assertTrue (Intersection.triangleBox(v(2, 0, 0), v(3, 0, 0), v(2, 1, 0), BOX_3D), "Touching a face.");
+        assertTrue (Intersection.triangleBox(v(5.5, 0, 0), v(0, 5.5, 0), v(0, 0, 5.5), BOX_3D), "Cutting a corner.");
+        assertFalse(Intersection.triangleBox(v(7, 0, 0), v(0, 7, 0), v(0, 0, 7), BOX_3D), "Beyond a corner, separated by the normal.");
+        assertFalse(Intersection.triangleBox(v(3, 3, 3), v(4, 3, 3), v(3, 4, 3), BOX_3D), "Far from the box.");
+    }
+
+    /**
      * Tests {@link Intersection#raySegment(Vector, Vector, Vector, Vector, double)} with segments
      * crossing the ray, along the ray, or not touching it.
      */

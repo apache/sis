@@ -1144,6 +1144,72 @@ public final class Intersection {
     }
 
     /**
+     * Returns whether a triangle and a box overlap, in 3 dimensions, with the separating axis theorem.
+     * The shapes are apart if their projections on one of 13 axes are disjoint: the 3 axes of the box,
+     * the normal of the triangle, and the cross products of the edges of the triangle with the axes of the box.
+     *
+     * <ul>
+     *   <li>The boundaries belong to the shapes: a triangle touching the box overlaps it.</li>
+     * </ul>
+     *
+     * @param  a    first corner of the triangle.
+     * @param  b    second corner of the triangle.
+     * @param  c    third corner of the triangle.
+     * @param  box  the box, in 3 dimensions.
+     * @return whether the triangle and the box overlap.
+     *
+     * @see "Tomas Akenine-Möller, Fast 3D Triangle-Box Overlap Testing, Journal of Graphics Tools, 2001"
+     */
+    public static boolean triangleBox(Vector<?> a, Vector<?> b, Vector<?> c, Envelope box) {
+        // The triangle is expressed relatively to the center of the box.
+        final Vector<?> center = Vector.of(box.getMedian(0), box.getMedian(1), box.getMedian(2));
+        final double[] half = {box.getSpan(0) / 2, box.getSpan(1) / 2, box.getSpan(2) / 2};
+        final Vector<?>[] corners = {
+            a.copy(DataType.DOUBLE).subtract(center),
+            b.copy(DataType.DOUBLE).subtract(center),
+            c.copy(DataType.DOUBLE).subtract(center)
+        };
+        final Vector<?>[] boxAxes = {Vector.of(1.0, 0.0, 0.0), Vector.of(0.0, 1.0, 0.0), Vector.of(0.0, 0.0, 1.0)};
+        final List<Vector<?>> axes = new ArrayList<>(13);
+        axes.addAll(Arrays.asList(boxAxes));
+        axes.add(corners[1].subtract(corners[0]).cross(corners[2].subtract(corners[0])));
+        for (int i = 0; i < 3; i++) {
+            final Vector<?> edge = corners[(i + 1) % 3].subtract(corners[i]);
+            for (final Vector<?> axis : boxAxes) {
+                axes.add(edge.cross(axis));
+            }
+        }
+        for (final Vector<?> axis : axes) {
+            double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
+            for (final Vector<?> corner : corners) {
+                final double p = axis.dot(corner);
+                min = Math.min(min, p);
+                max = Math.max(max, p);
+            }
+            // Half of the projection of the box on the axis.
+            final double radius = half[0] * Math.abs(axis.get(0)) + half[1] * Math.abs(axis.get(1)) + half[2] * Math.abs(axis.get(2));
+            if (min > radius || max < -radius) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns whether a triangle and a box overlap, in 3 dimensions.
+     *
+     * @throws OperationException if the geometries are not in the same reference system or not in 3 dimensions.
+     */
+    static boolean triangleBoxIntersects(final Triangle triangle, final BBox box) throws OperationException {
+        ProcessorUtils.ensureSameCRS(triangle, box);
+        if (box.getDimension() != 3) {
+            throw new OperationException("The intersection of a triangle with a box is computed in 3 dimensions only.");
+        }
+        final DataPoints corners = triangle.getExteriorRing().getDataPoints();
+        return triangleBox(corners.getPosition(0), corners.getPosition(1), corners.getPosition(2), box);
+    }
+
+    /**
      * Returns the squared length of the given vector.
      *
      * @throws IllegalArgumentException if the vector is zero.
