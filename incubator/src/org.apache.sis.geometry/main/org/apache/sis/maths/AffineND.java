@@ -42,18 +42,26 @@ public final class AffineND extends AbstractAffine<AffineND> {
         return cp;
     }
 
+    /**
+     * Creates an identity affine of the given dimension.
+     *
+     * @param dimension number of input and output dimensions.
+     */
     public AffineND(int dimension) {
         super(dimension);
         this.dim = dimension;
-        this.values = new double[dimension][dimension];
+        this.values = new double[dimension][dimension + 1];
+        for (int i = 0; i < dimension; i++) {
+            values[i][i] = 1;
+        }
     }
 
     @Override
     public Matrix<?> toMatrix() {
-        final Matrix<?> buffer = MatrixND.create(dim+1, +1);
-        for (int y=0;y<dim;y++) {
-            for (int x=0;x<=dim;x++) {
-                buffer.set(y, x, values[y][x]);
+        final Matrix<?> buffer = MatrixND.create(dim + 1, dim + 1);
+        for (int y = 0; y <= dim; y++) {
+            for (int x = 0; x <= dim; x++) {
+                buffer.set(y, x, (y < dim) ? values[y][x] : (x == dim ? 1 : 0));
             }
         }
         return buffer;
@@ -82,12 +90,28 @@ public final class AffineND extends AbstractAffine<AffineND> {
 
     @Override
     protected void transform1(double[] source, int sourceOffset, double[] dest, int destOffset) {
-        throw new UnsupportedOperationException("Not supported yet.");
+        final double[] result = new double[dim];
+        for (int y = 0; y < dim; y++) {
+            double sum = values[y][dim];
+            for (int x = 0; x < dim; x++) {
+                sum += values[y][x] * source[sourceOffset + x];
+            }
+            result[y] = sum;
+        }
+        System.arraycopy(result, 0, dest, destOffset, dim);
     }
 
     @Override
     protected void transform1(float[] source, int sourceOffset, float[] dest, int destOffset) {
-        throw new UnsupportedOperationException("Not supported yet.");
+        final float[] result = new float[dim];
+        for (int y = 0; y < dim; y++) {
+            double sum = values[y][dim];
+            for (int x = 0; x < dim; x++) {
+                sum += values[y][x] * source[sourceOffset + x];
+            }
+            result[y] = (float) sum;
+        }
+        System.arraycopy(result, 0, dest, destOffset, dim);
     }
 
     @Override
