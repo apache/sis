@@ -22,16 +22,20 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.DoubleFunction;
 import java.util.stream.Stream;
+import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.GeometryType;
 import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.OBBox;
 import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.DataPointsType;
@@ -53,6 +57,7 @@ import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.Maths;
 import org.apache.sis.maths.Matrices;
 import org.apache.sis.maths.NDArrays;
+import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.maths.Vectors;
 import static org.apache.sis.maths.Maths.clamp;
@@ -68,6 +73,11 @@ public final class Intersection {
      * Tolerance of the ray operations on geometries, relative to the largest absolute coordinate of the operands.
      */
     private static final double RAY_TOLERANCE = 1E-10;
+
+    /**
+     * The cube from −1 to 1, which is an oriented box in its own coordinates.
+     */
+    private static final NDRange UNIT_CUBE = new NDRange(Vector.of(-1.0, -1.0, -1.0), Vector.of(1.0, 1.0, 1.0));
 
     private Intersection(){}
 
@@ -910,6 +920,79 @@ public final class Intersection {
     }
 
     /**
+     * Computes the part of a ray inside a box, in any number of dimensions, with the slab method.
+     *
+     * <ul>
+     *   <li>The boundary of the box belongs to the box: a ray touching only an edge or a corner gives a single point.</li>
+     *   <li>A ray starting inside the box gives an interval starting at 0.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  box        the box, of the dimension of the ray.
+     * @return the part of the ray inside the box.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval rayBox(Vector<?> origin, Vector<?> direction, Envelope box) {
+        ensureNonZero(direction, "direction");
+        double start = 0, end = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < box.getDimension(); i++) {
+            final double o = origin.get(i);
+            final double d = direction.get(i);
+            final double min = box.getMinimum(i);
+            final double max = box.getMaximum(i);
+            if (d == 0) {
+                if (!(o >= min && o <= max)) {
+                    return RayInterval.NONE;
+                }
+            } else {
+                final double t0 = (min - o) / d;
+                final double t1 = (max - o) / d;
+                start = Math.max(start, Math.min(t0, t1));
+                end   = Math.min(end,   Math.max(t0, t1));
+                if (!(start <= end)) {
+                    return RayInterval.NONE;
+                }
+            }
+        }
+        return new RayInterval(start, end);
+    }
+
+    /**
+     * Computes the part of a ray inside an oriented box, in 3 dimensions.
+     * The ray is expressed in the coordinates of the box, where the box is the cube from −1 to 1,
+     * then intersected with that cube by {@link #rayBox(Vector, Vector, Envelope)}.
+     *
+     * <ul>
+     *   <li>The axes of the box need not be orthogonal: the box is then a parallelepiped.</li>
+     *   <li>A degenerate box, whose axes are coplanar, is never touched.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  box        the oriented box.
+     * @return the part of the ray inside the box.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval rayBox(Vector<?> origin, Vector<?> direction, OBBox box) {
+        final Vector<?>[] axes = {box.getXAxis(), box.getYAxis(), box.getZAxis()};
+        final Vector<?> offset = origin.copy(DataType.DOUBLE).subtract(box.getCenter());
+        final double[] localOrigin = new double[3];
+        final double[] localDirection = new double[3];
+        for (int i = 0; i < 3; i++) {
+            // Normal of the faces crossing axis i, which contain the two other axes.
+            final Vector<?> normal = axes[(i + 1) % 3].cross(axes[(i + 2) % 3]);
+            final double scale = normal.dot(axes[i]);
+            if (scale == 0) {
+                return RayInterval.NONE;
+            }
+            localOrigin[i]    = normal.dot(offset)    / scale;
+            localDirection[i] = normal.dot(direction) / scale;
+        }
+        return rayBox(Vector.of(localOrigin), Vector.of(localDirection), UNIT_CUBE);
+    }
+
+    /**
      * Returns the squared length of the given vector.
      *
      * @throws IllegalArgumentException if the vector is zero.
@@ -960,8 +1043,8 @@ public final class Intersection {
     }
 
     /**
-     * Computes the intersection of a ray with a hyperplane, a plane which is not a quad, a triangle or
-     * a line string. The intersection with a triangle or a line string gets the attributes of that geometry,
+     * Computes the intersection of a ray with a hyperplane, a plane which is not a quad, a triangle, a line string
+     * or a box. The intersection with a triangle or a line string gets the attributes of that geometry,
      * interpolated where the ray touches it. The tolerance is {@value #RAY_TOLERANCE} times the largest
      * absolute coordinate of the operands.
      *
@@ -981,6 +1064,8 @@ public final class Intersection {
             case Triangle triangle -> hits = triangleHits(ray, triangle);
             case Line line         -> hits = polylineHits(ray, line, line.getDataPoints());
             case LineString line   -> hits = polylineHits(ray, line, line.getDataPoints());
+            case BBox box          -> hits = boxHits(ray, box, (origin, direction) -> rayBox(origin, direction, box));
+            case OBBox box         -> hits = boxHits(ray, box, (origin, direction) -> rayBox(origin, direction, box));
             default -> throw new UnsupportedOperationException(
                     "The intersection of a ray with a " + other.getGeometryType() + " is not supported.");
         }
@@ -1016,6 +1101,22 @@ public final class Intersection {
                 ? GeometryFactory.DEFAULT.createPoint(crs, along(origin, direction, hit.start()).toArrayDouble())
                 : GeometryFactory.DEFAULT.createRay(crs, origin, direction);
         return List.of(new RayHit(hit.start(), hit.end(), geometry));
+    }
+
+    /**
+     * Intersection of a ray with a box: a point or a line string without attribute other than the positions.
+     *
+     * @param  intersection  the function computing the part of the ray inside the box, from the ray origin and direction.
+     */
+    private static List<RayHit> boxHits(final Ray ray, final Geometry box,
+                                        final BiFunction<Vector<?>, Vector<?>, RayInterval> intersection)
+    {
+        ProcessorUtils.ensureSameCRS(ray, box);
+        final Vector<?> origin = ray.getPosition();
+        final Vector<?> direction = ray.getDirection();
+        final CoordinateReferenceSystem crs = ray.getCoordinateReferenceSystem();
+        return RayHit.of(intersection.apply(origin, direction),
+                (t) -> GeometryFactory.DEFAULT.createPoint(crs, along(origin, direction, t).toArrayDouble()));
     }
 
     /**

@@ -114,6 +114,8 @@ public class IntersectsTest extends AbstractD9IMTest {
         new TestCase(ray(-1, 2, 1, 1, 0, 0),  RING_3D,                true,  null),
         new TestCase(ray(-1, 2, 2, 1, 0, 0),  RING_3D,                false, null),
         new TestCase(ray(1, 2, 0,  0, 0, 1),  quad(),                 null,  OperationException.class),
+        new TestCase(ray(-1, 1, 1, 1, 0, 0),  BOX_3D,                 true,  null),
+        new TestCase(ray(-1, 3, 1, 1, 0, 0),  BOX_3D,                 false, null),
         new TestCase(ray(1, 2, 0,  0, 0, 1),  SQUARE,                 null,  UnsupportedOperationException.class)
     };
 

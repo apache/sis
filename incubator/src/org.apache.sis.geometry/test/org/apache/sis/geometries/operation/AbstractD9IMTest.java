@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.DataPointsType;
@@ -316,6 +317,11 @@ public abstract class AbstractD9IMTest {
      * The hyperplane <var>z</var> = 5.
      */
     public static final HyperPlane PLANE_Z5 = new HyperPlane(CRS_3D, Vector.of(0, 0, 5), Vector.of(0, 0, 1));
+
+    /**
+     * The box from (0 0 0) to (2 2 2).
+     */
+    public static final BBox BOX_3D = new BBox(CRS_3D, 0, 0, 0,  2, 2, 2);
 
     /**
      * Creates data points in {@link #CRS_3D} with the given {@value #ATT_TEST} attribute values.

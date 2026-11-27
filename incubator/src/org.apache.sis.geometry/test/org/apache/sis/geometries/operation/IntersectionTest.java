@@ -16,14 +16,17 @@
  */
 package org.apache.sis.geometries.operation;
 
+import org.opengis.geometry.Envelope;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryCollection;
+import org.apache.sis.geometries.OBBox;
 import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.curve.LineString;
 import org.apache.sis.geometries.curve.Ray;
 import org.apache.sis.maths.Array;
 import org.apache.sis.maths.NDArrays;
+import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.geometries.mesh.MeshPrimitive;
@@ -306,6 +309,53 @@ public class IntersectionTest extends AbstractD9IMTest {
         assertTrue(Intersection.rayTriangle(v(5, 1, 5), east, a, b, c, 0).isEmpty(), "Triangle behind the ray.");
         assertTrue(Intersection.rayTriangle(v(0, 0, 0), east, a, b, c, 0).isEmpty(), "Parallel, not coplanar.");
         assertTrue(Intersection.rayTriangle(v(0, 0, 0), east, a, b, v(8, 0, 5), 0).isEmpty(), "Degenerate triangle.");
+    }
+
+    /**
+     * Tests {@link Intersection#rayBox(Vector, Vector, Envelope)} on the box from (0 0 0) to (2 2 2)
+     * and on the square from (0 0) to (2 2).
+     */
+    @Test
+    public void testRayBox() {
+        assertRayInterval(1, 3, Intersection.rayBox(v(-1, 1, 1), v(1, 0, 0), BOX_3D));
+        assertRayInterval(1, 3, Intersection.rayBox(v(-1, -1, -1), v(1, 1, 1), BOX_3D));
+        assertRayInterval(0, 1, Intersection.rayBox(v(1, 1, 1), v(0, 0, 1), BOX_3D));          // Starting inside.
+        assertRayInterval(1, 3, Intersection.rayBox(v(-1, 2, 2), v(1, 0, 0), BOX_3D));         // Along an edge.
+        assertTrue(Intersection.rayBox(v(-1, 3, 1), v(1, 0, 0), BOX_3D).isEmpty(), "Ray beside the box.");
+        assertTrue(Intersection.rayBox(v( 3, 1, 1), v(1, 0, 0), BOX_3D).isEmpty(), "Box behind the ray.");
+        assertThrows(IllegalArgumentException.class, () -> Intersection.rayBox(v(-1, 1, 1), v(0, 0, 0), BOX_3D));
+
+        final NDRange square = new NDRange(v(0, 0), v(2, 2));
+        assertRayPoint(1, Intersection.rayBox(v(-1, 1), v(1, 1), square));                    // Touching a corner.
+        assertRayInterval(0.5, 1.5, Intersection.rayBox(v(-1, 1), v(2, 0), square));
+    }
+
+    /**
+     * Tests {@link Intersection#rayBox(Vector, Vector, OBBox)} on a box centered on (1 2 3), turned by 45°
+     * around the third axis: a square of corners (1 0), (3 2), (1 4) and (−1 2) from <var>z</var> = 1 to 5.
+     */
+    @Test
+    public void testRayOrientedBox() {
+        final OBBox box = new OBBox(CRS_3D);
+        box.setCenter(v(1, 2, 3));
+        box.setXAxis(v(1, 1, 0));
+        box.setYAxis(v(-1, 1, 0));
+        box.setZAxis(v(0, 0, 2));
+        assertRayInterval(6, 10, Intersection.rayBox(v(1, 2, -5), v(0, 0, 1), box));
+        assertRayInterval(4, 8,  Intersection.rayBox(v(-5, 2, 3), v(1, 0, 0), box));
+        assertTrue(Intersection.rayBox(v(-5, 5, 3), v(1, 0, 0), box).isEmpty(), "Ray beside the box.");
+    }
+
+    /**
+     * Tests the intersection of a ray with a box: the segment of the ray inside the box.
+     */
+    @Test
+    public void testIntersectionOfRayAndBox() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        final LineString inside = assertInstanceOf(LineString.class, processor.intersection(ray(-1, 1, 1, 1, 0, 0), BOX_3D));
+        assertArrayEquals(new double[] {0, 1, 1}, inside.getPointN(0).getPosition().toArrayDouble(), TOLERANCE);
+        assertArrayEquals(new double[] {2, 1, 1}, inside.getPointN(1).getPosition().toArrayDouble(), TOLERANCE);
+        assertTrue(processor.intersection(ray(-1, 3, 1, 1, 0, 0), BOX_3D).isEmpty());
     }
 
     /**
