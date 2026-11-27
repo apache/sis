@@ -937,20 +937,6 @@ public final class Maths {
     }
 
     /**
-     * Calculate projection of a point on a plan.
-     *
-     * @param point point to project
-     * @param planNormal plan normal
-     * @param planD plan D constant
-     * @return projected point
-     */
-    public static double[] projectPointOnPlan(double[] point, double[] planNormal, double planD){
-        double[] va = Vectors.subtract(point, Vectors.scale(planNormal,planD) );
-        double d = Vectors.dot(planNormal, va);
-        return Vectors.subtract(va, Vectors.scale(planNormal, d));
-    }
-
-    /**
      * Test if given sequence of tuple is in clockwise direction.
      * This method expect the coordinates to be a closed line.
      *
