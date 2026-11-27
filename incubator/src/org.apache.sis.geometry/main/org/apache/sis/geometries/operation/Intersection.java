@@ -967,9 +967,10 @@ public final class Intersection {
      *
      * @param  ray    the ray.
      * @param  other  the geometry to intersect with the ray.
-     * @return the intersection, or {@code null} if the type of the other geometry is not supported.
+     * @return the intersection.
      * @throws OperationException if the geometries are not in the same reference system,
      *         or if the intersection with that geometry cannot be computed.
+     * @throws UnsupportedOperationException if the type of the other geometry is not supported.
      */
     static Geometry rayIntersection(final Ray ray, final Geometry other) throws OperationException {
         final List<RayHit> hits;
@@ -980,9 +981,8 @@ public final class Intersection {
             case Triangle triangle -> hits = triangleHits(ray, triangle);
             case Line line         -> hits = polylineHits(ray, line, line.getDataPoints());
             case LineString line   -> hits = polylineHits(ray, line, line.getDataPoints());
-            default -> {
-                return null;
-            }
+            default -> throw new UnsupportedOperationException(
+                    "The intersection of a ray with a " + other.getGeometryType() + " is not supported.");
         }
         final CoordinateReferenceSystem crs = ray.getCoordinateReferenceSystem();
         final GeometryFactory factory = GeometryFactory.DEFAULT;

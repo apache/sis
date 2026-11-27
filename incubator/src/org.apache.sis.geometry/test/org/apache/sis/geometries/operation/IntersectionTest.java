@@ -388,4 +388,14 @@ public class IntersectionTest extends AbstractD9IMTest {
 
         assertTrue(processor.intersection(ray(-1, 2, 2, 1, 0, 0), RING_3D).isEmpty());
     }
+
+    /**
+     * The intersection of a ray with a geometry type which is not supported throws an exception.
+     */
+    @Test
+    public void testIntersectionOfRayAndUnsupported() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        assertThrows(UnsupportedOperationException.class, () -> processor.intersection(ray(1, 2, 0, 0, 0, 1), SQUARE));
+        assertThrows(UnsupportedOperationException.class, () -> processor.intersection(SQUARE, ray(1, 2, 0, 0, 0, 1)));
+    }
 }
