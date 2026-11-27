@@ -174,4 +174,16 @@ public class NDArraysTest {
         assertArrayEquals(new double[] {6,5}, groups.get(1).toArrayDouble());
         assertTrue(NDArrays.medianCut(NDArrays.of(2, new double[0]), 4).isEmpty());
     }
+
+    /**
+     * Tests {@link NDArrays#kMeans(Array, int, int)}. The median cut gives the initial groups {0 1} and {2 3 100},
+     * then the values 2 and 3 move to the cluster of the first mean.
+     */
+    @Test
+    public void testKMeans() {
+        final Array array = NDArrays.of(1, 0.0, 1, 2, 3, 100);
+        assertArrayEquals(new double[] {0.5, 35},  NDArrays.kMeans(array, 2, 0).toArrayDouble());
+        assertArrayEquals(new double[] {1.5, 100}, NDArrays.kMeans(array, 2, 10).toArrayDouble());
+        assertArrayEquals(new double[] {0.5, 0.5,  10.5, 0.5}, NDArrays.kMeans(twoClusters(), 2, 10).toArrayDouble());
+    }
 }

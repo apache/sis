@@ -442,6 +442,72 @@ public final class NDArrays {
     }
 
     /**
+     * Groups the tuples of the given array in clusters with the k-means algorithm, and returns the cluster means.
+     * Each tuple belongs to the cluster of the nearest mean, and each mean is the average of the tuples of its cluster.
+     *
+     * <ul>
+     *   <li>The initial means are the means of the {@linkplain #medianCut(Array, int) median cut} groups,
+     *       so the result is the same for the same input.</li>
+     *   <li>Fewer means are returned if there are not enough distinct tuples.</li>
+     *   <li>The iterations stop early when no tuple changes of cluster.</li>
+     * </ul>
+     *
+     * @param  array          the tuples to cluster.
+     * @param  count          the number of clusters wanted.
+     * @param  maxIterations  the maximal number of iterations.
+     * @return the means of the clusters, in double precision.
+     *
+     * @see "https://en.wikipedia.org/wiki/K-means_clustering"
+     */
+    public static Array kMeans(final Array array, final int count, final int maxIterations) {
+        final Vector<?>[] means = medianCut(array, count).stream().map(NDArrays::mean).toArray(Vector<?>[]::new);
+        final int[] clusters = new int[Math.toIntExact(array.getLength())];
+        Arrays.fill(clusters, -1);
+        for (int iteration = 0; iteration < maxIterations; iteration++) {
+            final Vector<?>[] sums = new Vector<?>[means.length];
+            final long[] sizes = new long[means.length];
+            boolean changed = false;
+            final Cursor cursor = array.cursor();
+            while (cursor.next()) {
+                final Vector<?> tuple = cursor.getSamples();
+                int nearest = 0;
+                for (int m = 1; m < means.length; m++) {
+                    if (tuple.distanceSquare(means[m]) < tuple.distanceSquare(means[nearest])) {
+                        nearest = m;
+                    }
+                }
+                final int index = Math.toIntExact(cursor.coordinate());
+                changed |= (clusters[index] != nearest);
+                clusters[index] = nearest;
+                sums[nearest] = (sums[nearest] == null) ? tuple.copy(DataType.DOUBLE) : sums[nearest].add(tuple);
+                sizes[nearest]++;
+            }
+            if (!changed) {
+                break;
+            }
+            for (int m = 0; m < means.length; m++) {
+                if (sizes[m] != 0) {
+                    means[m] = sums[m].scale(1.0 / sizes[m]);
+                }
+            }
+        }
+        return of(Arrays.asList(means), array.getSampleSystem(), DataType.DOUBLE);
+    }
+
+    /**
+     * Returns the average of the tuples of the given array, which shall not be empty.
+     */
+    private static Vector<?> mean(final Array array) {
+        Vector<?> sum = null;
+        final Cursor cursor = array.cursor();
+        while (cursor.next()) {
+            final Vector<?> tuple = cursor.getSamples();
+            sum = (sum == null) ? tuple.copy(DataType.DOUBLE) : sum.add(tuple);
+        }
+        return sum.scale(1.0 / array.getLength());
+    }
+
+    /**
      * Sorts the given tuple indices by their value on the given axis and splits them at the median.
      * Equal values are kept on the same side. The values shall not be all equal.
      */
