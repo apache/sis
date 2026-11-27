@@ -1227,6 +1227,13 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         }
 
         @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            buffer[offset  ] = (byte) x;
+            buffer[offset+1] = (byte) y;
+            buffer[offset+2] = (byte) z;
+        }
+
+        @Override
         public void toArrayShort(short[] buffer, int offset) {
             buffer[offset  ] = (short) x;
             buffer[offset+1] = (short) y;
@@ -1418,6 +1425,13 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         @Override
         public double[] toArrayDouble() {
             return new double[]{x,y,z};
+        }
+
+        @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            buffer[offset  ] = (byte) x;
+            buffer[offset+1] = (byte) y;
+            buffer[offset+2] = (byte) z;
         }
 
         @Override

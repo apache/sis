@@ -53,6 +53,11 @@ import org.opengis.referencing.operation.TransformException;
  * is correctly rounded in most cases, but monotonicity is not guaranteed at the scale of one ulp because
  * {@code 1-t} is rounded.</p>
  *
+ * <h2>Conversion to integer arrays</h2>
+ * {@code toArrayByte}, {@code toArrayShort} and {@code toArrayInt} cast the values with the Java rules.
+ * Integer values which do not fit in the target type keep their low bits, as a cast from {@code long} does.
+ * For unsigned int vectors, {@code toArrayInt} gives the stored bits.
+ *
  * @author Johann Sorel (Geomatys)
  */
 public sealed interface Vector<T extends Vector<T>> permits AbstractVector {

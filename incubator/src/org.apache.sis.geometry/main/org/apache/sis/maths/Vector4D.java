@@ -1208,6 +1208,14 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         }
 
         @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            buffer[offset  ] = (byte) x;
+            buffer[offset+1] = (byte) y;
+            buffer[offset+2] = (byte) z;
+            buffer[offset+3] = (byte) w;
+        }
+
+        @Override
         public void toArrayShort(short[] buffer, int offset) {
             buffer[offset  ] = (short) x;
             buffer[offset+1] = (short) y;
@@ -1413,6 +1421,14 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         @Override
         public double[] toArrayDouble() {
             return new double[]{x,y,z,w};
+        }
+
+        @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            buffer[offset  ] = (byte) x;
+            buffer[offset+1] = (byte) y;
+            buffer[offset+2] = (byte) z;
+            buffer[offset+3] = (byte) w;
         }
 
         @Override

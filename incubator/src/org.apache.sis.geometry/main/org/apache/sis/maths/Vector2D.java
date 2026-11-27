@@ -1029,6 +1029,12 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         }
 
         @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            buffer[offset  ] = (byte) x;
+            buffer[offset+1] = (byte) y;
+        }
+
+        @Override
         public void toArrayShort(short[] buffer, int offset) {
             buffer[offset  ] = (short) Integer.toUnsignedLong(x);
             buffer[offset+1] = (short) Integer.toUnsignedLong(y);
@@ -1201,6 +1207,12 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         @Override
         public double[] toArrayDouble() {
             return new double[]{x,y};
+        }
+
+        @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            buffer[offset  ] = (byte) x;
+            buffer[offset+1] = (byte) y;
         }
 
         @Override

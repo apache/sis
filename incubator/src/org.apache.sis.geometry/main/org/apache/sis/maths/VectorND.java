@@ -926,6 +926,25 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (byte) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayShort(short[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (short) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayInt(int[] buffer, int offset) {
+            System.arraycopy(values, 0, buffer, offset, values.length);
+        }
+
+        @Override
         public boolean isFinite() {
             return true;
         }
@@ -1090,6 +1109,27 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
                 throw new IndexOutOfBoundsException("Invalid index " + indice);
             }
             return values[indice];
+        }
+
+        @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (byte) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayShort(short[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (short) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayInt(int[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (int) values[i];
+            }
         }
 
         @Override

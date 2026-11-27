@@ -155,4 +155,26 @@ public class VectorTest {
         assertEquals("Vector dimension must be 1", assertThrows(IllegalArgumentException.class, () -> Vector.of(1.0).dot(wrong)).getMessage());
         assertEquals("Vector dimension must be 4", assertThrows(IllegalArgumentException.class, () -> Vector.of(1f, 2f, 3f, 4f).dotAccurate(wrong)).getMessage());
     }
+
+    /**
+     * Unsigned int and long values which do not fit in the target type keep their low bits, in all dimensions.
+     * The values are 3000000001 = 0xB2D05E01 and 5000000001 = 0x12A05F201.
+     */
+    @Test
+    public void testLowBitsConversions() {
+        for (int dim = 1; dim <= 5; dim++) {
+            final double[] values = new double[dim];
+            values[0] = 3000000001.0;
+            final Vector<?> unsigned = Vector.of(DataType.UINT, values);
+            assertEquals(-1294967295, unsigned.toArrayInt()[0], unsigned.getClass().getName());
+            assertEquals((short) 24065, unsigned.toArrayShort()[0], unsigned.getClass().getName());
+            assertEquals((byte) 1, unsigned.toArrayByte()[0], unsigned.getClass().getName());
+
+            values[0] = 5000000001.0;
+            final Vector<?> signed = Vector.of(DataType.LONG, values);
+            assertEquals(705032705, signed.toArrayInt()[0], signed.getClass().getName());
+            assertEquals((short) -3583, signed.toArrayShort()[0], signed.getClass().getName());
+            assertEquals((byte) 1, signed.toArrayByte()[0], signed.getClass().getName());
+        }
+    }
 }
