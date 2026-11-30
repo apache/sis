@@ -1205,4 +1205,30 @@ public sealed interface Geometry
         return new GeometryProcessor().tessellate(this, spacing, offset);
     }
 
+    /**
+     * Returns this geometry in normal form, where the parts which have no intrinsic order are in a canonical order.
+     * Two geometries made of the same parts and vertices then become structurally equal.
+     *
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>Each closed ring starts at its smallest vertex, comparing coordinates in axis order.
+     *       Its closing vertex repeats the new first vertex.</li>
+     *   <li>The holes of a polygon, the patches of a polyhedral surface, the faces and the interior shells
+     *       of a polyhedron, the shells of a solid and the members of a collection are sorted by geometry
+     *       type, then by the positions of their vertices.</li>
+     *   <li>Directions are never changed, and the curves of a compound curve keep their order.</li>
+     *   <li>Vertex attributes stay with their vertices.</li>
+     *   <li>Mesh primitives and the geometries with nothing to reorder are returned as is.</li>
+     * </ul>
+     *
+     * <p>Difference with ISO 19107: this operation has no equivalent in the standard.</p>
+     *
+     * @return this geometry in normal form.
+     *
+     * @see GeometryProcessor#normalize(org.apache.sis.geometries.Geometry)
+     */
+    default Geometry normalized() {
+        return new GeometryProcessor().normalize(this);
+    }
+
 }

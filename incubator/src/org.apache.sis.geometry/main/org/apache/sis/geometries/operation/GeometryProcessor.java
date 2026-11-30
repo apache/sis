@@ -904,6 +904,18 @@ public final class GeometryProcessor {
     }
 
     /**
+     * Returns the given geometry in normal form, where the parts which have no intrinsic order are in a canonical order.
+     *
+     * @param  geom  the geometry to normalize.
+     * @return the geometry in normal form.
+     *
+     * @see Geometry#normalized()
+     */
+    public Geometry normalize(Geometry geom) {
+        return Normalize.normalize(geom);
+    }
+
+    /**
      * Returns a geometric object that represents a transformed version of the geometry.
      *
      * @param geom geometry to transform
