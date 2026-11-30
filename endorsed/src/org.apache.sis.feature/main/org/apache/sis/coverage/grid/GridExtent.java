@@ -1245,7 +1245,7 @@ public class GridExtent implements GridEnvelope, LenientComparable, Serializable
      * </ul>
      *
      * Above are only examples; there are no constraints on axis order. In particular grid axes do not need to be in the same
-     * order than the corresponding {@linkplain GridGeometry#getCoordinateReferenceSystem() coordinate reference system} axes.
+     * order than the corresponding {@linkplain GridGeometry#getReferenceSystem() coordinate reference system} axes.
      *
      * @param  index  the dimension for which to obtain the axis type.
      * @return the axis type at the given dimension. May be absent if the type is unknown.

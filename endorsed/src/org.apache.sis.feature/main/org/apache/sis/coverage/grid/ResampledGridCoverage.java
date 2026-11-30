@@ -231,8 +231,8 @@ final class ResampledGridCoverage extends DerivedGridCoverage {
                 || Utilities.equalsIgnoreMetadata(sourceGG.getExtent(),
                                                   targetGG.getExtent()))
             && (!isDefined(sourceGG, targetGG, GridGeometry.CRS)
-                || CRS.equivalent(sourceGG.getCoordinateReferenceSystem(),
-                                  targetGG.getCoordinateReferenceSystem()))
+                || CRS.equivalent(sourceGG.getReferenceSystem(),
+                                  targetGG.getReferenceSystem()))
             && (!isDefined(sourceGG, targetGG, GridGeometry.GRID_TO_CRS)
                 || Utilities.equalsIgnoreMetadata(sourceGG.getGridToCRS(PixelInCell.CELL_CORNER),
                                                   targetGG.getGridToCRS(PixelInCell.CELL_CORNER))

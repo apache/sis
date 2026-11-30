@@ -333,7 +333,7 @@ public final class GeoEncoder {
             writeModelType(GeoCodes.undefined);
             return;
         }
-        final CoordinateReferenceSystem crs = horizontal.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem crs = horizontal.getReferenceSystem();
         axisDirections = CoordinateSystems.getSimpleAxisDirections(crs.getCoordinateSystem());
         if (crs instanceof ProjectedCRS) {
             writeCRS((ProjectedCRS) crs);
@@ -349,7 +349,7 @@ public final class GeoEncoder {
          * Write the vertical component of the CRS, if any. We restrict the type to `VerticalCRS`,
          * because this is the semantic of the GeoKeys.
          */
-        final CoordinateReferenceSystem fullCRS = grid.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem fullCRS = grid.getReferenceSystem();
         final VerticalCRS vertical = CRS.getVerticalComponent(fullCRS, true);
         if (vertical != null) {
             final VerticalCS cs = vertical.getCoordinateSystem();

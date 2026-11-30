@@ -185,7 +185,7 @@ public interface BandedCoverageResource extends DataSet {
             //convert to resulting coverage crs
             final double[] xyResult;
             final CoordinateReferenceSystem crs2d = CRS.getHorizontalComponent(resource.getEnvelope().get().getCoordinateReferenceSystem());
-            final CoordinateReferenceSystem gridCrs2d = CRS.getHorizontalComponent(domain.getCoordinateReferenceSystem());
+            final CoordinateReferenceSystem gridCrs2d = CRS.getHorizontalComponent(domain.getReferenceSystem());
             if (!CRS.equivalent(gridCrs2d, crs2d)) {
                 MathTransform trs = CRS.findOperation(gridCrs2d, crs2d, null).getMathTransform();
                 trs = MathTransforms.concatenate(gridToCRS, trs);

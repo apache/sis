@@ -491,8 +491,8 @@ public class GridDerivation {
      *
      * The following information are optional but recommended:
      * <ul>
-     *   <li>{@linkplain GridGeometry#getCoordinateReferenceSystem() Coordinate reference system} in {@code areaOfInterest}.</li>
-     *   <li>{@linkplain GridGeometry#getCoordinateReferenceSystem() Coordinate reference system} in {@link #base} grid.</li>
+     *   <li>{@linkplain GridGeometry#getReferenceSystem() Coordinate reference system} in {@code areaOfInterest}.</li>
+     *   <li>{@linkplain GridGeometry#getReferenceSystem() Coordinate reference system} in {@link #base} grid.</li>
      *   <li>{@linkplain GridGeometry#getExtent() Extent} in {@link #base} grid.</li>
      * </ul>
      *
@@ -699,7 +699,7 @@ public class GridDerivation {
     /**
      * Requests a grid geometry over a sub-envelope and optionally with a coarser resolution.
      * The given envelope does not need to be expressed in the same coordinate reference system (<abbr>CRS</abbr>)
-     * than {@linkplain GridGeometry#getCoordinateReferenceSystem() the CRS} of the {@linkplain #base} grid geometry.
+     * than {@linkplain GridGeometry#getReferenceSystem() the CRS} of the {@linkplain #base} grid geometry.
      * Coordinate conversions or transformations will be applied as needed.
      * That envelope <abbr>CRS</abbr> may have less dimensions than the <abbr>CRS</abbr> of the base grid geometry,
      * in which case grid dimensions not mapped to envelope dimensions will be returned unchanged.
@@ -906,7 +906,7 @@ public class GridDerivation {
      * @return transform from {@linkplain #base} grid to user argument.
      */
     private MathTransform findBaseToAOI(final CoordinateReferenceSystem target) throws FactoryException {
-        final CoordinateReferenceSystem gridCRS = base.getCoordinateReferenceSystem();      // May throw exception.
+        final CoordinateReferenceSystem gridCRS = base.getReferenceSystem();      // May throw exception.
         return CRS.findOperation(gridCRS, target, base.getGeographicExtent().orElse(null)).getMathTransform();
     }
 
@@ -1130,7 +1130,7 @@ public class GridDerivation {
      * without those dimensions, or by assigning the NaN value to some coordinates.
      *
      * <h4>Example</h4>
-     * If the {@linkplain GridGeometry#getCoordinateReferenceSystem() coordinate reference system} of base grid geometry has
+     * If the {@linkplain GridGeometry#getReferenceSystem() coordinate reference system} of base grid geometry has
      * (<var>longitude</var>, <var>latitude</var>, <var>time</var>) axes, then a (<var>longitude</var>, <var>latitude</var>)
      * slice at time <var>t</var> can be created with one of the following two positions:
      * <ul>
@@ -1272,7 +1272,7 @@ public class GridDerivation {
      * @since SIS 1.6
      */
     public GridDerivation selectAxes(int... indices) {
-        CoordinateSystem cs = base.getCoordinateReferenceSystem().getCoordinateSystem();
+        CoordinateSystem cs = base.getReferenceSystem().getCoordinateSystem();
         dimensionsToKeepInCRS = GridExtent.verifyDimensions(indices, cs.getDimension());
         return this;
     }
@@ -1306,7 +1306,7 @@ public class GridDerivation {
      * @since SIS 1.6
      */
     public GridDerivation excludeAxes(final Collection<AxisDirection> exclusion) {
-        final CoordinateSystem cs = base.getCoordinateReferenceSystem().getCoordinateSystem();
+        final CoordinateSystem cs = base.getReferenceSystem().getCoordinateSystem();
         final int dimension = cs.getDimension();
         final int[] indices = new int[dimension];
         int count = 0;

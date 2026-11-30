@@ -572,7 +572,7 @@ public class GridCoverageProcessor implements Cloneable {
      *     <td>{@linkplain GridGeometry#getGridToCRS Grid to CRS transform}</td>
      *     <td>Whatever it takes for fitting data inside the supplied extent.</td>
      *   </tr><tr>
-     *     <td>{@linkplain GridGeometry#getCoordinateReferenceSystem() Coordinate reference system}</td>
+     *     <td>{@linkplain GridGeometry#getReferenceSystem() Coordinate reference system}</td>
      *     <td>Same as source coverage.</td>
      *   </tr>
      * </table>
@@ -697,7 +697,7 @@ public class GridCoverageProcessor implements Cloneable {
      *     <td>{@linkplain GridGeometry#getGridToCRS Grid to CRS transform}</td>
      *     <td>Whatever it takes for fitting data inside the supplied extent.</td>
      *   </tr><tr>
-     *     <td>{@linkplain GridGeometry#getCoordinateReferenceSystem() Coordinate reference system}</td>
+     *     <td>{@linkplain GridGeometry#getReferenceSystem() Coordinate reference system}</td>
      *     <td>Same as source coverage.</td>
      *   </tr>
      * </table>

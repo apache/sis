@@ -280,7 +280,7 @@ public final class ResampledGridCoverageTest extends TestCase {
     public void testExplicitIdentity() throws TransformException {
         final GridCoverage2D source = createCoverage2D();
         GridGeometry gg = source.getGridGeometry();
-        gg = new GridGeometry(null, CELL_CENTER, gg.getGridToCRS(CELL_CENTER), gg.getCoordinateReferenceSystem());
+        gg = new GridGeometry(null, CELL_CENTER, gg.getGridToCRS(CELL_CENTER), gg.getReferenceSystem());
         final GridCoverage target = resample(source, gg);
         assertSame(source, target, "Identity transform should result in same coverage.");
         assertContentEquals(source, target);
@@ -297,7 +297,7 @@ public final class ResampledGridCoverageTest extends TestCase {
     public void testImplicitIdentity() throws TransformException {
         final GridCoverage2D source = createCoverage2D();
         GridGeometry gg = source.getGridGeometry();
-        gg = new GridGeometry(null, CELL_CENTER, null, gg.getCoordinateReferenceSystem());
+        gg = new GridGeometry(null, CELL_CENTER, null, gg.getReferenceSystem());
         final GridCoverage target = resample(source, gg);
         assertSame(source, target, "Identity transform should result in same coverage.");
         assertContentEquals(source, target);
@@ -323,7 +323,7 @@ public final class ResampledGridCoverageTest extends TestCase {
          * The envelope is BOX(20 15, 80 77). Evaluate a single point inside that envelope.
          * The result for identical "real world" coordinates should be the same for both coverages.
          */
-        final DirectPosition2D p = new DirectPosition2D(sourceGG.getCoordinateReferenceSystem(), 50, 30);
+        final DirectPosition2D p = new DirectPosition2D(sourceGG.getReferenceSystem(), 50, 30);
         assertArrayEquals(source.evaluator().apply(p),
                           target.evaluator().apply(p));
     }
@@ -404,7 +404,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridCoverage source = createCoverageND(true);
         final GridGeometry target = createGridGeometryND(HardCodedCRS.WGS84_4D_TIME_FIRST, 1, 2, 3, 0, false);
         final GridCoverage result = resample(source, target);
-        assertAxisDirectionsEqual(result.getGridGeometry().getCoordinateReferenceSystem().getCoordinateSystem(),
+        assertAxisDirectionsEqual(result.getGridGeometry().getReferenceSystem().getCoordinateSystem(),
                 new AxisDirection[] {AxisDirection.FUTURE, AxisDirection.EAST, AxisDirection.NORTH, AxisDirection.UP},
                 "Expected (t,λ,φ,H) axes.");
 
@@ -425,7 +425,7 @@ public final class ResampledGridCoverageTest extends TestCase {
                 new GridExtent(null, new long[] {LX+2, LY+2, gridZ},
                                      new long[] {LX+5, LY+5, gridZ}, true),
                 CELL_CENTER, sourceGeom.gridToCRS,
-                sourceGeom.getCoordinateReferenceSystem());
+                sourceGeom.getReferenceSystem());
 
         final GridCoverage result = resample(source, targetGeom);
         assertEquals(targetGeom, result.getGridGeometry());
@@ -467,7 +467,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridGeometry targetGeom = new GridGeometry(
                 targetExtent, CELL_CENTER,
                 sourceGeom.getGridToCRS(CELL_CENTER),
-                sourceGeom.getCoordinateReferenceSystem());
+                sourceGeom.getReferenceSystem());
 
         final GridCoverage result = resample(source, targetGeom);
         final int height = (int) targetExtent.getSize(1);

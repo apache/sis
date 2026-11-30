@@ -159,7 +159,7 @@ public final class CoverageSlices {
             return true;
         }
         if (grid.isDefined(GridGeometry.CRS)) {
-            final CoordinateReferenceSystem crs = grid.getCoordinateReferenceSystem();
+            final CoordinateReferenceSystem crs = grid.getReferenceSystem();
             if (crs.getCoordinateSystem().getDimension() == grid.getDimension()) {
                 final CoordinateSystemAxis axis = crs.getCoordinateSystem().getAxis(dimension);
                 return name.equalsIgnoreCase(axis.getName().getCode()) || name.equalsIgnoreCase(axis.getAbbreviation());

@@ -82,7 +82,7 @@ public class CodedGeometry {
     private final CodeTransform gridToRS;
 
     public CodedGeometry(GridGeometry grid) {
-        this(grid.isDefined(GridGeometry.CRS) ? grid.getCoordinateReferenceSystem() : null,
+        this(grid.isDefined(GridGeometry.CRS) ? grid.getReferenceSystem() : null,
              grid.isDefined(GridGeometry.EXTENT) ? grid.getExtent() : null,
              grid.isDefined(GridGeometry.GRID_TO_CRS) ? CodeTransforms.toTransform(grid) : null,
              null);

@@ -263,7 +263,7 @@ public final class CompoundCodedResource extends AbstractResource implements Cod
     private static CodedGeometry mergeGrids(CodedGeometry cg1, CodedGeometry cg2) throws FactoryException, TransformException {
         final GridGeometry grid1 = cg1.isRegularGrid().get();
         GridGeometry grid2 = cg2.isRegularGrid().get();
-        final CoordinateReferenceSystem crs1 = grid1.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem crs1 = grid1.getReferenceSystem();
 
         if ( grid1.isDefined(GridGeometry.EXTENT | GridGeometry.GRID_TO_CRS)
            && grid2.isDefined(GridGeometry.EXTENT | GridGeometry.GRID_TO_CRS)) {
@@ -289,7 +289,7 @@ public final class CompoundCodedResource extends AbstractResource implements Cod
     }
 
     private static GridGeometry toOther(GridGeometry grid, CoordinateReferenceSystem target) throws FactoryException {
-        final CoordinateReferenceSystem source = grid.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem source = grid.getReferenceSystem();
         final GridExtent sourceExtent = grid.getExtent();
         final MathTransform sourceGridToCRS = grid.getGridToCRS(PixelInCell.CELL_CENTER);
         final MathTransform trs = CRS.findOperation(source, target, null).getMathTransform();

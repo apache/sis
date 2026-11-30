@@ -956,7 +956,7 @@ public class Canvas extends Observable implements Localized {
      *     <th>Display dimensions</th>
      *     <th>Supplemental dimensions</th>
      *   </tr><tr>
-     *     <td>{@link GridGeometry#getCoordinateReferenceSystem()}</td>
+     *     <td>{@link GridGeometry#getReferenceSystem()}</td>
      *     <td>{@link #getObjectiveCRS()}.</td>
      *     <td>Some of <code>{@linkplain #getPointOfInterest(boolean)
      *         getPointOfInterest}(false).getCoordinateReferenceSystem()</code></td>
@@ -1095,7 +1095,7 @@ public class Canvas extends Observable implements Localized {
             final CoordinateReferenceSystem crs;
             final GeneralDirectPosition newPOI;
             if (newValue.isDefined(GridGeometry.CRS)) {
-                crs = newValue.getCoordinateReferenceSystem();
+                crs = newValue.getReferenceSystem();
                 newPOI = new GeneralDirectPosition(crs);
             } else {
                 crs = null;

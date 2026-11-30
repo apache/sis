@@ -752,7 +752,7 @@ public final class RasterToScene2D extends SymbolizerToScene2D<RasterSymbolizer<
             final MathTransform gridToCRS = gg.getGridToCRS(PixelInCell.CELL_CORNER);
             final double[] crs = new double[grid.length];
             gridToCRS.transform(grid, 0, crs, 0, grid.length / 2);
-            final CoordinateReferenceSystem crs2D = gg.getCoordinateReferenceSystem();
+            final CoordinateReferenceSystem crs2D = gg.getReferenceSystem();
             return GeometryFactory.DEFAULT.createPolygon(
                     GeometryFactory.DEFAULT.createLinearRing(GeometryFactory.DEFAULT.createDataPoints(crs2D, crs)), List.of());
         } catch (TransformException | RuntimeException ex) {

@@ -89,14 +89,14 @@ final class AggregatedGridCoverage {
         boolean modified = false;
         final CoordinateReferenceSystem crs;
         if (target.isDefined(GridGeometry.CRS)) {
-            crs = target.getCoordinateReferenceSystem();
+            crs = target.getReferenceSystem();
         } else {
             final var area = new DefaultGeographicBoundingBox();
             final var all = new CoordinateReferenceSystem[sources.length];
             for (int i=0; i<sources.length; i++) {
                 final GridGeometry c = sources[i].getGridGeometry();
                 if (c.isDefined(GridGeometry.CRS)) {
-                    all[i] = c.getCoordinateReferenceSystem();
+                    all[i] = c.getReferenceSystem();
                 }
                 c.getGeographicExtent().ifPresent((box) -> {
                     if (area.isEmpty()) area.setBounds(box);

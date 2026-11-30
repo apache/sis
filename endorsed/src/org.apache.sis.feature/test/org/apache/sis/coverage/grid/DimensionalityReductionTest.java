@@ -113,7 +113,7 @@ public final class DimensionalityReductionTest extends TestCase {
      */
     private static CoordinateReferenceSystem verifyGridToCRS(final GridGeometry test, final Matrix expected) {
         assertGridToCornerEquals(expected, test);
-        return test.getCoordinateReferenceSystem();
+        return test.getReferenceSystem();
     }
 
     /**
@@ -161,7 +161,7 @@ public final class DimensionalityReductionTest extends TestCase {
                         0,   0,   0,  7, 60002,
                         0,   0,   0,  0,     1}));
 
-        assertSame(reduction.getSourceGridGeometry().getCoordinateReferenceSystem(), crs);
+        assertSame(reduction.getSourceGridGeometry().getReferenceSystem(), crs);
         testPosition(reduction, new double[] {100, 101, 102, 103}, new double[] {100, 101, 103});
     }
 
@@ -172,7 +172,7 @@ public final class DimensionalityReductionTest extends TestCase {
     public void testSelect() {
         var reduction = DimensionalityReduction.select2D(linearGrid());
         assertGridToCornerEquals(withHorizontal(), reduction.getReducedGridGeometry());
-        assertSame(HardCodedCRS.WGS84, reduction.getReducedGridGeometry().getCoordinateReferenceSystem());
+        assertSame(HardCodedCRS.WGS84, reduction.getReducedGridGeometry().getReferenceSystem());
 
         GridGeometry test = reduction.reverse(createGridGeometry(
                 new long[] {380, 100},
@@ -190,7 +190,7 @@ public final class DimensionalityReductionTest extends TestCase {
         /*
          * CRS should have different axis order.
          */
-        var sourceCRS = reduction.getSourceGridGeometry().getCoordinateReferenceSystem();
+        var sourceCRS = reduction.getSourceGridGeometry().getReferenceSystem();
         assertFalse(CRS.equivalent(sourceCRS, crs));
         assertTrue(Utilities.deepEquals(test, test, ComparisonMode.ALLOW_VARIANT));     // Ignore axis order.
         testPosition(reduction, new double[] {100, 101, 102, 103}, new double[] {100, 101});

@@ -346,7 +346,7 @@ public class RecentReferenceSystems {
                 if (gg.isDefined(GridGeometry.ENVELOPE)) {
                     envelopes[countCRS] = gg.getEnvelope();
                 }
-                refsys[countCRS++] = gg.getCoordinateReferenceSystem();
+                refsys[countCRS++] = gg.getReferenceSystem();
             }
             final GridExtent extent = gg.getExtent();
             gg = gg.selectDimensions(extent.getSubspaceDimensions(Math.max(extent.getDegreesOfFreedom(), BIDIMENSIONAL)));

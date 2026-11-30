@@ -122,7 +122,7 @@ public final class GridAsDiscreteGlobalGridResource extends AbstractResource imp
      * compute average resolution of a grid geometry
      */
     public static Quantity<?> computeAverageResolution(GridGeometry domain) throws TransformException {
-        final SingleCRS horizontalCrs = CRS.getHorizontalComponent(domain.getCoordinateReferenceSystem());
+        final SingleCRS horizontalCrs = CRS.getHorizontalComponent(domain.getReferenceSystem());
         //todo we should slice the domain to horizontal crs to be sure we have the resolution at index 0
         //we use 1/100 of the resolution as distance to avoid problems with pole to pole coverages with very low resolution
         final double resScale = 100;

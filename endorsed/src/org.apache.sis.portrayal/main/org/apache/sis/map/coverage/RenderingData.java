@@ -445,8 +445,8 @@ public class RenderingData implements CloneAccess {
         if (old != null && cornerToObjective != null && objectiveToCenter != null) {
             MathTransform toNew = null, toOld = null;
             if (old.isDefined(GridGeometry.CRS) && isDefined(GridGeometry.CRS)) {
-                final CoordinateReferenceSystem oldCRS = old.getCoordinateReferenceSystem();
-                final CoordinateReferenceSystem newCRS = dataGeometry.getCoordinateReferenceSystem();
+                final CoordinateReferenceSystem oldCRS = old.getReferenceSystem();
+                final CoordinateReferenceSystem newCRS = dataGeometry.getReferenceSystem();
                 if (newCRS != oldCRS) {             // Quick check for the vast majority of cases.
                     /*
                      * Transform computed below should always be the identity transform,
@@ -598,7 +598,7 @@ public class RenderingData implements CloneAccess {
      */
     public final void setObjectiveCRS(final CoordinateReferenceSystem objectiveCRS) throws TransformException {
         if (changeOfCRS == null && objectiveCRS != null && isDefined(GridGeometry.CRS)) try {
-            changeOfCRS = CRS.findOperation(dataGeometry.getCoordinateReferenceSystem(), objectiveCRS,
+            changeOfCRS = CRS.findOperation(dataGeometry.getReferenceSystem(), objectiveCRS,
                                             dataGeometry.getGeographicExtent().orElse(null));
             final double accuracy = CRS.getLinearAccuracy(changeOfCRS);
             processor.setPositionalAccuracyHints(
@@ -909,7 +909,7 @@ public class RenderingData implements CloneAccess {
      */
     private String getCRSName() {
         if (isDefined(GridGeometry.CRS)) {
-            String name = IdentifiedObjects.getDisplayName(dataGeometry.getCoordinateReferenceSystem(), locale);
+            String name = IdentifiedObjects.getDisplayName(dataGeometry.getReferenceSystem(), locale);
             if (name != null) {
                 return name;
             }

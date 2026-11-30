@@ -196,7 +196,7 @@ public abstract class AbstractCodedCoverage extends CodedCoverage{
             //convert to crs
             final double[] xyTin;
             final CoordinateReferenceSystem crs2d = CRS.getHorizontalComponent(getCoordinateReferenceSystem());
-            final CoordinateReferenceSystem gridCrs2d = CRS.getHorizontalComponent(tileArea.getCoordinateReferenceSystem());
+            final CoordinateReferenceSystem gridCrs2d = CRS.getHorizontalComponent(tileArea.getReferenceSystem());
             if (!CRS.equivalent(gridCrs2d, crs2d)) {
                 MathTransform trs = CRS.findOperation(gridCrs2d, crs2d, null).getMathTransform();
                 trs = MathTransforms.concatenate(gridToCRS, trs);

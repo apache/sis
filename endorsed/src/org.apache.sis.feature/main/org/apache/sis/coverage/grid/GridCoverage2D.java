@@ -314,7 +314,7 @@ public class GridCoverage2D extends GridCoverage {
             if (dimension >= BIDIMENSIONAL) {
                 CoordinateReferenceSystem crs = null;
                 if (domain.isDefined(GridGeometry.CRS)) {
-                    crs = domain.getCoordinateReferenceSystem();
+                    crs = domain.getReferenceSystem();
                 }
                 final GridExtent extent = createExtent(dimension, bounds, crs);
                 if (domain.isDefined(GridGeometry.GRID_TO_CRS)) try {

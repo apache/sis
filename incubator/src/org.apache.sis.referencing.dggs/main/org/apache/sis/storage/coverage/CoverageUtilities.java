@@ -45,7 +45,7 @@ public final class CoverageUtilities {
             final GridExtent extent = gg.getExtent();
             if (!extent.startsAtZero()) {
                 CoordinateReferenceSystem crs = null;
-                if (gg.isDefined(GridGeometry.CRS)) crs = gg.getCoordinateReferenceSystem();
+                if (gg.isDefined(GridGeometry.CRS)) crs = gg.getReferenceSystem();
                 final int dimension = extent.getDimension();
                 final double[] vector = new double[dimension];
                 final long[] high = new long[dimension];

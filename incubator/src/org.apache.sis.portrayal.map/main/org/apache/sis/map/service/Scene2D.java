@@ -113,7 +113,7 @@ public final class Scene2D {
      * @throws RenderingException if the transform cannot be computed.
      */
     public MathTransform getDataToDisplay(CoordinateReferenceSystem dataCrs) throws RenderingException {
-        final CoordinateReferenceSystem gridCrs = grid.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem gridCrs = grid.getReferenceSystem();
         if (dataCrs == null) {
             dataCrs = gridCrs;
         }

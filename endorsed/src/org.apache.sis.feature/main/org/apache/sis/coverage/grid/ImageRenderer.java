@@ -431,7 +431,7 @@ public class ImageRenderer {
      *
      * <ul>
      *   <li>The {@linkplain GridGeometry#getDimension() number of grid dimensions} is always 2.</li>
-     *   <li>The number of {@linkplain GridGeometry#getCoordinateReferenceSystem() CRS} dimensions
+     *   <li>The number of {@linkplain GridGeometry#getReferenceSystem() CRS} dimensions
      *       is specified by {@code dimCRS} (usually 2).</li>
      *   <li>The {@linkplain GridGeometry#getEnvelope() envelope} may be a sub-region of the coverage envelope.</li>
      *   <li>The {@linkplain GridGeometry#getExtent() grid extent} is the {@linkplain #getBounds() image bounds}.</li>

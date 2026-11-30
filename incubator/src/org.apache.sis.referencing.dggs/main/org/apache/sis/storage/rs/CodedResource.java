@@ -77,7 +77,7 @@ public interface CodedResource extends BandedCoverageResource {
 
 
         //cut domain in single crs grid geometries
-        final CoordinateReferenceSystem queryCrs = domain.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem queryCrs = domain.getReferenceSystem();
         final List<SingleCRS> queryCrss = CRS.getSingleComponents(queryCrs);
         final List<CodedGeometry> domainSlices = new ArrayList<>();
         for (SingleCRS scrs : queryCrss) {

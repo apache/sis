@@ -78,7 +78,7 @@ public final class CodeTransforms {
      * @throws FactoryException
      */
     public static GridGeometry slice(GridGeometry base, CoordinateReferenceSystem crs) throws FactoryException {
-        final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(base.getCoordinateReferenceSystem(), true);
+        final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(base.getReferenceSystem(), true);
         int idx = 0;
         for (SingleCRS s : singles) {
             if (s == crs) {
@@ -186,7 +186,7 @@ public final class CodeTransforms {
 
         @Override
         public ReferenceSystem getReferenceSystem() {
-            return grid.isDefined(GridGeometry.CRS) ? grid.getCoordinateReferenceSystem() : null;
+            return grid.isDefined(GridGeometry.CRS) ? grid.getReferenceSystem() : null;
         }
 
         @Override
@@ -243,7 +243,7 @@ public final class CodeTransforms {
 
             int idx = 0;
             int crsSize = 0;
-            final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(grid.getCoordinateReferenceSystem(), true);
+            final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(grid.getReferenceSystem(), true);
             final List<CoordinateReferenceSystem> toAgg = new ArrayList<>();
             for (ReferenceSystem rs : singleComponents) {
                 CoordinateReferenceSystem crs = (CoordinateReferenceSystem) rs;

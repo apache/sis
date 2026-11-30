@@ -96,7 +96,7 @@ public final class MapScale {
      * @throws RenderingException if the size cannot be computed.
      */
     public double metresPerPixel() throws RenderingException {
-        final CoordinateReferenceSystem crs = grid.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem crs = grid.getReferenceSystem();
         try {
             final MathTransform gridToCRS = grid.getGridToCRS(PixelInCell.CELL_CENTER);
             final double[] p0 = grid.getExtent().getPointOfInterest(PixelInCell.CELL_CENTER);

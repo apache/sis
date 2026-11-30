@@ -988,7 +988,7 @@ final class GridMapping {
             anchor = anchorFromConvention;
         }
         final CoordinateReferenceSystem implicitCRS =
-                implicit.isDefined(GridGeometry.CRS) ? implicit.getCoordinateReferenceSystem() : null;
+                implicit.isDefined(GridGeometry.CRS) ? implicit.getReferenceSystem() : null;
         final MathTransform implicitG2C =
                 implicit.isDefined(GridGeometry.GRID_TO_CRS) ? implicit.getGridToCRS(anchor) : null;
         /*

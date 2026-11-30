@@ -276,7 +276,7 @@ public final class CommonDomainFinder {
                 reference = item;
             }
             if (item.isDefined(GridGeometry.CRS)) {
-                final CoordinateReferenceSystem src = item.getCoordinateReferenceSystem();
+                final CoordinateReferenceSystem src = item.getReferenceSystem();
                 if (crs == null) {
                     crs = src;
                 } else {

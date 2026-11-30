@@ -166,7 +166,7 @@ public abstract class AbstractGridCoverageResource extends AbstractResource impl
         double[] resolution = domain.getResolution(true);
         if (domain.isDefined(GridGeometry.EXTENT | GridGeometry.GRID_TO_CRS | GridGeometry.CRS)) try {
             CoordinateOperation op = lastOperation;
-            if (op == null || !domain.getCoordinateReferenceSystem().equals(op.getSourceCRS())) {
+            if (op == null || !domain.getReferenceSystem().equals(op.getSourceCRS())) {
                 /*
                  * The resolution in the user supplied domain is associated with a CRS different than the CRS
                  * of the last resolution that we computed. We must update the operation from user supplied

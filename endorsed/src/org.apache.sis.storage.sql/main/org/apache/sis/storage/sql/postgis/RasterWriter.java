@@ -120,7 +120,7 @@ public final class RasterWriter extends RasterFormat {
      */
     public void setGridToCRS(final GridGeometry gg) throws Exception {
         if (gg.isDefined(GridGeometry.CRS)) {
-            final CoordinateReferenceSystem crs = gg.getCoordinateReferenceSystem();
+            final CoordinateReferenceSystem crs = gg.getReferenceSystem();
             /*
              * If there is connection to `spatialRefSys` table, use EPSG code.
              * Otherwise use EPSG code only as a starting point, ignoring axis order,
