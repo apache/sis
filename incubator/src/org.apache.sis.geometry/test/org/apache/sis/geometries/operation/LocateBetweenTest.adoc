@@ -1,0 +1,32 @@
+= Locate between
+:description: Test cases of GeometryProcessor.locateBetween(Geometry, String, Number, Number).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+The operation is not implemented yet: these cases verify that it fails cleanly.
+
+include::RelationShapes.adoc[]
+
+// ─── Not supported ─────────────────────────────────────────────────────────────
+
+== empty-unsupported
+
+Locating a range of measures along the empty set is not supported yet.
+
+input:: `G_GEOMETRY EMPTY`
+attribute:: `M`
+start:: `1`
+end:: `2`
+error:: `UnsupportedOperationException`
+
+== point-unsupported
+
+Locating a range of measures along a point is not supported yet.
+
+input:: `G_POINT [10 5]`
+attribute:: `M`
+start:: `1`
+end:: `2`
+error:: `UnsupportedOperationException`

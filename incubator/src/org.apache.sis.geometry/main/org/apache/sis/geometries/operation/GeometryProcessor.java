@@ -1044,8 +1044,52 @@ public final class GeometryProcessor {
      * @return the result as a geometry of this package.
      */
     private static Geometry fromJTS(org.locationtech.jts.geom.Geometry result, Geometry source) {
+        result = oriented(result);
         result.setUserData(source.getCoordinateReferenceSystem());
         return Geometries.fromJTS(result, true);
+    }
+
+    /**
+     * Returns the given JTS geometry with the rings of its polygons oriented as {@link Polygon} requires:
+     * exterior rings counter-clockwise and interior rings clockwise. JTS overlays build exterior rings clockwise.
+     *
+     * @param  geometry  the geometry computed by JTS.
+     * @return the geometry with oriented rings.
+     */
+    private static org.locationtech.jts.geom.Geometry oriented(final org.locationtech.jts.geom.Geometry geometry) {
+        final org.locationtech.jts.geom.GeometryFactory factory = geometry.getFactory();
+        if (geometry instanceof org.locationtech.jts.geom.Polygon polygon) {
+            if (polygon.isEmpty()) {
+                return polygon;
+            }
+            final org.locationtech.jts.geom.LinearRing[] holes = new org.locationtech.jts.geom.LinearRing[polygon.getNumInteriorRing()];
+            for (int i = 0; i < holes.length; i++) {
+                holes[i] = oriented(polygon.getInteriorRingN(i), false);
+            }
+            return factory.createPolygon(oriented(polygon.getExteriorRing(), true), holes);
+        }
+        if (geometry instanceof org.locationtech.jts.geom.MultiPolygon multi) {
+            final org.locationtech.jts.geom.Polygon[] parts = new org.locationtech.jts.geom.Polygon[multi.getNumGeometries()];
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = (org.locationtech.jts.geom.Polygon) oriented(multi.getGeometryN(i));
+            }
+            return factory.createMultiPolygon(parts);
+        }
+        if (geometry.getClass() == org.locationtech.jts.geom.GeometryCollection.class) {
+            final org.locationtech.jts.geom.Geometry[] parts = new org.locationtech.jts.geom.Geometry[geometry.getNumGeometries()];
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = oriented(geometry.getGeometryN(i));
+            }
+            return factory.createGeometryCollection(parts);
+        }
+        return geometry;
+    }
+
+    /**
+     * Returns the given ring, reversed if needed for being counter-clockwise or clockwise.
+     */
+    private static org.locationtech.jts.geom.LinearRing oriented(final org.locationtech.jts.geom.LinearRing ring, final boolean ccw) {
+        return (org.locationtech.jts.algorithm.Orientation.isCCW(ring.getCoordinateSequence()) == ccw) ? ring : ring.reverse();
     }
 
 }

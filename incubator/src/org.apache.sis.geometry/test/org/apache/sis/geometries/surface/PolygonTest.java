@@ -47,6 +47,18 @@ public abstract class PolygonTest extends GeometryTest {
     private static final double[] HOLE = {4,4, 6,4, 6,6, 4,6, 4,4};
 
     /**
+     * The ring of a concave polygon covering {@link #SQUARE} and a square of 10 × 10 offset by 5
+     * along both axes, therefore of area 100 + 100 − 25 = 175.
+     */
+    private static final double[] OVERLAPPING_SQUARES = {0,0, 10,0, 10,5, 15,5, 15,15, 5,15, 5,10, 0,10, 0,0};
+
+    /**
+     * The ring of a convex hexagon with oblique edges, which is a square of 30 × 30 less two
+     * corner triangles of area 200, therefore of area 900 − 400 = 500.
+     */
+    private static final double[] HEXAGON = {0,0, 10,0, 30,20, 30,30, 20,30, 0,10, 0,0};
+
+    /**
      * A ring crossing itself at (5 5), which makes the surface it bounds invalid.
      */
     private static final double[] BOWTIE = {0,0, 10,10, 10,0, 0,10, 0,0};
@@ -123,6 +135,10 @@ public abstract class PolygonTest extends GeometryTest {
                      "The area shall use the square of the unit of the axes.");
         assertEquals(96, createPolygon(CRS_2D, SQUARE, HOLE).getArea().getValue().doubleValue(),
                      TOLERANCE, "A square of 10 × 10 less a hole of 2 × 2.");
+        assertEquals(175, createPolygon(CRS_2D, OVERLAPPING_SQUARES).getArea().getValue().doubleValue(),
+                     TOLERANCE, "Two squares of 10 × 10 overlapping on 5 × 5, as a concave polygon.");
+        assertEquals(500, createPolygon(CRS_2D, HEXAGON).getArea().getValue().doubleValue(),
+                     TOLERANCE, "A convex hexagon with oblique edges.");
     }
 
     /**

@@ -29,15 +29,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import javax.measure.Quantity;
+import javax.measure.Unit;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.util.FactoryException;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.adapter.WellKnownText3;
+import org.apache.sis.measure.Quantities;
+import org.apache.sis.measure.Units;
+import org.apache.sis.referencing.CRS;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import org.junit.jupiter.api.function.Executable;
 
@@ -165,6 +174,39 @@ record AsciiDocTestCase(String id, String description, Map<String,String> values
     }
 
     /**
+     * Returns a required number.
+     */
+    double number(final String key) {
+        return Double.parseDouble(value(key));
+    }
+
+    /**
+     * Returns a required quantity, written as a number optionally followed by a unit symbol:
+     * {@code 10 m}, {@code 1 deg}, {@code inf}. A quantity without unit is dimensionless.
+     */
+    Quantity<?> quantity(final String key) {
+        final String[] parts = value(key).strip().split("\\s+", 2);
+        final double amount = switch (parts[0]) {
+            case "inf", "+inf" -> Double.POSITIVE_INFINITY;
+            case "-inf" -> Double.NEGATIVE_INFINITY;
+            default -> Double.parseDouble(parts[0]);
+        };
+        final Unit<?> unit = (parts.length > 1) ? Units.valueOf(parts[1]) : Units.UNITY;
+        return Quantities.create(amount, unit);
+    }
+
+    /**
+     * Returns a required coordinate reference system, given by its authority code.
+     */
+    CoordinateReferenceSystem crs(final String key) {
+        try {
+            return CRS.forCode(value(key));
+        } catch (FactoryException e) {
+            throw new AssertionError("Test " + id + " has an invalid CRS.", e);
+        }
+    }
+
+    /**
      * Returns the expected boolean result.
      */
     boolean booleanResult() {
@@ -210,6 +252,34 @@ record AsciiDocTestCase(String id, String description, Map<String,String> values
             assertError(() -> relation.test(input, other));
         } else {
             assertEquals(booleanResult(), relation.test(input, other), description);
+        }
+    }
+
+    /**
+     * Verifies an operation returning a geometry: its result against the {@code result} geometry,
+     * or its failure against the {@code error} value. The {@code compare} value selects the comparison:
+     *
+     * <ul>
+     *   <li>{@code exact} (the default): the Well-Known Text 3 of the two geometries are equal.</li>
+     *   <li>{@code normalized}: the same after {@link Geometry#normalized()}, which ignores the
+     *       first vertex of the rings and the order of the parts.</li>
+     *   <li>{@code emptiness}: the result is empty, whatever its type.</li>
+     * </ul>
+     *
+     * @param operation  the operation to test, which shall not decode the geometries itself.
+     */
+    void assertGeometry(final Supplier<Geometry> operation) {
+        if (expectsError()) {
+            assertError(operation::get);
+            return;
+        }
+        final Geometry actual = operation.get();
+        final WellKnownText3 codec = new WellKnownText3();
+        switch (values.getOrDefault("compare", "exact")) {
+            case "exact"      -> assertEquals(codec.encode(geometry("result")), codec.encode(actual), description);
+            case "normalized" -> assertEquals(codec.encode(geometry("result").normalized()), codec.encode(actual.normalized()), description);
+            case "emptiness"  -> assertTrue(actual.isEmpty(), description);
+            default -> fail("Test " + id + " has an unknown comparison: " + values.get("compare"));
         }
     }
 

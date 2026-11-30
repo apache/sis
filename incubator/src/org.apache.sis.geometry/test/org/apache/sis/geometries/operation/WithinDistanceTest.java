@@ -16,104 +16,46 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import javax.measure.Quantity;
-import org.apache.sis.geometries.Geometry;
-import org.apache.sis.measure.Quantities;
-import org.apache.sis.measure.Units;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code withinDistance} operations of {@link GeometryProcessor}.
+ * Tests the {@code withinDistance} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code WithinDistanceTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class WithinDistanceTest extends AbstractD9IMTest {
+public class WithinDistanceTest {
     /**
-     * An arbitrary radius, smaller than the distance between the two points of the test cases.
+     * Creates a new test case.
      */
-    private static final Quantity<?> RADIUS = Quantities.create(1, Units.DEGREE);
+    public WithinDistanceTest() {
+    }
 
     /**
-     * The inputs and expected result of a single test of {@code withinDistance(Geometry, Geometry, Length)}.
+     * Returns the test cases declared in {@code WithinDistanceTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param distance the maximal distance.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Quantity<?> distance,
-                            Boolean expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(WithinDistanceTest.class, "WithinDistanceTest.adoc");
     }
 
     /**
-     * All test cases of {@code withinDistance(Geometry, Geometry, Quantity)}.
+     * Tests {@code withinDistance(Geometry, Geometry, Quantity)} on one test case of {@code WithinDistanceTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        new TestCase(EMPTY_1, POINT_A,     RADIUS, false, null),
-        new TestCase(POINT_A, EMPTY_1,     RADIUS, false, null),
-        new TestCase(POINT_A, POINT_A_BIS, RADIUS, true,  null),
-        new TestCase(POINT_A, POINT_B,     RADIUS, false, null)
-    };
-
-    /**
-     * Tests {@code withinDistance(Geometry, Geometry, Length)} on all declared test cases.
-     */
-    @Test
-    public void testWithinDistance() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final boolean result = new GeometryProcessor().withinDistance(entry.input(), entry.other(), entry.distance());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testWithinDistance(final AsciiDocTestCase test) {
+        final Quantity<?> distance = test.quantity("distance");
+        test.assertRelation((input, other) -> new GeometryProcessor().withinDistance(input, other, distance));
     }
-
-    /**
-     * Tests {@code withinDistance(Geometry, Geometry, Quantity)} between geometries which are
-     * not positions. The answer is {@code true} as soon as the shortest distance between the
-     * two geometries does not exceed the given one, the limit case included.
-     */
-    @Test
-    public void testWithinDistanceBetweenShapes() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertTrue (processor.withinDistance(SQUARE, LINE_FAR, degrees(11)), "The distance is 10.");
-        assertTrue (processor.withinDistance(SQUARE, LINE_FAR, degrees(10)), "The distance is exactly the limit.");
-        assertFalse(processor.withinDistance(SQUARE, LINE_FAR, degrees(9)), "The distance is 10.");
-        /*
-         * The two squares are 10√2 apart, which is between 14 and 15.
-         */
-        assertTrue (processor.withinDistance(SQUARE, SQUARE_DISJOINT, degrees(15)), "The distance is 10√2.");
-        assertFalse(processor.withinDistance(SQUARE, SQUARE_DISJOINT, degrees(14)), "The distance is 10√2.");
-        /*
-         * Geometries which meet are within any distance, including a distance of zero.
-         */
-        assertTrue(processor.withinDistance(SQUARE, SQUARE_TOUCHING, degrees(0)), "Two squares sharing an edge are at a distance of zero.");
-        assertTrue(processor.withinDistance(SQUARE, POINT_CENTER, degrees(0)), "A position inside a square is at a distance of zero from it.");
-    }
-
-    /**
-     * Returns the given amount of degrees, the unit of the axes of the reference system
-     * used by the geometries of these tests.
-     */
-    private static Quantity<?> degrees(final double value) {
-        return Quantities.create(value, Units.DEGREE);
-    }
-
 }

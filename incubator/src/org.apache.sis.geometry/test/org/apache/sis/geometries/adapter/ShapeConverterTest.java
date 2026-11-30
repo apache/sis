@@ -164,18 +164,19 @@ public final class ShapeConverterTest {
         final Polygon polygon = assertInstanceOf(Polygon.class, geometry);
         assertEquals(1, polygon.getNumInteriorRing());
 
+        // Exterior ring counter-clockwise, hole clockwise, as required by Polygon.
         assertCoordinatesEqual(polygon.getExteriorRing(), LinearRing.class,
                 Vector.of(1.0,   2.0),
-                Vector.of(1.0,  22.0),
-                Vector.of(11.0, 22.0),
                 Vector.of(11.0,  2.0),
+                Vector.of(11.0, 22.0),
+                Vector.of(1.0,  22.0),
                 Vector.of(1.0,   2.0));
 
         assertCoordinatesEqual(polygon.getInteriorRingN(0), LinearRing.class,
                 Vector.of(7.0, 6.0),
-                Vector.of(7.0, 9.0),
-                Vector.of(5.0, 9.0),
                 Vector.of(5.0, 6.0),
+                Vector.of(5.0, 9.0),
+                Vector.of(7.0, 9.0),
                 Vector.of(7.0, 6.0));
     }
 

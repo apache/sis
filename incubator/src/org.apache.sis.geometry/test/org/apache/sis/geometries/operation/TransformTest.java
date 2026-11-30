@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
@@ -36,6 +37,8 @@ import org.apache.sis.referencing.operation.transform.MathTransforms;
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
@@ -135,29 +138,27 @@ public class TransformTest extends AbstractD9IMTest {
     }
 
     /**
-     * The inputs and expected result of a single test of {@code transform(Geometry, CoordinateReferenceSystem, MathTransform)}.
+     * Returns the test cases declared in {@code TransformTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param crs      the target coordinate reference system.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            CoordinateReferenceSystem crs,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(TransformTest.class, "TransformTest.adoc");
     }
 
     /**
-     * All test cases of {@code transform(Geometry, CoordinateReferenceSystem, MathTransform)}.
+     * Tests {@code transform(Geometry, CoordinateReferenceSystem, MathTransform)} on one test case of {@code TransformTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        /*
-         * TODO: the transform of an empty geometry should be that geometry in the target reference system.
-         */
-        new TestCase(EMPTY_1, CRS_TARGET, null, UnsupportedOperationException.class)
-    };
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testTransform(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final CoordinateReferenceSystem crs = test.crs("crs");
+        test.assertGeometry(() -> new GeometryProcessor().transform(input, crs, null));
+    }
 
     /**
      * Tests the transform of a point when no math transform is given:
@@ -195,21 +196,4 @@ public class TransformTest extends AbstractD9IMTest {
         }
     }
 
-    /**
-     * Tests {@code transform(Geometry, CoordinateReferenceSystem, MathTransform)} on all declared test cases.
-     */
-    @Test
-    public void testTransform() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().transform(entry.input(), entry.crs(), null);
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
-    }
 }

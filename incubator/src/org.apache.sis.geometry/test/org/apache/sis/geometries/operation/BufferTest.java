@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import javax.measure.Quantity;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.Surface;
@@ -23,12 +24,12 @@ import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.Units;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
@@ -38,51 +39,26 @@ import org.junit.jupiter.api.Test;
  */
 public class BufferTest extends AbstractD9IMTest {
     /**
-     * The inputs and expected result of a single test of {@code buffer(Geometry, Quantity)}.
+     * Returns the test cases declared in {@code BufferTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param radius   the buffer radius.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Quantity<?> radius,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(BufferTest.class, "BufferTest.adoc");
     }
 
     /**
-     * All test cases of {@code buffer(Geometry, Quantity)}.
+     * Tests {@code buffer(Geometry, Quantity)} on one test case of {@code BufferTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] RADIUS_ENTRIES = {
-        /*
-         * There is no position to grow a buffer around, therefore the buffer of an empty geometry
-         * is the empty geometry. This holds for a negative radius, which shrinks a geometry, and
-         * for a dimensionless radius, which is interpreted in the units of the coordinate system.
-         */
-        new TestCase(EMPTY_1, Quantities.create( 10, Units.METRE), EMPTY_1, null),
-        new TestCase(EMPTY_1, Quantities.create(  0, Units.METRE), EMPTY_1, null),
-        new TestCase(EMPTY_1, Quantities.create(-10, Units.METRE), EMPTY_1, null),
-        new TestCase(EMPTY_1, Quantities.create( 10, Units.UNITY), EMPTY_1, null)
-    };
-
-    /**
-     * Tests {@code buffer(Geometry, Length)} on all declared test cases.
-     */
-    @Test
-    public void testBufferByRadius() {
-        for (final TestCase entry : RADIUS_ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().buffer(entry.input(), entry.radius());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testBuffer(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final Quantity<?> radius = test.quantity("radius");
+        test.assertGeometry(() -> new GeometryProcessor().buffer(input, radius));
     }
 
     /**
@@ -106,13 +82,4 @@ public class BufferTest extends AbstractD9IMTest {
         assertTrue(area >= 0.95 * disk, () -> "Area " + area + " is too far from the disk area " + disk);
     }
 
-    /**
-     * Tests that a buffer of radius zero around a point gives an empty geometry:
-     * a point has no surface to preserve.
-     */
-    @Test
-    public void testBufferOfPointWithZeroRadius() {
-        final Geometry result = new GeometryProcessor().buffer(POINT_A, Quantities.create(  0, Units.METRE));
-        assertTrue(result.isEmpty(), "The buffer of a point with a radius of zero is empty.");
-    }
 }

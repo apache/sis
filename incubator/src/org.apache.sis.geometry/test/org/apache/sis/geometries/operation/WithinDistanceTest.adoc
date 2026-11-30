@@ -1,0 +1,114 @@
+= Within distance
+:description: Test cases of GeometryProcessor.withinDistance(Geometry, Geometry, Quantity).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+`input` is within `distance` of `other` when the shortest distance between them does not exceed it,
+the limit included. The geometries are in a geographic reference system whose axes are in degrees.
+
+include::RelationShapes.adoc[]
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== empty-point
+
+The empty set is at no distance of anything.
+
+input:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+other:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+distance:: `1 deg`
+result:: `false`
+
+== point-empty
+
+Nothing is at a finite distance of the empty set.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+distance:: `1 deg`
+result:: `false`
+
+== point-same-position
+
+Two points at the same position are within any distance.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+distance:: `1 deg`
+result:: `true`
+
+== point-other-position
+
+Two points about 14 degrees apart are not within 1 degree.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_POINT {P:crs='EPSG:4326'} [20 15]`
+distance:: `1 deg`
+result:: `false`
+
+// ─── Shapes ────────────────────────────────────────────────────────────────────
+
+== square-line-far-above-limit
+
+The far line is 10 degrees above the square, within 11 degrees.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_LINESTRING {P:crs='EPSG:4326'} [0 20, 10 20]`
+distance:: `11 deg`
+result:: `true`
+
+== square-line-far-at-limit
+
+The far line is exactly 10 degrees above the square: the limit is included.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_LINESTRING {P:crs='EPSG:4326'} [0 20, 10 20]`
+distance:: `10 deg`
+result:: `true`
+
+== square-line-far-below-limit
+
+The far line is 10 degrees above the square, not within 9 degrees.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_LINESTRING {P:crs='EPSG:4326'} [0 20, 10 20]`
+distance:: `9 deg`
+result:: `false`
+
+== square-disjoint-above-limit
+
+The two squares are 10√2 degrees apart, which is less than 15.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON {P:crs='EPSG:4326'} ([20 20, 30 20, 30 30, 20 30, 20 20])`
+distance:: `15 deg`
+result:: `true`
+
+== square-disjoint-below-limit
+
+The two squares are 10√2 degrees apart, which is more than 14.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON {P:crs='EPSG:4326'} ([20 20, 30 20, 30 30, 20 30, 20 20])`
+distance:: `14 deg`
+result:: `false`
+
+== square-touching-zero
+
+Two squares sharing an edge are at a distance of zero.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON {P:crs='EPSG:4326'} ([10 0, 20 0, 20 10, 10 10, 10 0])`
+distance:: `0 deg`
+result:: `true`
+
+== square-point-center-zero
+
+A position inside a square is at a distance of zero from it.
+
+input:: `G_POLYGON {P:crs='EPSG:4326'} ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POINT {P:crs='EPSG:4326'} [5 5]`
+distance:: `0 deg`
+result:: `true`

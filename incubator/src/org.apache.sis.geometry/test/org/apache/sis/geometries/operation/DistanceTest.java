@@ -18,6 +18,7 @@ package org.apache.sis.geometries.operation;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.measure.Quantity;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryFactory;
@@ -26,20 +27,18 @@ import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.surface.Capsule;
 import org.apache.sis.geometries.surface.Sphere;
 import org.apache.sis.geometries.surface.Triangle;
-import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.Vectors;
-import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.Units;
-import org.apache.sis.referencing.CommonCRS;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
@@ -48,98 +47,30 @@ import org.junit.jupiter.api.Test;
  */
 public class DistanceTest extends AbstractD9IMTest {
 
-    private static final SampleSystem CRS2D = SampleSystem.of(CommonCRS.WGS84.geographic());
-
     /**
-     * Two points at the same position, and a third one at a distance of 1 along the second axis.
-     */
-    private static final Point POINT_10_5     = GeometryFactory.DEFAULT.createPoint(CRS2D, 10.0, 5.0);
-    private static final Point POINT_10_5_BIS = GeometryFactory.DEFAULT.createPoint(CRS2D, 10.0, 5.0);
-    private static final Point POINT_10_6     = GeometryFactory.DEFAULT.createPoint(CRS2D, 10.0, 6.0);
-
-    /**
-     * Two points in a three-dimensional coordinate reference system, at the same horizontal
-     * position but at different heights.
-     */
-    private static final SampleSystem CRS3D = SampleSystem.of(CommonCRS.WGS84.geographic3D());
-    private static final Point POINT_3D_LOW  = GeometryFactory.DEFAULT.createPoint(CRS3D, 10.0, 5.0,   0.0);
-    private static final Point POINT_3D_HIGH = GeometryFactory.DEFAULT.createPoint(CRS3D, 10.0, 5.0, 100.0);
-
-    /**
-     * Two points using coordinate reference systems which differ by their axis order.
-     */
-    private static final Point POINT_GEOGRAPHIC = GeometryFactory.DEFAULT.createPoint(CommonCRS.WGS84.geographic());
-    private static final Point POINT_NORMALIZED = GeometryFactory.DEFAULT.createPoint(CommonCRS.WGS84.normalizedGeographic());
-
-    /**
-     * The distance from an empty geometry to any geometry, including itself, is infinite.
-     * The quantity is dimensionless, the empty set having no measurement unit to report.
-     */
-    private static final Quantity<?> INFINITY = Quantities.create(Double.POSITIVE_INFINITY, Units.UNITY);
-
-    /**
-     * The inputs and expected result of a single test of {@code distance(Geometry, Geometry)}.
+     * Returns the test cases declared in {@code DistanceTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Quantity<?> expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(DistanceTest.class, "DistanceTest.adoc");
     }
 
     /**
-     * All test cases of {@code distance(Geometry, Geometry)}.
+     * Tests {@code distance(Geometry, Geometry)} on one test case of {@code DistanceTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        /*
-         * Point to point. The distance is zero when the two points are at the same position, and is
-         * otherwise the Pythagorean distance computed in the units of the coordinate system axes.
-         * The unit reported is metre in both cases; see the limitation documented on
-         * `GeometryProcessor.distance(Geometry, Geometry)`.
-         */
-        new TestCase(POINT_10_5,       POINT_10_5_BIS,   Quantities.create(0.0, Units.DEGREE), null),
-        new TestCase(POINT_10_5,       POINT_10_6,       Quantities.create(1.0, Units.DEGREE), null),
-        new TestCase(POINT_10_6,       POINT_10_5,       Quantities.create(1.0, Units.DEGREE), null),
-        /*
-         * TODO / Limitation: only the first two axes are taken in account, therefore two points
-         * at the same horizontal position are reported at a distance of zero whatever the
-         * difference of their heights.
-         */
-        new TestCase(POINT_3D_LOW,     POINT_3D_HIGH,    Quantities.create(0.0, Units.DEGREE), null),
-        /*
-         * The operation computes in the coordinate reference system of the first geometry,
-         * and does not transform the second one.
-         */
-        new TestCase(POINT_GEOGRAPHIC, POINT_NORMALIZED, null,                                 OperationException.class),
-        /*
-         * The distance from an empty geometry to any geometry, including itself, is infinite.
-         */
-        new TestCase(EMPTY_1,          NON_EMPTY,        INFINITY,                             null),
-        new TestCase(NON_EMPTY,        EMPTY_1,          INFINITY,                             null),
-        new TestCase(EMPTY_1,          EMPTY_1,          INFINITY,                             null),
-        new TestCase(EMPTY_1,          EMPTY_2,          INFINITY,                             null)
-    };
-
-    /**
-     * Tests {@code distance(Geometry, Geometry)} on all declared test cases.
-     */
-    @Test
-    public void testDistance() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Quantity<?> result = new GeometryProcessor().distance(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testDistance(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final Geometry other = test.geometry("other");
+        if (test.expectsError()) {
+            test.assertError(() -> new GeometryProcessor().distance(input, other));
+        } else {
+            assertEquals(test.quantity("result"), new GeometryProcessor().distance(input, other), test.description());
         }
     }
 

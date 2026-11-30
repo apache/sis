@@ -16,65 +16,49 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
-import org.apache.sis.geometries.DataPointsType;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code locateBetween} operations of {@link GeometryProcessor}.
+ * Tests the {@code locateBetween} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code LocateBetweenTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class LocateBetweenTest extends AbstractD9IMTest {
+public class LocateBetweenTest {
     /**
-     * The inputs and expected result of a single test of {@code locateBetween(Geometry, double, double)}.
-     *
-     * @param input    the geometry on which the operation is invoked.
-     * @param mStart   the first measure value.
-     * @param mEnd     the last measure value.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * Creates a new test case.
      */
-    private record TestCase(Geometry input,
-                            String attName,
-                            double mStart,
-                            double mEnd,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public LocateBetweenTest() {
     }
 
     /**
-     * All test cases of {@code locateBetween(Geometry, double, double)}.
+     * Returns the test cases declared in {@code LocateBetweenTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
+     *
+     * @return the test cases.
      */
-    private static final TestCase[] ENTRIES = {
-        /*
-         * TODO
-         */
-        new TestCase(EMPTY_1, DataPointsType.ATT_M, 1, 2, null, UnsupportedOperationException.class),
-        new TestCase(POINT_A, DataPointsType.ATT_M, 1, 2, null, UnsupportedOperationException.class)
-    };
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(LocateBetweenTest.class, "LocateBetweenTest.adoc");
+    }
 
     /**
-     * Tests {@code locateBetween(Geometry, double, double)} on all declared test cases.
+     * Tests {@code locateBetween(Geometry, String, Number, Number)} on one test case of {@code LocateBetweenTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    @Test
-    public void testLocateBetween() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().locateBetween(entry.input(), entry.attName(), entry.mStart(), entry.mEnd());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testLocateBetween(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final String attribute = test.value("attribute");
+        final double start = test.number("start");
+        final double end = test.number("end");
+        test.assertGeometry(() -> new GeometryProcessor().locateBetween(input, attribute, start, end));
     }
 }

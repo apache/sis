@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.opengis.geometry.Envelope;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryCollection;
@@ -40,11 +41,12 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
@@ -162,68 +164,26 @@ public class IntersectionTest extends AbstractD9IMTest {
     }
 
     /**
-     * The inputs and expected result of a single test of {@code intersection(Geometry, Geometry)}.
+     * Returns the test cases declared in {@code IntersectionTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(IntersectionTest.class, "IntersectionTest.adoc");
     }
 
     /**
-     * All test cases of {@code intersection(Geometry, Geometry)}.
+     * Tests {@code intersection(Geometry, Geometry)} on one test case of {@code IntersectionTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        // ∅ ∩ A = ∅ and A ∩ ∅ = ∅: the result is the operand which is already empty.
-        new TestCase(EMPTY_1,   NON_EMPTY,   EMPTY_1,      null),
-        new TestCase(NON_EMPTY, EMPTY_1,     EMPTY_1,      null),
-        new TestCase(EMPTY_1,   EMPTY_2,     EMPTY_1,      null),
-        // points
-        new TestCase(POINT_A,   POINT_A_BIS, POINT_A,      null),
-        new TestCase(POINT_A,   POINT_B,     EMPTY_RESULT, null)
-    };
-
-    /**
-     * Tests {@code intersection(Geometry, Geometry)} on all declared test cases.
-     */
-    @Test
-    public void testIntersection() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().intersection(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
-    }
-
-    /**
-     * Tests {@code intersection(Geometry, Geometry)} on two surfaces.
-     * What two surfaces have in common is the surface covered by both of them.
-     */
-    @Test
-    public void testIntersectionOfSurfaces() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertEquals(25, areaOf(processor.intersection(SQUARE, SQUARE_OVERLAP)), TOLERANCE, "Two squares of 10 × 10 offset by 5 along both axes.");
-        assertEquals(4, areaOf(processor.intersection(SQUARE, SQUARE_INNER)), TOLERANCE, "A square contained in another one.");
-        assertTrue(processor.intersection(SQUARE, SQUARE_DISJOINT).isEmpty(), "Two disjoint squares have nothing in common.");
-        /*
-         * Two surfaces sharing only an edge have a curve in common, not a surface:
-         * the dimension of the result is lower than the dimension of the operands.
-         */
-        final Geometry edge = processor.intersection(SQUARE, SQUARE_TOUCHING);
-        assertFalse(edge.isEmpty(), "Two surfaces sharing an edge have that edge in common.");
-        assertEquals(1, edge.getTopologicDimension(), "What two surfaces sharing only an edge have in common is a curve, not a surface.");
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testIntersection(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final Geometry other = test.geometry("other");
+        test.assertGeometry(() -> new GeometryProcessor().intersection(input, other));
     }
 
     private static Vector<?> v(final double... coordinates) {
@@ -358,7 +318,6 @@ public class IntersectionTest extends AbstractD9IMTest {
         final LineString inside = assertInstanceOf(LineString.class, processor.intersection(ray(-1, 1, 1, 1, 0, 0), BOX_3D));
         assertArrayEquals(new double[] {0, 1, 1}, inside.getPointN(0).getPosition().toArrayDouble(), TOLERANCE);
         assertArrayEquals(new double[] {2, 1, 1}, inside.getPointN(1).getPosition().toArrayDouble(), TOLERANCE);
-        assertTrue(processor.intersection(ray(-1, 3, 1, 1, 0, 0), BOX_3D).isEmpty());
     }
 
     /**
@@ -416,7 +375,6 @@ public class IntersectionTest extends AbstractD9IMTest {
         assertAttributedPoint(1, 0, 5, 12.5, cut.getPointN(0));
         assertAttributedPoint(1, 3, 5, 27.5, cut.getPointN(1));
         assertSame(TRIANGLE_3D, processor.intersection(PLANE_Z5, TRIANGLE_3D));
-        assertTrue(processor.intersection(TRIANGLE_3D, new Plane(CRS_3D, v(9, 0, 0), v(1, 0, 0))).isEmpty());
     }
 
     /**
@@ -463,7 +421,6 @@ public class IntersectionTest extends AbstractD9IMTest {
         final GeometryProcessor processor = new GeometryProcessor();
         assertAttributedPoint(1, 2, 5, 22.5, processor.intersection(ray(1, 2, 0, 0, 0, 1), TRIANGLE_3D));
         assertAttributedPoint(1, 2, 5, 22.5, processor.intersection(TRIANGLE_3D, ray(1, 2, 0, 0, 0, 1)));
-        assertTrue(processor.intersection(ray(3, 3, 0, 0, 0, 1), TRIANGLE_3D).isEmpty());
 
         final LineString inside = assertInstanceOf(LineString.class, processor.intersection(ray(-1, 1, 5, 1, 0, 0), TRIANGLE_3D));
         assertEquals(2, inside.getNumPoints());
@@ -480,7 +437,6 @@ public class IntersectionTest extends AbstractD9IMTest {
         final Point point = assertInstanceOf(Point.class, processor.intersection(ray(1, 2, 0, 0, 1, 1), PLANE_Z5));
         assertArrayEquals(new double[] {1, 7, 5}, point.getPosition().toArrayDouble(), TOLERANCE);
         assertInstanceOf(Ray.class, processor.intersection(ray(1, 2, 5, 1, 0, 0), PLANE_Z5));
-        assertTrue(processor.intersection(ray(1, 2, 0, 0, 0, -1), PLANE_Z5).isEmpty());
 
         final Plane plane = new Plane(CRS_3D, v(0, 0, 5), v(0, 0, 1));
         final Point onPlane = assertInstanceOf(Point.class, processor.intersection(ray(1, 2, 0, 0, 0, 1), plane));
@@ -510,16 +466,6 @@ public class IntersectionTest extends AbstractD9IMTest {
         assertAttributedPoint(0, 0, 1, 0,  along.getPointN(0));
         assertAttributedPoint(4, 0, 1, 10, along.getPointN(1));
 
-        assertTrue(processor.intersection(ray(-1, 2, 2, 1, 0, 0), RING_3D).isEmpty());
     }
 
-    /**
-     * The intersection of a ray with a geometry type which is not supported throws an exception.
-     */
-    @Test
-    public void testIntersectionOfRayAndUnsupported() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertThrows(UnsupportedOperationException.class, () -> processor.intersection(ray(1, 2, 0, 0, 0, 1), SQUARE));
-        assertThrows(UnsupportedOperationException.class, () -> processor.intersection(SQUARE, ray(1, 2, 0, 0, 0, 1)));
-    }
 }

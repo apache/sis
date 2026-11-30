@@ -16,95 +16,47 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
-import org.apache.sis.geometries.GeometryCollection;
-import org.apache.sis.geometries.GeometryType;
-import org.apache.sis.geometries.Point;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code union} operations of {@link GeometryProcessor}.
+ * Tests the {@code union} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code UnionTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class UnionTest extends AbstractD9IMTest {
+public class UnionTest {
     /**
-     * The inputs and expected result of a single test of {@code union(Geometry, Geometry)}.
+     * Creates a new test case.
+     */
+    public UnionTest() {
+    }
+
+    /**
+     * Returns the test cases declared in {@code UnionTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(UnionTest.class, "UnionTest.adoc");
     }
 
     /**
-     * All test cases of {@code union(Geometry, Geometry)}.
+     * Tests {@code union(Geometry, Geometry)} on one test case of {@code UnionTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        // ∅ ∪ A = A and A ∪ ∅ = A: the result is the operand which is not empty.
-        new TestCase(EMPTY_1,   NON_EMPTY,   NON_EMPTY, null),
-        new TestCase(NON_EMPTY, EMPTY_1,     NON_EMPTY, null),
-        new TestCase(EMPTY_1,   EMPTY_2,     EMPTY_2,   null),
-        new TestCase(POINT_A,   POINT_A_BIS, POINT_A,   null)
-    };
-
-    /**
-     * Tests {@code union(Geometry, Geometry)} on all declared test cases.
-     */
-    @Test
-    public void testUnion() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().union(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testUnion(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final Geometry other = test.geometry("other");
+        test.assertGeometry(() -> new GeometryProcessor().union(input, other));
     }
-
-    /**
-     * Tests {@code union(Geometry, Geometry)} on two points at different positions.
-     * The result shall contain both positions, in an unspecified order.
-     */
-    @Test
-    public void testDistinctPoints() {
-        final Geometry result = new GeometryProcessor().union(POINT_A, POINT_B);
-        assertInstanceOf(GeometryCollection.class, result, "The union of two distinct points is a set of two points.");
-        final GeometryCollection<Point> points = (GeometryCollection<Point>) result;
-        assertEquals(GeometryType.POINT, points.getElementType());
-        assertEquals(CRS_2D, points.getCoordinateReferenceSystem());
-        assertEquals(2, points.getNumGeometries());
-        assertPositionsEqual(points, POINT_A, POINT_B);
-    }
-
-    /**
-     * Tests {@code union(Geometry, Geometry)} on two surfaces. The area of the union of two
-     * overlapping surfaces is the sum of their areas less the area they have in common, and
-     * the union of two disjoint surfaces keeps both of them.
-     */
-    @Test
-    public void testUnionOfSurfaces() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertEquals(175, areaOf(processor.union(SQUARE, SQUARE_OVERLAP)), TOLERANCE, "Two squares of area 100 sharing an area of 25.");
-        assertEquals(200, areaOf(processor.union(SQUARE, SQUARE_DISJOINT)), TOLERANCE, "Two disjoint squares of area 100.");
-        assertEquals(100, areaOf(processor.union(SQUARE, SQUARE_INNER)), TOLERANCE, "A square absorbs a square it contains.");
-        assertEquals(100, areaOf(processor.union(SQUARE, SQUARE_BIS)), TOLERANCE, "The union of a square with itself is that square.");
-    }
-
 }
