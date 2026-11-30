@@ -16,11 +16,12 @@
  */
 package org.apache.sis.storage.hdf.datatype;
 
-import org.apache.sis.storage.hdf.internal.Constants;
 import java.io.IOException;
 import java.util.logging.Level;
 import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.hdf.internal.Constants;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
+
 
 /**
  * Array datatype : a fixed size, multi dimensional array of another datatype.

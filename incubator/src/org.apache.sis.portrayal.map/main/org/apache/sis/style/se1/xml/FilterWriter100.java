@@ -16,13 +16,11 @@
  */
 package org.apache.sis.style.se1.xml;
 
+import org.opengis.filter.Expression;
 import org.apache.sis.gml.GMLVersion;
 import org.apache.sis.style.se1.function.Categorize;
 import org.apache.sis.style.se1.function.Interpolate;
 import org.apache.sis.style.se1.function.Recode;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.Expression;
 
 
 /**

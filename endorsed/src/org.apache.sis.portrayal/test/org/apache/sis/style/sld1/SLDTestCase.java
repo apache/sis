@@ -19,6 +19,7 @@ package org.apache.sis.style.sld1;
 import java.net.URI;
 import java.util.Optional;
 import org.opengis.metadata.citation.OnlineResource;
+import org.opengis.feature.Feature;
 import org.apache.sis.metadata.iso.citation.DefaultOnlineResource;
 import org.apache.sis.style.se1.Description;
 import org.apache.sis.style.se1.FeatureTypeStyle;
@@ -28,9 +29,6 @@ import org.apache.sis.util.SimpleInternationalString;
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.test.TestCase;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.feature.Feature;
 
 
 /**

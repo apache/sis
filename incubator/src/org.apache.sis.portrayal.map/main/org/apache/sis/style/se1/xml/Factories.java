@@ -16,14 +16,12 @@
  */
 package org.apache.sis.style.se1.xml;
 
+import org.opengis.feature.Feature;
+import org.opengis.filter.FilterFactory;
 import org.apache.sis.coverage.BandedCoverage;
 import org.apache.sis.style.se1.CoverageStyle;
 import org.apache.sis.style.se1.FeatureTypeStyle;
 import org.apache.sis.style.se1.StyleFactory;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.feature.Feature;
-import org.opengis.filter.FilterFactory;
 
 
 /**

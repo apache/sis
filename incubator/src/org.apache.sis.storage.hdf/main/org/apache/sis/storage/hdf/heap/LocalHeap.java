@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * A local heap is a collection of small pieces of data that are particular to
  * a single object in the HDF5 file. Objects can be inserted and removed from

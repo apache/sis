@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Direct block of a fractal heap, holding the actual object data.
  * <p>

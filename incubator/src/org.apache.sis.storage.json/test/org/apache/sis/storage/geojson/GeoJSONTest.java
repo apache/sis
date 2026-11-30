@@ -16,8 +16,8 @@
  */
 package org.apache.sis.storage.geojson;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.locationtech.jts.geom.Point;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.sis.feature.internal.shared.AttributeConvention;
 import org.apache.sis.storage.geojson.binding.GeoJSONFeature;
 

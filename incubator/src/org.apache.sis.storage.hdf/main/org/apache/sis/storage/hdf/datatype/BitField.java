@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.ByteOrder;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Bit field datatype : a sequence of bits, decoded as a {@code long}.
  *

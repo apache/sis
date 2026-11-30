@@ -17,10 +17,13 @@
 package org.apache.sis.storage.hdf.chunk;
 
 import org.apache.sis.coverage.grid.GridExtent;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests of the chunk grid arithmetic shared by every position addressed index.

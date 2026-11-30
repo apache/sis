@@ -16,6 +16,7 @@
  */
 package org.apache.sis.storage.hdf.filter;
 
+
 /**
  * This filter is in reality something like interleaved to band sample model.
  * it reorders bytes.

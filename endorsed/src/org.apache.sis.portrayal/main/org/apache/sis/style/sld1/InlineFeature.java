@@ -18,8 +18,6 @@ package org.apache.sis.style.sld1;
 
 import java.util.List;
 import java.util.ArrayList;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.feature.Feature;
 
 

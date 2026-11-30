@@ -22,11 +22,13 @@ import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import javax.measure.Unit;
 import javax.swing.Icon;
 import javax.xml.stream.XMLStreamException;
+import javax.measure.Unit;
 import org.opengis.metadata.citation.OnlineResource;
 import org.opengis.util.InternationalString;
+import org.opengis.filter.Expression;
+import org.opengis.filter.FilterFactory;
 import org.apache.sis.measure.Units;
 import org.apache.sis.metadata.iso.citation.DefaultOnlineResource;
 import org.apache.sis.storage.DataStoreContentException;
@@ -71,10 +73,6 @@ import org.apache.sis.style.se1.function.Interpolate;
 import org.apache.sis.style.se1.function.Recode;
 import org.apache.sis.util.SimpleInternationalString;
 import org.apache.sis.util.iso.Names;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.Expression;
-import org.opengis.filter.FilterFactory;
 
 
 /**

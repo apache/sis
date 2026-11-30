@@ -28,6 +28,10 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.logging.Level;
+import org.opengis.metadata.Metadata;
+import org.opengis.parameter.ParameterValueGroup;
+import org.opengis.util.FactoryException;
+import org.opengis.util.GenericName;
 import org.apache.sis.io.stream.IOUtilities;
 import org.apache.sis.metadata.iso.DefaultMetadata;
 import org.apache.sis.storage.Aggregate;
@@ -47,10 +51,7 @@ import org.apache.sis.storage.hdf.convention.CFCoverageResource;
 import org.apache.sis.storage.hdf.convention.DatasetAsFeatureSet;
 import org.apache.sis.storage.hdf.convention.GroupAsAggregate;
 import org.apache.sis.storage.hdf.io.Connector;
-import org.opengis.metadata.Metadata;
-import org.opengis.parameter.ParameterValueGroup;
-import org.opengis.util.FactoryException;
-import org.opengis.util.GenericName;
+
 
 /**
  * Data store for <abbr>HDF5</abbr> files. The content is available in three ways:

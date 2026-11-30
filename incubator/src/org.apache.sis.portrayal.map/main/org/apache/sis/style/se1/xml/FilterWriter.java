@@ -17,20 +17,11 @@
 package org.apache.sis.style.se1.xml;
 
 import java.util.List;
+import javax.xml.stream.XMLStreamException;
 import javax.measure.Quantity;
 import javax.measure.quantity.Length;
-import javax.xml.stream.XMLStreamException;
 import org.opengis.geometry.Envelope;
 import org.opengis.util.ScopedName;
-import org.apache.sis.geometries.BBox;
-import org.apache.sis.geometries.Geometry;
-import org.apache.sis.gml.GMLVersion;
-import org.apache.sis.gml.GMLWriter;
-import org.apache.sis.storage.DataStoreContentException;
-import org.apache.sis.storage.DataStoreException;
-import org.apache.sis.style.se1.function.Concatenate;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.filter.BetweenComparisonOperator;
 import org.opengis.filter.BinaryComparisonOperator;
 import org.opengis.filter.BinarySpatialOperator;
@@ -47,6 +38,13 @@ import org.opengis.filter.NullOperator;
 import org.opengis.filter.ResourceId;
 import org.opengis.filter.SpatialOperatorName;
 import org.opengis.filter.ValueReference;
+import org.apache.sis.geometries.BBox;
+import org.apache.sis.geometries.Geometry;
+import org.apache.sis.gml.GMLVersion;
+import org.apache.sis.gml.GMLWriter;
+import org.apache.sis.storage.DataStoreContentException;
+import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.style.se1.function.Concatenate;
 
 
 /**

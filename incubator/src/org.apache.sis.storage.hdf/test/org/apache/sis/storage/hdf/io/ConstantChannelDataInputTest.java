@@ -18,8 +18,11 @@ package org.apache.sis.storage.hdf.io;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+
+// Test dependencies
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
 
 /**
  *

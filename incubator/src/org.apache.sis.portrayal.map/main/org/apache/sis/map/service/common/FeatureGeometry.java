@@ -20,6 +20,7 @@ import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DataPoints;
@@ -33,9 +34,6 @@ import org.apache.sis.geometries.surface.Polygon;
 import org.apache.sis.map.service.RenderingException;
 import org.apache.sis.map.service.Scene2D;
 import org.apache.sis.maths.Vector;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
 
 
 /**

@@ -25,6 +25,7 @@ import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.util.ArgumentChecks;
 
+
 /**
  * A convex polygon on a sphere.
  *

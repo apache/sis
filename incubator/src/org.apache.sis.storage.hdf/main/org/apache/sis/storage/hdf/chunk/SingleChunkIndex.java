@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.List;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Index of a dataset stored as a single block : compact and contiguous layouts,
  * and the Single Chunk indexing type of the version 4 data layout message.

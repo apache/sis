@@ -16,13 +16,13 @@
  */
 package org.apache.sis.storage.hdf.base;
 
-import org.apache.sis.storage.hdf.internal.Constants;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.hdf.internal.Constants;
 import org.apache.sis.storage.hdf.btree.BTreeV2;
 import org.apache.sis.storage.hdf.btree.BTreeV2_Type5_IndexedGroupLinkName;
 import org.apache.sis.storage.hdf.btree.BTreeV2_Type8_IndexedAttributesAttributeName;
@@ -30,6 +30,7 @@ import org.apache.sis.storage.hdf.heap.FractalHeap;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 import org.apache.sis.storage.hdf.message.AttributeMessage;
 import org.apache.sis.storage.hdf.message.LinkMessage;
+
 
 /**
  * Reads the links and attributes a group or an object stores densely, that is in

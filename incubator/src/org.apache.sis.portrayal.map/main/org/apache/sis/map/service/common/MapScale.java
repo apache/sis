@@ -21,6 +21,11 @@ import java.awt.geom.NoninvertibleTransformException;
 import java.util.Objects;
 import javax.measure.IncommensurableException;
 import javax.measure.Unit;
+import org.opengis.geometry.Envelope;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.crs.GeographicCRS;
+import org.opengis.referencing.operation.MathTransform;
+import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.PixelInCell;
 import org.apache.sis.geometry.GeneralDirectPosition;
@@ -28,13 +33,6 @@ import org.apache.sis.map.service.RenderingException;
 import org.apache.sis.measure.Units;
 import org.apache.sis.referencing.GeodeticCalculator;
 import org.apache.sis.referencing.operation.matrix.AffineTransforms2D;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.geometry.Envelope;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.crs.GeographicCRS;
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.referencing.operation.TransformException;
 
 
 /**

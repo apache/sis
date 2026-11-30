@@ -18,14 +18,6 @@ package org.apache.sis.style.se1.xml;
 
 import java.util.List;
 import org.opengis.geometry.Envelope;
-import org.apache.sis.geometries.Geometry;
-import org.apache.sis.measure.Units;
-
-// Test dependencies
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.filter.BetweenComparisonOperator;
 import org.opengis.filter.BinaryComparisonOperator;
 import org.opengis.filter.BinarySpatialOperator;
@@ -39,6 +31,12 @@ import org.opengis.filter.LogicalOperatorName;
 import org.opengis.filter.NullOperator;
 import org.opengis.filter.ResourceId;
 import org.opengis.filter.SpatialOperatorName;
+import org.apache.sis.geometries.Geometry;
+import org.apache.sis.measure.Units;
+
+// Test dependencies
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 
 /**

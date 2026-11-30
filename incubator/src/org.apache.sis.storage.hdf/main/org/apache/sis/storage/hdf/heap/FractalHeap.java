@@ -23,6 +23,7 @@ import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 import org.apache.sis.storage.hdf.message.FilterPipelineMessage;
 
+
 /**
  * Each fractal heap consists of a header and zero or more direct and indirect
  * blocks (described below). The header contains general information as well as

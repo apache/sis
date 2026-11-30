@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.xml.stream.XMLStreamException;
+import org.opengis.filter.Expression;
+import org.opengis.filter.Literal;
 import org.apache.sis.gml.GMLVersion;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.style.se1.function.Categorize;
@@ -33,10 +35,6 @@ import org.apache.sis.style.se1.function.StringLength;
 import org.apache.sis.style.se1.function.StringPosition;
 import org.apache.sis.style.se1.function.Substring;
 import org.apache.sis.style.se1.function.Trim;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.Expression;
-import org.opengis.filter.Literal;
 
 
 /**

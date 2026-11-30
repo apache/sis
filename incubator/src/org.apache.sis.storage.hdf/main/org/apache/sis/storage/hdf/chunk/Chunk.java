@@ -21,6 +21,7 @@ import java.util.Arrays;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * A block of raw data, whichever way the layout stores it.
  * <p>

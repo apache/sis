@@ -23,6 +23,9 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.opengis.filter.BinaryComparisonOperator;
+import org.opengis.filter.ComparisonOperatorName;
+import org.opengis.filter.Filter;
 import org.apache.sis.measure.Units;
 import org.apache.sis.style.se1.ChannelSelection;
 import org.apache.sis.style.se1.ContrastEnhancement;
@@ -66,11 +69,6 @@ import org.apache.sis.style.sld1.UserLayer;
 // Test dependencies
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.BinaryComparisonOperator;
-import org.opengis.filter.ComparisonOperatorName;
-import org.opengis.filter.Filter;
 
 
 /**

@@ -18,8 +18,11 @@ package org.apache.sis.storage.hdf.filter;
 
 import java.io.IOException;
 import java.util.Random;
+
+// Test dependencies
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
 
 /**
  *

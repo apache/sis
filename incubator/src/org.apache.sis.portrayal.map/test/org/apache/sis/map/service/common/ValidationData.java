@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.function.DoubleBinaryOperator;
 import javax.imageio.ImageIO;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverageBuilder;
@@ -44,9 +45,6 @@ import org.apache.sis.geometry.Envelope2D;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.storage.Resource;
 import org.apache.sis.storage.aggregate.CoverageAggregator;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
 
 
 /**

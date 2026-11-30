@@ -51,15 +51,12 @@ import org.apache.sis.storage.Aggregate;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.MemoryGridCoverageResource;
 import org.apache.sis.storage.Resource;
-import org.apache.sis.style.se1.function.Categorize;
 import org.apache.sis.style.se1.ChannelSelection;
 import org.apache.sis.style.se1.ColorMap;
 import org.apache.sis.style.se1.ContrastEnhancement;
 import org.apache.sis.style.se1.ContrastMethod;
 import org.apache.sis.style.se1.FeatureTypeStyle;
 import org.apache.sis.style.se1.Fill;
-import org.apache.sis.style.se1.function.Interpolate;
-import org.apache.sis.style.se1.function.Interpolate.InterpolationPoint;
 import org.apache.sis.style.se1.LineSymbolizer;
 import org.apache.sis.style.se1.OverlapBehavior;
 import org.apache.sis.style.se1.PolygonSymbolizer;
@@ -69,6 +66,9 @@ import org.apache.sis.style.se1.SelectedChannel;
 import org.apache.sis.style.se1.ShadedRelief;
 import org.apache.sis.style.se1.StyleFactory;
 import org.apache.sis.style.se1.Symbology;
+import org.apache.sis.style.se1.function.Categorize;
+import org.apache.sis.style.se1.function.Interpolate;
+import org.apache.sis.style.se1.function.Interpolate.InterpolationPoint;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;

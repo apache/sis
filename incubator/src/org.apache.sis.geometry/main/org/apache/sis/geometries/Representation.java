@@ -19,6 +19,7 @@ package org.apache.sis.geometries;
 import java.util.stream.Stream;
 import javax.measure.Quantity;
 
+
 /**
  * A geometry can be represented by several forms.
  * A representation can be viewed a geometric abstraction level.

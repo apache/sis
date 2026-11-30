@@ -23,6 +23,8 @@ import java.awt.image.SampleModel;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.logging.Level;
+import org.opengis.referencing.operation.MathTransform;
+import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverageProcessor;
 import org.apache.sis.coverage.grid.GridExtent;
@@ -31,10 +33,6 @@ import org.apache.sis.coverage.grid.PixelInCell;
 import org.apache.sis.image.Interpolation;
 import org.apache.sis.image.PixelIterator;
 import org.apache.sis.map.service.Scene2D;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.referencing.operation.TransformException;
 
 
 /**

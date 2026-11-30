@@ -16,6 +16,7 @@
  */
 package org.apache.sis.storage.ubjson;
 
+
 /**
  * Constants from UBJSON specification.
  *

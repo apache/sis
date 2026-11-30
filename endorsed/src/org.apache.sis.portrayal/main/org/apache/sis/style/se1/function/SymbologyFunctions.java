@@ -20,12 +20,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import org.apache.sis.filter.FunctionRegister;
+
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.util.LocalName;
 import org.opengis.util.TypeName;
 import org.opengis.filter.Expression;
 import org.opengis.filter.Literal;
 import org.opengis.filter.capability.AvailableFunction;
-import org.apache.sis.filter.FunctionRegister;
 import org.apache.sis.util.iso.Names;
 
 

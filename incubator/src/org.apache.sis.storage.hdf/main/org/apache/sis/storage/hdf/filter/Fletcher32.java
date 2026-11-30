@@ -16,10 +16,11 @@
  */
 package org.apache.sis.storage.hdf.filter;
 
-import org.apache.sis.storage.hdf.internal.Constants;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.logging.Level;
+import org.apache.sis.storage.hdf.internal.Constants;
+
 
 /**
  * Fletcher32 checksum filter : the chunk carries a four bytes checksum after its

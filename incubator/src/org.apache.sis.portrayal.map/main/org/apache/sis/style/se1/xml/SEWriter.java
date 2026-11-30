@@ -25,12 +25,16 @@ import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
 import javax.imageio.ImageIO;
-import javax.measure.Unit;
 import javax.swing.Icon;
 import javax.xml.stream.XMLStreamException;
+import javax.measure.Unit;
 import org.opengis.metadata.citation.OnlineResource;
 import org.opengis.util.GenericName;
 import org.opengis.util.InternationalString;
+import org.opengis.feature.Feature;
+import org.opengis.filter.Expression;
+import org.opengis.filter.Filter;
+import org.opengis.filter.ValueReference;
 import org.apache.sis.measure.Units;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.style.se1.AbstractStyle;
@@ -68,12 +72,6 @@ import org.apache.sis.style.se1.Stroke;
 import org.apache.sis.style.se1.StyleFactory;
 import org.apache.sis.style.se1.Symbolizer;
 import org.apache.sis.style.se1.TextSymbolizer;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.feature.Feature;
-import org.opengis.filter.Expression;
-import org.opengis.filter.Filter;
-import org.opengis.filter.ValueReference;
 
 
 /**

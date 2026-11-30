@@ -20,6 +20,7 @@ import java.io.IOException;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Fractal heap ID of a tiny object, normal form (heap IDs of 18 bytes or less).
  * The object data is embedded in the ID, after one byte holding a 4 bits length.

@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Indirect block of a fractal heap. It holds no object data, only the addresses
  * of the direct and indirect blocks one level below.

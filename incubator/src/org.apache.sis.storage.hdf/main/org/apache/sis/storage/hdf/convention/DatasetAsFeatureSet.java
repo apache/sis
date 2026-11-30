@@ -16,13 +16,10 @@
  */
 package org.apache.sis.storage.hdf.convention;
 
-import org.apache.sis.storage.hdf.internal.Constants;
 import java.io.IOException;
 import java.lang.reflect.Array;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +29,19 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.stream.Stream;
+import org.locationtech.jts.geom.CoordinateXY;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Point;
+import org.opengis.geometry.Envelope;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.operation.TransformException;
+import org.opengis.util.GenericName;
+import org.apache.sis.storage.AbstractFeatureSet;
+import org.apache.sis.storage.DataStore;
+import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.hdf.HDF5Store;
+import org.apache.sis.storage.hdf.internal.Constants;
+import org.apache.sis.storage.hdf.internal.DatasetNode;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.feature.builder.AttributeRole;
 import org.apache.sis.feature.builder.FeatureTypeBuilder;
@@ -41,26 +51,19 @@ import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.crs.AbstractCRS;
 import org.apache.sis.storage.base.StoreResource;
 import org.apache.sis.referencing.cs.AxesConvention;
-import org.apache.sis.storage.AbstractFeatureSet;
-import org.apache.sis.storage.DataStore;
-import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.util.collection.BackingStoreException;
-import org.apache.sis.storage.hdf.HDF5Store;
-import org.apache.sis.storage.hdf.internal.DatasetNode;
 import org.apache.sis.storage.hdf.datatype.Compound;
 import org.apache.sis.storage.hdf.datatype.DataType;
 import org.apache.sis.storage.hdf.message.DataspaceMessage;
-import org.locationtech.jts.geom.CoordinateXY;
-import org.locationtech.jts.geom.GeometryFactory;
-import org.locationtech.jts.geom.Point;
+
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import java.time.Instant;
+import java.util.HashMap;
 import org.opengis.feature.AttributeType;
 import org.opengis.feature.Feature;
 import org.opengis.feature.FeatureType;
 import org.opengis.feature.PropertyType;
-import org.opengis.geometry.Envelope;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.operation.TransformException;
-import org.opengis.util.GenericName;
+
 
 /**
  * View multiple HDF Datasets as a FeatureSet.

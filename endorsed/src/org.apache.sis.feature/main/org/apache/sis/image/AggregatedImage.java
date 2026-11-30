@@ -35,10 +35,10 @@ import java.awt.image.WritableRaster;
 import java.awt.image.RasterFormatException;
 import java.awt.image.RenderedImage;
 import java.awt.image.ImagingOpException;
-import org.apache.sis.geometry.Shapes2D;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.MathTransform2D;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.geometry.Shapes2D;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
 import org.apache.sis.image.internal.shared.WritableTiledImage;
 import org.apache.sis.image.internal.shared.ImageUtilities;
@@ -52,7 +52,7 @@ import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.logging.Logging;
 import org.apache.sis.util.resources.Errors;
 
-// Specific to the GeoAPI 3.1 and 4.0 branches:
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.coverage.grid.SequenceType;
 
 

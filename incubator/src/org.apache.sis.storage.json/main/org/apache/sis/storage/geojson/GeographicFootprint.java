@@ -20,15 +20,16 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
-import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
-import org.apache.sis.storage.geojson.binding.GeoJSONGeometry;
-import org.apache.sis.storage.geojson.binding.GeoJSONMultiPolygon;
-import org.apache.sis.storage.geojson.binding.GeoJSONPolygon;
 import org.opengis.metadata.Metadata;
 import org.opengis.metadata.extent.Extent;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.metadata.extent.GeographicExtent;
 import org.opengis.metadata.identification.Identification;
+import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
+import org.apache.sis.storage.geojson.binding.GeoJSONGeometry;
+import org.apache.sis.storage.geojson.binding.GeoJSONMultiPolygon;
+import org.apache.sis.storage.geojson.binding.GeoJSONPolygon;
+
 
 /**
  * The geographic bounding boxes of a metadata record, as GeoJSON geometry and bbox.

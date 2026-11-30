@@ -16,6 +16,7 @@
  */
 package org.apache.sis.process;
 
+
 /**
  * Thrown when a {@linkplain Process process} is dismissed.
  *

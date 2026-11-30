@@ -22,6 +22,7 @@ import java.nio.channels.ClosedChannelException;
 import java.nio.channels.NonWritableChannelException;
 import java.nio.channels.SeekableByteChannel;
 
+
 /**
  * Read only channel returning a byte pattern repeated up to a given size.
  * Used for dataset regions which are not stored in the file and must be

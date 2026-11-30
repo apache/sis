@@ -22,6 +22,7 @@ import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 import org.apache.sis.storage.hdf.message.Message;
 
+
 /**
  * An object header contains the information needed to interpret an object (group, dataset, named datatype),
  * stored as a list of header messages. Two formats exist: version 1 ({@link ObjectHeaderV1})

@@ -17,9 +17,12 @@
 package org.apache.sis.storage.hdf.io;
 
 import java.io.IOException;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests of the variable width integer reader and of the encoded size rule, both
