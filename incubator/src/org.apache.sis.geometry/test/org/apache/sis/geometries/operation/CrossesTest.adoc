@@ -1,0 +1,151 @@
+= Crosses
+:description: Test cases of GeometryProcessor.crosses(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+`input` crosses `other` when their interiors share a position, neither geometry contains the other,
+and what they share has a lower dimension than at least one of them.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-point
+
+The empty set has no interior, so it crosses nothing.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+result:: `false`
+
+== point-empty
+
+Nothing crosses the empty set.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+result:: `false`
+
+== empty-empty
+
+Two empty sets do not cross.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+result:: `false`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+Two points at the same position do not cross: a single position never crosses anything.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+result:: `false`
+
+== point-other-position
+
+Two points at different positions share no position.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+result:: `false`
+
+== point-inside-square
+
+A single position cannot be both inside and outside the square.
+
+input:: `G_POINT [5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+== point-on-line
+
+A point on a line does not cross it: a single position has nothing to put in the exterior.
+
+input:: `G_POINT [5 0]`
+other:: `G_LINESTRING [0 0, 10 0]`
+result:: `false`
+
+// ─── Two curves ────────────────────────────────────────────────────────────────
+
+== line-crossing
+
+Two lines whose interiors meet at an isolated position cross.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_LINESTRING [5 -5, 5 15]`
+result:: `true`
+
+== line-shared-end
+
+Two lines sharing only an end point do not cross.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_LINESTRING [0 0, 10 10]`
+result:: `false`
+
+== line-collinear
+
+Two lines sharing a whole segment do not cross: what they share is a curve, not a position.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_LINESTRING [5 0, 15 0]`
+result:: `false`
+
+// ─── A curve and a surface ─────────────────────────────────────────────────────
+
+== line-through-square
+
+A line passing through the square crosses it.
+
+input:: `G_LINESTRING [5 -5, 5 15]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== line-inside-square
+
+A line staying inside the square does not cross it.
+
+input:: `G_LINESTRING [2 5, 8 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+== line-on-edge
+
+A line lying on the edge of the square does not cross it.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+// ─── Two surfaces ──────────────────────────────────────────────────────────────
+
+== square-overlap
+
+Two surfaces never cross: what they share is a surface.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])`
+result:: `false`
+
+// ─── Sets of positions ─────────────────────────────────────────────────────────
+
+== points-straddling
+
+A set of points with one point inside the square and one outside crosses it.
+
+input:: `G_COLLECTION POINT [5 5, 20 20]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== points-inside
+
+A set of points entirely inside the square does not cross it.
+
+input:: `G_COLLECTION POINT [2 2, 5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`

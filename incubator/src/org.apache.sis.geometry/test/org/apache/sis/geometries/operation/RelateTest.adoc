@@ -1,0 +1,146 @@
+= Relate
+:description: Test cases of GeometryProcessor.relate(Geometry, Geometry, DE9IM).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+`relate` tells whether the DE-9IM matrix of `input` and `other` matches the `matrix` pattern.
+The rows of the matrix are the interior, boundary and exterior of `input`,
+and its columns those of `other`.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-empty
+
+The interior and boundary of the empty set meet nothing: two empty sets meet only by their exteriors.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+matrix:: `FFFFFFFF2`
+result:: `true`
+
+== empty-point
+
+The exterior of the empty set meets the point and the exterior of the point.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+matrix:: `FFFFFF0F2`
+result:: `true`
+
+== point-empty
+
+The point and its exterior meet the exterior of the empty set.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+matrix:: `FF0FFFFF2`
+result:: `true`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+Two points at the same position have their interiors in common and nothing else.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+matrix:: `0FFFFFFF2`
+result:: `true`
+
+== point-other-position
+
+Two points at different positions each lie in the exterior of the other.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+matrix:: `FF0FFF0F2`
+result:: `true`
+
+== point-other-position-equal-matrix
+
+Two points at different positions do not match the matrix of two equal points.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+matrix:: `0FFFFFFF2`
+result:: `false`
+
+// ─── A position and a surface ──────────────────────────────────────────────────
+
+== point-inside-square
+
+The point is interior to the square, and its exterior meets the whole square.
+
+input:: `G_POINT [5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `0FFFFF212`
+result:: `true`
+
+== point-on-edge-square
+
+The point is on the boundary of the square, and its exterior meets the whole square.
+
+input:: `G_POINT [5 0]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `F0FFFF212`
+result:: `true`
+
+== point-outside-square
+
+The point is in the exterior of the square, and its exterior meets the whole square.
+
+input:: `G_POINT [20 20]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `FF0FFF212`
+result:: `true`
+
+// ─── Two surfaces ──────────────────────────────────────────────────────────────
+
+== square-same-position
+
+Two squares at the same position: their interiors cover each other and their boundaries are the same curve.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `2FFF1FFF2`
+result:: `true`
+
+== square-disjoint
+
+Two squares sharing nothing: each one lies in the exterior of the other.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20])`
+matrix:: `FF2FF1212`
+result:: `true`
+
+== square-inner
+
+A square strictly inside another: its boundary meets the interior of the other, never its boundary.
+
+input:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `2FF1FF212`
+result:: `true`
+
+== square-inner-within-pattern
+
+The wildcards of the pattern defining within accept any dimension.
+
+input:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `+T*F**F***+`
+result:: `true`
+
+== square-overlap-within-pattern
+
+A square extending beyond the other does not match the pattern defining within.
+
+input:: `G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+matrix:: `+T*F**F***+`
+result:: `false`
