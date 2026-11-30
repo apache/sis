@@ -18,10 +18,15 @@ package org.apache.sis.style.se1.xml;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.xml.stream.XMLStreamException;
 import javax.measure.Unit;
 import javax.measure.quantity.Length;
-import javax.xml.stream.XMLStreamException;
 import org.opengis.geometry.Envelope;
+import org.opengis.filter.Expression;
+import org.opengis.filter.Filter;
+import org.opengis.filter.FilterFactory;
+import org.opengis.filter.Literal;
+import org.opengis.filter.MatchAction;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.gml.GMLReader;
 import org.apache.sis.measure.Quantities;
@@ -40,13 +45,6 @@ import org.apache.sis.style.se1.function.StringPosition;
 import org.apache.sis.style.se1.function.Substring;
 import org.apache.sis.style.se1.function.Trim;
 import org.apache.sis.xml.Namespaces;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.Expression;
-import org.opengis.filter.Filter;
-import org.opengis.filter.FilterFactory;
-import org.opengis.filter.Literal;
-import org.opengis.filter.MatchAction;
 
 
 /**

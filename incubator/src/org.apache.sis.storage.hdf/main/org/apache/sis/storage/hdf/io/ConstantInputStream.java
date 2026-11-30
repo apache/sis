@@ -20,6 +20,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
+
 /**
  * Input stream returning a byte pattern repeated up to a given size.
  * Used for dataset regions which are not stored in the file and must be

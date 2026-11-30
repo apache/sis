@@ -16,6 +16,7 @@
  */
 package org.apache.sis.storage.hdf.convention;
 
+
 /**
  * Dimension Scale API is used to reference columns of a dataset to another dataset
  * which in turn describes the dimension.

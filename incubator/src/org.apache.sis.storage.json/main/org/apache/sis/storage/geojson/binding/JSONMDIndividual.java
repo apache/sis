@@ -18,8 +18,9 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.citation.DefaultIndividual;
 import org.opengis.metadata.citation.Individual;
+import org.apache.sis.metadata.iso.citation.DefaultIndividual;
+
 
 /**
  * Binding of the {@code CI_Individual} JSON type.

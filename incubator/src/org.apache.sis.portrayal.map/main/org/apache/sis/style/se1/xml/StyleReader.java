@@ -23,15 +23,13 @@ import java.util.Optional;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
+import org.opengis.feature.Feature;
+import org.opengis.filter.FilterFactory;
 import org.apache.sis.filter.DefaultFilterFactory;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometry.WraparoundMethod;
 import org.apache.sis.storage.DataStoreContentException;
 import org.apache.sis.storage.DataStoreException;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.feature.Feature;
-import org.opengis.filter.FilterFactory;
 
 
 /**

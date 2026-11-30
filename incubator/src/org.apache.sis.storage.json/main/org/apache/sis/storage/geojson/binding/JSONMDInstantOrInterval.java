@@ -16,14 +16,15 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonValue;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.time.temporal.Temporal;
 import java.util.Arrays;
 import java.util.Objects;
-import org.apache.sis.temporal.TemporalObjects;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.opengis.temporal.TemporalPrimitive;
+import org.apache.sis.temporal.TemporalObjects;
+
 
 /**
  * An instant or an interval, as defined by the {@code JSONMDInstantOrInterval} JSON type.

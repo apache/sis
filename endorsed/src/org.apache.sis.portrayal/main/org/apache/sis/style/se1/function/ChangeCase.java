@@ -19,6 +19,8 @@ package org.apache.sis.style.se1.function;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.filter.Expression;
 
 

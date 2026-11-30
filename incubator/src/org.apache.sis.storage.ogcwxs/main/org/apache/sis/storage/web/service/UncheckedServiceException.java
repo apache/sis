@@ -18,6 +18,7 @@ package org.apache.sis.storage.web.service;
 
 import java.net.http.HttpHeaders;
 
+
 /**
  * HTTP request exception returned by an OpenAPI implementation.
  */

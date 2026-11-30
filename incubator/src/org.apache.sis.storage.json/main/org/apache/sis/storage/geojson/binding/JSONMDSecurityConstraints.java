@@ -18,9 +18,10 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.constraint.DefaultSecurityConstraints;
 import org.opengis.metadata.constraint.Classification;
 import org.opengis.metadata.constraint.SecurityConstraints;
+import org.apache.sis.metadata.iso.constraint.DefaultSecurityConstraints;
+
 
 /**
  * Binding of the {@code MD_SecurityConstraints} JSON type.

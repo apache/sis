@@ -16,15 +16,16 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.maintenance.DefaultMaintenanceInformation;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.citation.Responsibility;
 import org.opengis.metadata.maintenance.MaintenanceFrequency;
 import org.opengis.metadata.maintenance.MaintenanceInformation;
 import org.opengis.metadata.maintenance.Scope;
+import org.apache.sis.metadata.iso.maintenance.DefaultMaintenanceInformation;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code MD_MaintenanceInformation} JSON type.

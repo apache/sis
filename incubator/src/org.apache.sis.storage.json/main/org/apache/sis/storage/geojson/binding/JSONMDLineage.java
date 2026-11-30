@@ -16,14 +16,15 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.lineage.DefaultLineage;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.citation.Citation;
 import org.opengis.metadata.lineage.Lineage;
 import org.opengis.metadata.lineage.Source;
+import org.apache.sis.metadata.iso.lineage.DefaultLineage;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code LI_Lineage} JSON type.

@@ -21,9 +21,12 @@ import java.io.IOException;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.io.HDF5ChannelDataInput;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests of the fixed point datatype, and of the agreement between the class a

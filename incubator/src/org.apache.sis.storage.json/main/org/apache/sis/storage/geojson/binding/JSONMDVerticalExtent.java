@@ -18,11 +18,12 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.extent.DefaultVerticalExtent;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.extent.VerticalExtent;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.crs.VerticalCRS;
+import org.apache.sis.metadata.iso.extent.DefaultVerticalExtent;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code EX_VerticalExtent} type, an extension to the ISO 19115-4 Core profile.

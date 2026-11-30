@@ -22,6 +22,7 @@ import org.apache.sis.storage.hdf.heap.GlobalHeapId;
 import org.apache.sis.storage.hdf.heap.GlobalHeapObject;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Reference datatype : a reference to another object of the file, or to a
  * region of a dataset. Values are decoded as {@link ObjectReference} instances.

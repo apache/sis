@@ -16,13 +16,14 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.Map;
-import org.apache.sis.referencing.AbstractReferenceSystem;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.apache.sis.referencing.AbstractReferenceSystem;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code MD_ReferenceSystem} JSON type.

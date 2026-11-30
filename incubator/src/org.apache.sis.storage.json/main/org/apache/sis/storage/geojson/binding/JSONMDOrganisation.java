@@ -16,14 +16,15 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.citation.DefaultOrganisation;
 import org.opengis.metadata.citation.Individual;
 import org.opengis.metadata.citation.Organisation;
 import org.opengis.metadata.citation.Party;
 import org.opengis.metadata.identification.BrowseGraphic;
+import org.apache.sis.metadata.iso.citation.DefaultOrganisation;
+
 
 /**
  * Binding of the {@code CI_Organisation} JSON type.

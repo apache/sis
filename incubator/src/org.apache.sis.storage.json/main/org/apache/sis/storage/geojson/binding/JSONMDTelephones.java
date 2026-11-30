@@ -16,16 +16,17 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonAnyGetter;
-import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.apache.sis.metadata.iso.citation.DefaultTelephone;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import org.opengis.metadata.citation.Telephone;
 import org.opengis.metadata.citation.TelephoneType;
+import org.apache.sis.metadata.iso.citation.DefaultTelephone;
+
 
 /**
  * Binding of the {@code CI_Telephone} JSON type, an object with the telephone type codes as keys.

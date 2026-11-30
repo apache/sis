@@ -22,15 +22,13 @@ import java.util.List;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
-import org.apache.sis.coverage.BandedCoverage;
-import org.apache.sis.storage.DataStoreContentException;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.feature.Feature;
 import org.opengis.filter.Expression;
 import org.opengis.filter.FilterFactory;
 import org.opengis.filter.Literal;
 import org.opengis.filter.ValueReference;
+import org.apache.sis.coverage.BandedCoverage;
+import org.apache.sis.storage.DataStoreContentException;
 
 
 /**

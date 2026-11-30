@@ -18,8 +18,9 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.quality.DefaultDescriptiveResult;
 import org.opengis.metadata.quality.DescriptiveResult;
+import org.apache.sis.metadata.iso.quality.DefaultDescriptiveResult;
+
 
 /**
  * Binding of the {@code DescriptiveResult} JSON type.

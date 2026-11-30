@@ -18,10 +18,11 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import org.opengis.metadata.identification.Resolution;
 import org.apache.sis.measure.Units;
 import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.identification.Resolution;
+
 
 /**
  * Binding of the {@code MD_Resolution} type, an extension to the ISO 19115-4 Core profile.

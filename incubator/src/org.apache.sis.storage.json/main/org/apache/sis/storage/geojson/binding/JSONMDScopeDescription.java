@@ -16,12 +16,13 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
+import org.opengis.metadata.maintenance.ScopeDescription;
 import org.apache.sis.metadata.iso.maintenance.DefaultScopeDescription;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.maintenance.ScopeDescription;
+
 
 /**
  * Binding of the {@code MD_ScopeDescription} JSON type, a union where exactly one property is set.

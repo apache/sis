@@ -18,6 +18,7 @@ package org.apache.sis.storage.hdf.message;
 
 import org.apache.sis.storage.hdf.base.IOStructure;
 
+
 /**
  * Parent class of all messages. A message is a piece of metadata stored in a
  * data object header, identified by its message type code.

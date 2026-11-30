@@ -18,6 +18,7 @@ package org.apache.sis.storage.ubjson;
 
 import com.fasterxml.jackson.core.TSFBuilder;
 
+
 /**
  * Jackson factory builder implementation for UBJSON.
  *

@@ -16,15 +16,16 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.distribution.DefaultDistribution;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.distribution.DigitalTransferOptions;
 import org.opengis.metadata.distribution.Distribution;
 import org.opengis.metadata.distribution.Distributor;
 import org.opengis.metadata.distribution.Format;
+import org.apache.sis.metadata.iso.distribution.DefaultDistribution;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code MD_Distribution} JSON type.

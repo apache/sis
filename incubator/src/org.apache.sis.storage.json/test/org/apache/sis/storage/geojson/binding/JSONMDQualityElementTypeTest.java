@@ -16,16 +16,19 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import org.opengis.metadata.quality.EvaluationMethodType;
 import org.apache.sis.metadata.iso.quality.AbstractElement;
 import org.apache.sis.metadata.iso.quality.DefaultEvaluationMethod;
 import org.apache.sis.metadata.iso.quality.DefaultNonQuantitativeAttributeAccuracy;
-import org.opengis.metadata.quality.EvaluationMethodType;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests {@link JSONMDQualityElementType} and {@link JSONMDEvaluationMethodKind}.

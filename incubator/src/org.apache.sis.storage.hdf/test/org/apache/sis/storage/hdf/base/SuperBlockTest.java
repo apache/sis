@@ -18,8 +18,11 @@ package org.apache.sis.storage.hdf.base;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests of the detection of the HDF5 format signature.

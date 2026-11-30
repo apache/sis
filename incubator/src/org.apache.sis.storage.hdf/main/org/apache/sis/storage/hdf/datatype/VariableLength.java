@@ -23,6 +23,7 @@ import org.apache.sis.storage.hdf.heap.GlobalHeapId;
 import org.apache.sis.storage.hdf.heap.GlobalHeapObject;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Variable-length datatype : a sequence of a base type or a string, whose
  * content is stored in a global heap. Sequences are decoded as arrays of the

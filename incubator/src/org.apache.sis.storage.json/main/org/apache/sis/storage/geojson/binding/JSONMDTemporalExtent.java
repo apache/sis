@@ -18,9 +18,10 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import org.opengis.metadata.extent.TemporalExtent;
 import org.apache.sis.metadata.iso.extent.DefaultTemporalExtent;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.extent.TemporalExtent;
+
 
 /**
  * Binding of the {@code EX_TemporalExtent} type, an extension to the ISO 19115-4 Core profile.

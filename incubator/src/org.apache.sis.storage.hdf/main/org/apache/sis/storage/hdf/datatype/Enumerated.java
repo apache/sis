@@ -24,6 +24,7 @@ import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.internal.StringUtilities;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Enumeration datatype : a set of name and value pairs, the values being of
  * a base type, usually an integer. Values are decoded as those of the base type.

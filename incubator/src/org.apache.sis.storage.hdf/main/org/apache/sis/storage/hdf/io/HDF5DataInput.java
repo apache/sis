@@ -25,6 +25,7 @@ import org.apache.sis.storage.hdf.heap.GlobalHeap;
 import org.apache.sis.storage.hdf.heap.GlobalHeapId;
 import org.apache.sis.storage.hdf.heap.GlobalHeapObject;
 
+
 /**
  * Binary input used to decode HDF-5 structures.
  * <p>

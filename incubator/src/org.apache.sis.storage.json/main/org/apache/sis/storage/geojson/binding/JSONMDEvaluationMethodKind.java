@@ -17,17 +17,18 @@
 package org.apache.sis.storage.geojson.binding;
 
 import java.util.function.Supplier;
-import org.apache.sis.metadata.iso.quality.DefaultAggregationDerivation;
-import org.apache.sis.metadata.iso.quality.DefaultEvaluationMethod;
-import org.apache.sis.metadata.iso.quality.DefaultFullInspection;
-import org.apache.sis.metadata.iso.quality.DefaultIndirectEvaluation;
-import org.apache.sis.metadata.iso.quality.DefaultSampleBasedInspection;
 import org.opengis.metadata.quality.AggregationDerivation;
 import org.opengis.metadata.quality.EvaluationMethod;
 import org.opengis.metadata.quality.EvaluationMethodType;
 import org.opengis.metadata.quality.FullInspection;
 import org.opengis.metadata.quality.IndirectEvaluation;
 import org.opengis.metadata.quality.SampleBasedInspection;
+import org.apache.sis.metadata.iso.quality.DefaultAggregationDerivation;
+import org.apache.sis.metadata.iso.quality.DefaultEvaluationMethod;
+import org.apache.sis.metadata.iso.quality.DefaultFullInspection;
+import org.apache.sis.metadata.iso.quality.DefaultIndirectEvaluation;
+import org.apache.sis.metadata.iso.quality.DefaultSampleBasedInspection;
+
 
 /**
  * Concrete evaluation method types of the {@code EvaluationMethodUnion} JSON type.

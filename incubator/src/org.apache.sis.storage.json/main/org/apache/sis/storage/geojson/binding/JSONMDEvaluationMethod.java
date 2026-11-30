@@ -16,19 +16,20 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.time.temporal.Temporal;
 import java.util.List;
-import org.apache.sis.metadata.iso.quality.DefaultEvaluationMethod;
-import org.apache.sis.metadata.iso.quality.DefaultIndirectEvaluation;
-import org.apache.sis.metadata.iso.quality.DefaultSampleBasedInspection;
-import org.apache.sis.storage.json.DataTransferObject;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import org.opengis.metadata.citation.Citation;
 import org.opengis.metadata.quality.EvaluationMethod;
 import org.opengis.metadata.quality.EvaluationMethodType;
 import org.opengis.metadata.quality.IndirectEvaluation;
 import org.opengis.metadata.quality.SampleBasedInspection;
+import org.apache.sis.metadata.iso.quality.DefaultEvaluationMethod;
+import org.apache.sis.metadata.iso.quality.DefaultIndirectEvaluation;
+import org.apache.sis.metadata.iso.quality.DefaultSampleBasedInspection;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code EvaluationMethodUnion} JSON type, all evaluation methods sharing the same properties.

@@ -27,6 +27,7 @@ import org.apache.sis.storage.hdf.heap.GlobalHeap;
 import org.apache.sis.storage.hdf.heap.GlobalHeapId;
 import org.apache.sis.storage.hdf.heap.GlobalHeapObject;
 
+
 /**
  * {@link HDF5DataInput} implementation backed by an Apache SIS {@link ChannelDataInput}.
  * <p>

@@ -29,8 +29,6 @@ import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.measure.Unit;
-import org.apache.sis.referencing.IdentifiedObjects;
-import org.apache.sis.util.iso.Types;
 import org.opengis.metadata.citation.CitationDate;
 import org.opengis.referencing.IdentifiedObject;
 import org.opengis.temporal.Instant;
@@ -39,6 +37,9 @@ import org.opengis.temporal.TemporalPrimitive;
 import org.opengis.util.ControlledVocabulary;
 import org.opengis.util.FactoryException;
 import org.opengis.util.InternationalString;
+import org.apache.sis.referencing.IdentifiedObjects;
+import org.apache.sis.util.iso.Types;
+
 
 /**
  * Context for converting SIS metadata values to their JSON form.

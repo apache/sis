@@ -30,16 +30,17 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
-import org.apache.sis.measure.Units;
-import org.apache.sis.referencing.CRS;
-import org.apache.sis.temporal.GeneralDuration;
-import org.apache.sis.util.SimpleInternationalString;
-import org.apache.sis.util.iso.Types;
 import org.opengis.metadata.identification.TopicCategory;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.util.CodeList;
 import org.opengis.util.FactoryException;
 import org.opengis.util.InternationalString;
+import org.apache.sis.measure.Units;
+import org.apache.sis.referencing.CRS;
+import org.apache.sis.temporal.GeneralDuration;
+import org.apache.sis.util.SimpleInternationalString;
+import org.apache.sis.util.iso.Types;
+
 
 /**
  * Context for converting JSON values to SIS metadata values.

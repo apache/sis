@@ -19,16 +19,14 @@ package org.apache.sis.style.se1.xml;
 import java.awt.Color;
 import java.util.List;
 import javax.xml.stream.XMLStreamException;
+import org.opengis.filter.Expression;
+import org.opengis.filter.Literal;
 import org.apache.sis.style.se1.ColorMap;
 import org.apache.sis.style.se1.Description;
 import org.apache.sis.style.se1.OverlapBehavior;
 import org.apache.sis.style.se1.function.Categorize;
 import org.apache.sis.style.se1.function.Interpolate;
 import org.apache.sis.style.se1.function.Recode;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.Expression;
-import org.opengis.filter.Literal;
 
 
 /**

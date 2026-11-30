@@ -18,9 +18,10 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import org.opengis.metadata.citation.Series;
 import org.apache.sis.metadata.iso.citation.DefaultSeries;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.citation.Series;
+
 
 /**
  * Binding of the {@code CI_Series} JSON type.

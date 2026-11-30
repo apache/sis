@@ -16,15 +16,13 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.nio.charset.Charset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.apache.sis.metadata.iso.DefaultMetadata;
-import org.apache.sis.storage.json.DataTransferObject;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import org.opengis.metadata.Metadata;
 import org.opengis.metadata.MetadataScope;
 import org.opengis.metadata.citation.Citation;
@@ -36,6 +34,9 @@ import org.opengis.metadata.identification.Identification;
 import org.opengis.metadata.lineage.Lineage;
 import org.opengis.metadata.quality.DataQuality;
 import org.opengis.referencing.ReferenceSystem;
+import org.apache.sis.metadata.iso.DefaultMetadata;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code MD_Metadata} JSON type, the {@code properties} of a metadata record.

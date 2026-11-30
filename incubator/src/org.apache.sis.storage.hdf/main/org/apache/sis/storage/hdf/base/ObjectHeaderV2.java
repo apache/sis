@@ -28,6 +28,7 @@ import org.apache.sis.storage.hdf.message.SharedMessageV1;
 import org.apache.sis.storage.hdf.message.SharedMessageV2;
 import org.apache.sis.storage.hdf.message.SharedMessageV3;
 
+
 /**
  * Version 2 data object header, starting with the “OHDR” signature.
  * <p>

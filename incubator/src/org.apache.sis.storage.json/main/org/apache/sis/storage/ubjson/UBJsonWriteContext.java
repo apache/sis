@@ -18,6 +18,7 @@ package org.apache.sis.storage.ubjson;
 
 import com.fasterxml.jackson.core.JsonStreamContext;
 
+
 final class UBJsonWriteContext extends JsonStreamContext {
 
     /**

@@ -20,6 +20,9 @@ import java.util.Arrays;
 import java.util.logging.Level;
 import javax.measure.IncommensurableException;
 import javax.measure.Unit;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.operation.MathTransform;
+import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.PixelInCell;
@@ -27,11 +30,6 @@ import org.apache.sis.geometry.GeneralDirectPosition;
 import org.apache.sis.map.service.Scene2D;
 import org.apache.sis.measure.Units;
 import org.apache.sis.referencing.GeodeticCalculator;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.referencing.operation.TransformException;
 
 
 /**

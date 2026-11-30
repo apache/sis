@@ -16,15 +16,16 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.extent.DefaultExtent;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.extent.Extent;
 import org.opengis.metadata.extent.GeographicExtent;
 import org.opengis.metadata.extent.TemporalExtent;
 import org.opengis.metadata.extent.VerticalExtent;
+import org.apache.sis.metadata.iso.extent.DefaultExtent;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code EX_Extent} JSON type.

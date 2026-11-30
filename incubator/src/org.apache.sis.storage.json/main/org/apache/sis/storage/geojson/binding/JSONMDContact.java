@@ -16,14 +16,15 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.citation.DefaultContact;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.citation.Address;
 import org.opengis.metadata.citation.Contact;
 import org.opengis.metadata.citation.OnlineResource;
+import org.apache.sis.metadata.iso.citation.DefaultContact;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code CI_Contact} JSON type.

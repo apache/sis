@@ -16,12 +16,13 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.constraint.DefaultLegalConstraints;
 import org.opengis.metadata.constraint.LegalConstraints;
 import org.opengis.metadata.constraint.Restriction;
+import org.apache.sis.metadata.iso.constraint.DefaultLegalConstraints;
+
 
 /**
  * Binding of the {@code MD_LegalConstraints} JSON type.

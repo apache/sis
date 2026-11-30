@@ -17,8 +17,11 @@
 package org.apache.sis.storage.hdf.io;
 
 import java.nio.charset.StandardCharsets;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests of the Jenkins lookup3 checksum used by every version 2 HDF5 structure.

@@ -18,8 +18,9 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.extent.DefaultGeographicDescription;
 import org.opengis.metadata.extent.GeographicDescription;
+import org.apache.sis.metadata.iso.extent.DefaultGeographicDescription;
+
 
 /**
  * Binding of the {@code EX_GeographicDescription} JSON type.

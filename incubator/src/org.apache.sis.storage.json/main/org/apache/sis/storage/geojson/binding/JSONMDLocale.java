@@ -16,8 +16,6 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.IllformedLocaleException;
@@ -25,8 +23,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.MissingResourceException;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import org.apache.sis.storage.json.DataTransferObject;
 import org.apache.sis.xml.ValueConverter;
+
 
 /**
  * Binding of the {@code PT_Locale} JSON type, a language with its country and character encoding.

@@ -16,18 +16,19 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import java.util.List;
-import org.apache.sis.metadata.iso.constraint.DefaultConstraints;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.citation.Citation;
 import org.opengis.metadata.citation.Responsibility;
 import org.opengis.metadata.constraint.Constraints;
 import org.opengis.metadata.constraint.LegalConstraints;
 import org.opengis.metadata.constraint.SecurityConstraints;
+import org.apache.sis.metadata.iso.constraint.DefaultConstraints;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code MD_Constraints} JSON type, also the parent of legal and security constraints.

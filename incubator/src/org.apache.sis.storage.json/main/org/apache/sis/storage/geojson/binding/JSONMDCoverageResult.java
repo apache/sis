@@ -18,9 +18,10 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.quality.DefaultCoverageResult;
 import org.opengis.metadata.quality.CoverageResult;
 import org.opengis.metadata.spatial.SpatialRepresentationType;
+import org.apache.sis.metadata.iso.quality.DefaultCoverageResult;
+
 
 /**
  * Binding of the {@code CoverageResult} JSON type.

@@ -18,10 +18,11 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.citation.DefaultOnlineResource;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.citation.OnLineFunction;
 import org.opengis.metadata.citation.OnlineResource;
+import org.apache.sis.metadata.iso.citation.DefaultOnlineResource;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code CI_OnlineResource} JSON type.

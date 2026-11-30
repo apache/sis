@@ -18,9 +18,12 @@ package org.apache.sis.storage.hdf.filter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests of the Fletcher32 checksum filter.

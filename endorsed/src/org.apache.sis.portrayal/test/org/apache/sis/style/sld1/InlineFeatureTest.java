@@ -16,14 +16,12 @@
  */
 package org.apache.sis.style.sld1;
 
+import org.opengis.feature.Feature;
 import org.apache.sis.feature.builder.FeatureTypeBuilder;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.feature.Feature;
 
 
 /**

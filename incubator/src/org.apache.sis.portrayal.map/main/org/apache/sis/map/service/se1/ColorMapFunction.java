@@ -24,8 +24,8 @@ import org.opengis.feature.Feature;
 import org.opengis.filter.Expression;
 import org.opengis.filter.Literal;
 import org.opengis.filter.ValueReference;
-import org.apache.sis.style.se1.function.Categorize;
 import org.apache.sis.style.se1.ColorMap;
+import org.apache.sis.style.se1.function.Categorize;
 import org.apache.sis.style.se1.function.Interpolate;
 
 

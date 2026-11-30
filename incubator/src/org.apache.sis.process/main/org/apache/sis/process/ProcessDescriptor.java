@@ -16,10 +16,8 @@
  */
 package org.apache.sis.process;
 
-
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
-
 import org.opengis.metadata.Identifier;
 import org.opengis.metadata.lineage.Processing;
 import org.opengis.metadata.lineage.ProcessStep;

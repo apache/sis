@@ -16,13 +16,14 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.quality.DefaultDataQuality;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.quality.DataQuality;
 import org.opengis.metadata.quality.Element;
+import org.apache.sis.metadata.iso.quality.DefaultDataQuality;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code DataQuality} JSON type.

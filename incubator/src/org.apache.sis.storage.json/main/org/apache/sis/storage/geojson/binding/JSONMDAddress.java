@@ -16,13 +16,14 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.util.ArrayList;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import org.opengis.metadata.citation.Address;
 import org.apache.sis.metadata.iso.citation.DefaultAddress;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.citation.Address;
+
 
 /**
  * Binding of the {@code CI_Address} JSON type.

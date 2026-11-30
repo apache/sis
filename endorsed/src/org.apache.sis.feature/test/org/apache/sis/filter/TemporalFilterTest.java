@@ -17,6 +17,7 @@
 package org.apache.sis.filter;
 
 import java.time.Instant;
+import org.opengis.temporal.TemporalPrimitive;
 import org.apache.sis.geometry.WraparoundMethod;
 import org.apache.sis.temporal.TemporalObjects;
 import static org.apache.sis.util.internal.shared.Constants.MILLISECONDS_PER_DAY;
@@ -28,7 +29,6 @@ import org.apache.sis.test.TestCase;
 import static org.apache.sis.test.Assertions.assertSerializedEquals;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.temporal.TemporalPrimitive;
 import org.opengis.temporal.Period;
 import org.opengis.feature.Feature;
 import org.opengis.filter.FilterFactory;

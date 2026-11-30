@@ -21,6 +21,7 @@ import java.awt.image.DataBufferDouble;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverageBuilder;
@@ -32,9 +33,6 @@ import org.apache.sis.image.Interpolation;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.storage.GridCoverageResource;
 import org.apache.sis.storage.aggregate.CoverageAggregator;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;

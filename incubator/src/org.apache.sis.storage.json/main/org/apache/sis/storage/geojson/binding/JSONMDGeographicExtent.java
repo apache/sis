@@ -20,11 +20,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import org.apache.sis.metadata.iso.extent.AbstractGeographicExtent;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.metadata.extent.GeographicDescription;
 import org.opengis.metadata.extent.GeographicExtent;
+import org.apache.sis.metadata.iso.extent.AbstractGeographicExtent;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code EX_GeographicExtentUnion} JSON type, the parent of bounding boxes and geographic descriptions.

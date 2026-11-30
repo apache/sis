@@ -17,25 +17,6 @@
 package org.apache.sis.storage.geojson.binding;
 
 import java.util.function.Supplier;
-import org.apache.sis.metadata.iso.quality.AbstractElement;
-import org.apache.sis.metadata.iso.quality.DefaultAbsoluteExternalPositionalAccuracy;
-import org.apache.sis.metadata.iso.quality.DefaultAccuracyOfATimeMeasurement;
-import org.apache.sis.metadata.iso.quality.DefaultCompletenessCommission;
-import org.apache.sis.metadata.iso.quality.DefaultCompletenessOmission;
-import org.apache.sis.metadata.iso.quality.DefaultConceptualConsistency;
-import org.apache.sis.metadata.iso.quality.DefaultConfidence;
-import org.apache.sis.metadata.iso.quality.DefaultDomainConsistency;
-import org.apache.sis.metadata.iso.quality.DefaultFormatConsistency;
-import org.apache.sis.metadata.iso.quality.DefaultGriddedDataPositionalAccuracy;
-import org.apache.sis.metadata.iso.quality.DefaultHomogeneity;
-import org.apache.sis.metadata.iso.quality.DefaultNonQuantitativeAttributeCorrectness;
-import org.apache.sis.metadata.iso.quality.DefaultQuantitativeAttributeAccuracy;
-import org.apache.sis.metadata.iso.quality.DefaultRelativeInternalPositionalAccuracy;
-import org.apache.sis.metadata.iso.quality.DefaultRepresentativity;
-import org.apache.sis.metadata.iso.quality.DefaultTemporalConsistency;
-import org.apache.sis.metadata.iso.quality.DefaultTemporalValidity;
-import org.apache.sis.metadata.iso.quality.DefaultThematicClassificationCorrectness;
-import org.apache.sis.metadata.iso.quality.DefaultTopologicalConsistency;
 import org.opengis.metadata.quality.AbsoluteExternalPositionalAccuracy;
 import org.opengis.metadata.quality.AccuracyOfATimeMeasurement;
 import org.opengis.metadata.quality.CompletenessCommission;
@@ -56,6 +37,26 @@ import org.opengis.metadata.quality.TemporalConsistency;
 import org.opengis.metadata.quality.TemporalValidity;
 import org.opengis.metadata.quality.ThematicClassificationCorrectness;
 import org.opengis.metadata.quality.TopologicalConsistency;
+import org.apache.sis.metadata.iso.quality.AbstractElement;
+import org.apache.sis.metadata.iso.quality.DefaultAbsoluteExternalPositionalAccuracy;
+import org.apache.sis.metadata.iso.quality.DefaultAccuracyOfATimeMeasurement;
+import org.apache.sis.metadata.iso.quality.DefaultCompletenessCommission;
+import org.apache.sis.metadata.iso.quality.DefaultCompletenessOmission;
+import org.apache.sis.metadata.iso.quality.DefaultConceptualConsistency;
+import org.apache.sis.metadata.iso.quality.DefaultConfidence;
+import org.apache.sis.metadata.iso.quality.DefaultDomainConsistency;
+import org.apache.sis.metadata.iso.quality.DefaultFormatConsistency;
+import org.apache.sis.metadata.iso.quality.DefaultGriddedDataPositionalAccuracy;
+import org.apache.sis.metadata.iso.quality.DefaultHomogeneity;
+import org.apache.sis.metadata.iso.quality.DefaultNonQuantitativeAttributeCorrectness;
+import org.apache.sis.metadata.iso.quality.DefaultQuantitativeAttributeAccuracy;
+import org.apache.sis.metadata.iso.quality.DefaultRelativeInternalPositionalAccuracy;
+import org.apache.sis.metadata.iso.quality.DefaultRepresentativity;
+import org.apache.sis.metadata.iso.quality.DefaultTemporalConsistency;
+import org.apache.sis.metadata.iso.quality.DefaultTemporalValidity;
+import org.apache.sis.metadata.iso.quality.DefaultThematicClassificationCorrectness;
+import org.apache.sis.metadata.iso.quality.DefaultTopologicalConsistency;
+
 
 /**
  * Concrete data quality element types of the {@code QualityElementUnion} JSON type.

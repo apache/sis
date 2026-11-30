@@ -18,10 +18,11 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import org.apache.sis.metadata.iso.DefaultMetadataScope;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.MetadataScope;
 import org.opengis.metadata.maintenance.ScopeCode;
+import org.apache.sis.metadata.iso.DefaultMetadataScope;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code MD_MetadataScope} JSON type.

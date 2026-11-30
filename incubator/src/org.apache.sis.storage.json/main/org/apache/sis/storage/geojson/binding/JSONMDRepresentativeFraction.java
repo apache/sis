@@ -18,9 +18,10 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import org.opengis.metadata.identification.RepresentativeFraction;
 import org.apache.sis.metadata.iso.identification.DefaultRepresentativeFraction;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.identification.RepresentativeFraction;
+
 
 /**
  * Binding of the {@code MD_RepresentativeFraction} JSON type.

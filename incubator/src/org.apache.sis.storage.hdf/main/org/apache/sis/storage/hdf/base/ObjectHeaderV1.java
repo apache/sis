@@ -27,6 +27,7 @@ import org.apache.sis.storage.hdf.message.SharedMessageV1;
 import org.apache.sis.storage.hdf.message.SharedMessageV2;
 import org.apache.sis.storage.hdf.message.SharedMessageV3;
 
+
 /**
  * The header information of an object is designed to encompass all of the
  * information about an object, except for the data itself. This information

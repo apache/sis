@@ -20,13 +20,14 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import org.apache.sis.metadata.iso.quality.AbstractResult;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.quality.ConformanceResult;
 import org.opengis.metadata.quality.CoverageResult;
 import org.opengis.metadata.quality.DescriptiveResult;
 import org.opengis.metadata.quality.QuantitativeResult;
 import org.opengis.metadata.quality.Result;
+import org.apache.sis.metadata.iso.quality.AbstractResult;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code QualityResultUnion} JSON type, the parent of all data quality results.

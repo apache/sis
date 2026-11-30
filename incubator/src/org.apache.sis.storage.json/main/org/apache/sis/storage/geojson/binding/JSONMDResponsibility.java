@@ -16,15 +16,16 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.util.List;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import java.util.List;
-import org.apache.sis.metadata.iso.citation.DefaultResponsibility;
-import org.apache.sis.storage.json.DataTransferObject;
 import org.opengis.metadata.citation.Party;
 import org.opengis.metadata.citation.Responsibility;
 import org.opengis.metadata.citation.Role;
 import org.opengis.metadata.extent.Extent;
+import org.apache.sis.metadata.iso.citation.DefaultResponsibility;
+import org.apache.sis.storage.json.DataTransferObject;
+
 
 /**
  * Binding of the {@code CI_Responsibility} JSON type.

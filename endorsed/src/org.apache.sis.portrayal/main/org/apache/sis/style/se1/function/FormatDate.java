@@ -20,7 +20,6 @@ import java.time.Instant;
 import java.time.Month;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
@@ -33,6 +32,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import java.time.ZonedDateTime;
 import org.opengis.filter.Expression;
 
 

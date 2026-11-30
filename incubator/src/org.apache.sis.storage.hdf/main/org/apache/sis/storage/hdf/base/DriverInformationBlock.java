@@ -19,6 +19,7 @@ package org.apache.sis.storage.hdf.base;
 import java.io.IOException;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * The driver information block is an optional region of the file which contains
  * information needed by the file driver to reopen a file.

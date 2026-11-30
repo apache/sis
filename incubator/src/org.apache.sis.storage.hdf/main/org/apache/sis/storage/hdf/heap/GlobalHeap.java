@@ -23,6 +23,7 @@ import java.util.Map;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Each HDF5 file has a global heap which stores various types of information
  * which is typically shared between datasets. The global heap was designed to

@@ -19,6 +19,8 @@ package org.apache.sis.style.se1.xml;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import org.opengis.util.GenericName;
+import org.opengis.filter.Expression;
+import org.opengis.filter.Filter;
 import org.apache.sis.storage.DataStoreContentException;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.style.Style;
@@ -45,10 +47,6 @@ import org.apache.sis.style.sld1.RemoteOWS;
 import org.apache.sis.style.sld1.StyledLayerDescriptor;
 import org.apache.sis.style.sld1.UseSLDLibrary;
 import org.apache.sis.style.sld1.UserLayer;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import org.opengis.filter.Expression;
-import org.opengis.filter.Filter;
 
 
 /**

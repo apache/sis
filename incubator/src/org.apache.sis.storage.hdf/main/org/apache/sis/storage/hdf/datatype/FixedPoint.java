@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.ByteOrder;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Fixed-point datatype : signed or unsigned integers. Only the 8, 16, 32 and
  * 64 bits integers without bit offset are decoded, as Java primitive values

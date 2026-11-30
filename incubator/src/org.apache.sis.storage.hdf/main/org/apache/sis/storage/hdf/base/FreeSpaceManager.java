@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Free-space managers are used to describe space within a heap or the entire
  * HDF5 file that is not currently used for that heap or file.

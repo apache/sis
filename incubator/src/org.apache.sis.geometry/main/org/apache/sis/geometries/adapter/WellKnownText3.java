@@ -74,7 +74,6 @@ import org.apache.sis.measure.NumberRange;
 import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.IdentifiedObjects;
 import org.apache.sis.util.ArgumentChecks;
-
 import static org.apache.sis.geometries.adapter.TextGeometry.POSITION;
 
 

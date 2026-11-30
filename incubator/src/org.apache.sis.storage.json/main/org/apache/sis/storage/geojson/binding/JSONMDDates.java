@@ -16,16 +16,17 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonAnyGetter;
-import com.fasterxml.jackson.annotation.JsonAnySetter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.apache.sis.metadata.iso.citation.DefaultCitationDate;
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import org.opengis.metadata.citation.CitationDate;
 import org.opengis.metadata.citation.DateType;
+import org.apache.sis.metadata.iso.citation.DefaultCitationDate;
+
 
 /**
  * Binding of the {@code CI_Date} JSON type, an object with the date type codes as keys.

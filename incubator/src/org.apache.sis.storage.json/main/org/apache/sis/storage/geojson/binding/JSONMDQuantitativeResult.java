@@ -16,17 +16,18 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.apache.sis.metadata.iso.quality.DefaultQuantitativeResult;
-import org.apache.sis.util.iso.DefaultRecord;
-import org.apache.sis.util.iso.DefaultRecordType;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import org.opengis.metadata.quality.QuantitativeResult;
 import org.opengis.util.MemberName;
 import org.opengis.util.Record;
+import org.apache.sis.metadata.iso.quality.DefaultQuantitativeResult;
+import org.apache.sis.util.iso.DefaultRecord;
+import org.apache.sis.util.iso.DefaultRecordType;
+
 
 /**
  * Binding of the {@code QuantitativeResult} JSON type.

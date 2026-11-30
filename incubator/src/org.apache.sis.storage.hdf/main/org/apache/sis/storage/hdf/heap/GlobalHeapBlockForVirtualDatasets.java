@@ -20,6 +20,7 @@ import java.io.IOException;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * The layout for the global heap block used with virtual datasets is described
  * below. For more information on global heaps,

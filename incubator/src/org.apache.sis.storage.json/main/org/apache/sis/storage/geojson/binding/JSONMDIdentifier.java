@@ -18,9 +18,10 @@ package org.apache.sis.storage.geojson.binding;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import org.opengis.metadata.Identifier;
 import org.apache.sis.metadata.iso.DefaultIdentifier;
 import org.apache.sis.storage.json.DataTransferObject;
-import org.opengis.metadata.Identifier;
+
 
 /**
  * Binding of the {@code MD_Identifier} JSON type.

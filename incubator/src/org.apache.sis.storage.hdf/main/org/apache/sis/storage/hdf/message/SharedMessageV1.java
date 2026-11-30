@@ -19,6 +19,7 @@ package org.apache.sis.storage.hdf.message;
 import java.io.IOException;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Shared message, version 1 : the message data is stored in another object header.
  * <p>
