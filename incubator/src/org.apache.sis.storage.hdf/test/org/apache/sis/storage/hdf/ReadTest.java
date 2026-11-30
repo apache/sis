@@ -29,8 +29,11 @@ import org.apache.sis.storage.hdf.datatype.Chars;
 import org.apache.sis.storage.hdf.datatype.Compound;
 import org.apache.sis.storage.hdf.datatype.FixedPoint;
 import org.apache.sis.storage.hdf.datatype.FloatingPoint;
+
+// Test dependencies
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
+
 
 /**
  *

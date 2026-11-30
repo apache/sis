@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * List of shared message records, used as a list index node of the shared object header message table.
  * Each record locates a shared message either in the fractal heap of the index or in an object header.

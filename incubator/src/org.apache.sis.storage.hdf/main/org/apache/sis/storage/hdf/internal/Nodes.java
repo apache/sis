@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
+import org.opengis.util.GenericName;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.util.iso.Names;
 import org.apache.sis.storage.hdf.Node;
@@ -29,7 +30,6 @@ import org.apache.sis.storage.hdf.io.HDF5DataInput;
 import org.apache.sis.storage.hdf.message.DataspaceMessage;
 import org.apache.sis.storage.hdf.message.DatatypeMessage;
 import org.apache.sis.storage.hdf.message.Message;
-import org.opengis.util.GenericName;
 
 
 /**

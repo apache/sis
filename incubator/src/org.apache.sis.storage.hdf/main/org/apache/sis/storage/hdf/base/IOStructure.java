@@ -32,6 +32,7 @@ import org.apache.sis.storage.hdf.heap.LocalHeap;
 import org.apache.sis.storage.hdf.internal.StringUtilities;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Base class of all HDF-5 structures which are read from the file.
  * Subclasses populate their fields from the binary content in {@link #read(HDF5DataInput)}.

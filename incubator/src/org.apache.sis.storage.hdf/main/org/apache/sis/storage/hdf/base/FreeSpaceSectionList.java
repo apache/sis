@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * The free-space sections being managed are stored in a free-space section list,
  * described below. The sections in the free-space section list are stored in the

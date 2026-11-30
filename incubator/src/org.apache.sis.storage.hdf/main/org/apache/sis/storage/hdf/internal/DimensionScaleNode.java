@@ -21,6 +21,7 @@ import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.base.ObjectHeader;
 import org.apache.sis.storage.hdf.io.Connector;
 
+
 /**
  * A dataset associated with a dimension of another dataset.
  * Not yet fully implemented: it currently behaves as a plain dataset.

@@ -16,8 +16,9 @@
  */
 package org.apache.sis.storage.hdf.io;
 
-import org.apache.sis.storage.hdf.internal.Constants;
 import java.util.logging.Level;
+import org.apache.sis.storage.hdf.internal.Constants;
+
 
 /**
  * Jenkins lookup3 hash, used by the HDF5 format for the checksum stored at the

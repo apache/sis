@@ -18,15 +18,15 @@ package org.apache.sis.style.se1;
 
 import java.util.Set;
 import java.util.List;
-import org.apache.sis.feature.AbstractFeature;
 import org.apache.sis.util.iso.Names;
-
-// Specific to the main branch:
-import org.apache.sis.pending.geoapi.filter.ResourceId;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+
+// Specific to the main branch:
+import org.apache.sis.feature.AbstractFeature;
+import org.apache.sis.pending.geoapi.filter.ResourceId;
 
 
 /**

@@ -20,6 +20,7 @@ import java.io.IOException;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Fractal heap ID of a managed object, stored in a direct block of the heap.
  * The ID holds the object offset and length in the heap linear address space.

@@ -25,12 +25,12 @@ import java.awt.image.DataBuffer;
 import java.awt.image.Raster;
 import java.awt.image.RenderedImage;
 import java.awt.image.WritableRaster;
+import static java.lang.Float.NaN;
 import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.image.internal.shared.WritableTiledImage;
 import org.apache.sis.referencing.internal.shared.AffineTransform2D;
 import org.apache.sis.pending.jdk.JDK18;
 import org.apache.sis.util.ArraysExt;
-import static java.lang.Float.NaN;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;

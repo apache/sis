@@ -20,6 +20,7 @@ import java.io.IOException;
 import org.apache.sis.storage.hdf.base.IOStructure;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Fractal heap ID of a directly accessed, filtered huge object. The ID embeds the
  * object address, length, filter mask and de-filtered size, so no B-tree lookup is needed.

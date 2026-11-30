@@ -21,17 +21,18 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import org.apache.sis.storage.base.StoreResource;
+import org.opengis.metadata.Metadata;
+import org.opengis.util.GenericName;
 import org.apache.sis.storage.Aggregate;
 import org.apache.sis.storage.DataStore;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.Resource;
+import org.apache.sis.storage.base.StoreResource;
 import org.apache.sis.storage.event.StoreEvent;
 import org.apache.sis.storage.event.StoreListener;
 import org.apache.sis.storage.hdf.HDF5Store;
 import org.apache.sis.storage.hdf.internal.GroupNode;
-import org.opengis.metadata.Metadata;
-import org.opengis.util.GenericName;
+
 
 /**
  * Decorate an HDF Group as an Aggregate.

@@ -30,34 +30,35 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.measure.Unit;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.operation.MathTransform;
+import org.opengis.util.FactoryException;
+import org.opengis.util.GenericName;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.BufferedGridCoverage;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridRoundingMode;
+import org.apache.sis.coverage.grid.PixelInCell;
+import org.apache.sis.storage.AbstractGridCoverageResource;
+import org.apache.sis.storage.DataStore;
+import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.base.StoreResource;
 import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.operation.matrix.Matrices;
 import org.apache.sis.referencing.operation.matrix.MatrixSIS;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
-import org.apache.sis.storage.AbstractGridCoverageResource;
-import org.apache.sis.storage.DataStore;
-import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.math.NumberType;
 import org.apache.sis.storage.hdf.HDF5Store;
-import org.apache.sis.storage.hdf.internal.DatasetNode;
-import org.apache.sis.storage.hdf.internal.GroupNode;
 import org.apache.sis.storage.hdf.Node;
 import org.apache.sis.storage.hdf.ObjectReference;
+import org.apache.sis.storage.hdf.internal.DatasetNode;
+import org.apache.sis.storage.hdf.internal.GroupNode;
 import org.apache.sis.storage.hdf.message.DataspaceMessage;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.apache.sis.coverage.grid.PixelInCell;
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.util.FactoryException;
-import org.opengis.util.GenericName;
+
 
 /**
  * Exposes an HDF-5 group following the CF (Climate and Forecast) conventions as a grid coverage.

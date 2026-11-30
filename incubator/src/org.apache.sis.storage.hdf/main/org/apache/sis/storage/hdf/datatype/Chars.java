@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * String datatype : a fixed length string, decoded as a {@link String}
  * with its padding removed.

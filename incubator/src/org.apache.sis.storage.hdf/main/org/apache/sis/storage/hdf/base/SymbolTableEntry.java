@@ -21,6 +21,7 @@ import java.util.Optional;
 import org.apache.sis.storage.hdf.heap.LocalHeap;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Each symbol table entry in a symbol table node is designed to allow for very
  * fast browsing of stored objects. Toward that design goal, the symbol table

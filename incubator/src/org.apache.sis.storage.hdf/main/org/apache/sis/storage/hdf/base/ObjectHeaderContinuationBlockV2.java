@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Continuation block of a version 2 object header.
  * <p>

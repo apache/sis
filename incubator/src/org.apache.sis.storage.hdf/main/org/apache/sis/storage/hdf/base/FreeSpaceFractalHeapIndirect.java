@@ -19,6 +19,7 @@ package org.apache.sis.storage.hdf.base;
 import java.io.IOException;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Free-space section record data for a fractal heap "indirect" section,
  * describing a range of empty blocks in an indirect block of a fractal heap.

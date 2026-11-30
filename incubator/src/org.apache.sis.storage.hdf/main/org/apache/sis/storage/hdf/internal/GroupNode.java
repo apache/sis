@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
+import org.opengis.util.GenericName;
 import org.apache.sis.storage.AbstractResource;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.Group;
@@ -48,7 +49,7 @@ import org.apache.sis.storage.hdf.message.LinkInfo;
 import org.apache.sis.storage.hdf.message.LinkMessage;
 import org.apache.sis.storage.hdf.message.Message;
 import org.apache.sis.storage.hdf.message.SymbolTableMessage;
-import org.opengis.util.GenericName;
+
 
 /**
  * A group is an object header that contains a message that points to a local

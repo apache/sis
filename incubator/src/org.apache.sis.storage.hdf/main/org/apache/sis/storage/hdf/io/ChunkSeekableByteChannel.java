@@ -25,6 +25,7 @@ import java.util.List;
 import org.apache.sis.storage.hdf.chunk.Chunk;
 import org.apache.sis.storage.hdf.message.FilterPipelineMessage;
 
+
 /**
  * Read only channel over the decoded content of a {@link Chunk}.
  * <p>

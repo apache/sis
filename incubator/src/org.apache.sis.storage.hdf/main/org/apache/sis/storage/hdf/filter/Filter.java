@@ -18,6 +18,7 @@ package org.apache.sis.storage.hdf.filter;
 
 import java.io.IOException;
 
+
 /**
  * A filter of the HDF-5 filter pipeline, applied on the bytes of each chunk.
  * <p>

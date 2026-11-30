@@ -19,6 +19,7 @@ package org.apache.sis.storage.hdf.chunk;
 import java.util.Arrays;
 import org.apache.sis.coverage.grid.GridExtent;
 
+
 /**
  * Geometry of the chunk grid of a chunked dataset.
  * <p>

@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * Opaque datatype : raw bytes the format does not interpret, carrying an ASCII
  * tag that says what the application means by them.

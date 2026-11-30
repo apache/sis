@@ -16,13 +16,14 @@
  */
 package org.apache.sis.storage.hdf.message;
 
-import org.apache.sis.storage.hdf.internal.Constants;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.logging.Level;
 import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.hdf.internal.Constants;
 import org.apache.sis.storage.hdf.datatype.DataType;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
+
 
 /**
  * Header Message Name: Attribute

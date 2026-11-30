@@ -23,6 +23,7 @@ import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.hdf.internal.StringUtilities;
 import org.apache.sis.storage.hdf.io.HDF5DataInput;
 
+
 /**
  * The Properties field of a compound datatype is a list of the member definitions
  * of the compound datatype. The member definitions appear one after another
