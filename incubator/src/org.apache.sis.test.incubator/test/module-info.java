@@ -22,6 +22,7 @@
  */
 module org.apache.sis.test.incubator {
     requires transitive org.junit.jupiter.api;
+    requires transitive org.junit.jupiter.params;
     requires org.apache.sis.feature;
     requires org.apache.sis.storage;
     requires org.locationtech.jts;
