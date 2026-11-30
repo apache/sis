@@ -46,7 +46,7 @@ abstract class DaemonThread extends Thread {
      * The previous element in a chain of {@code DaemonThread}s. We maintain a linked list of
      * {@code DaemonThread} to be killed when {@link #killAll(DaemonThread, long)} will be invoked.
      * We do not rely on the thread listed by the {@link Threads#DAEMONS} group because in an
-     * OSGi context, we need to handle separately the threads created by each SIS module.
+     * web container, we need to handle separately the threads created by each SIS module.
      */
     private final DaemonThread previous;
 
@@ -61,8 +61,8 @@ abstract class DaemonThread extends Thread {
      * only small and quick methods, without deep nesting levels.
      *
      * <p>We need to maintain a list of daemon threads created by each SIS module in order to
-     * kill them at shutdown time (not strictly necessary for pure JSEE applications, but
-     * required in OSGi environment). Each module using {@code DaemonThread} shall maintain
+     * kill them at shutdown time (not strictly necessary for standalone applications, but
+     * required in web containers). Each module using {@code DaemonThread} shall maintain
      * its <strong>own</strong> list (don't use the list of another module), like below:</p>
      *
      * {@snippet lang="java" :

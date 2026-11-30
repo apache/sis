@@ -47,6 +47,7 @@ import org.opengis.referencing.datum.VerticalDatumType;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings({"exports", "deprecation"})
 public final class DefaultVerticalDatumTest extends TestCase {
     /**
      * Creates a new test case.

@@ -291,13 +291,12 @@ public class Angle implements Comparable<Angle>, Formattable, Serializable {
      * Returns a shared instance of {@link AngleFormat}. The return type is
      * {@link Format} in order to avoid class loading before necessary.
      *
-     * <p>This method must be invoked in a {@code synchronized(Angle.class)} block. We use
-     * synchronization instead of static class initialization because {@code AngleFormat}
-     * is not thread-safe, so it needs to be used in a synchronized block anyway. We could
-     * avoid synchronization by using {@link ThreadLocal}, but this brings other issues in
-     * OSGi context. Given that our Javadoc said that {@link #Angle(String)} and {@link #toString()}
-     * should be used mostly for debugging purpose, we consider not worth to ensure high
-     * concurrency capability here.</p>
+     * <p>This method must be invoked in a {@code synchronized(Angle.class)} block.
+     * We use synchronization instead of static class initialization because
+     * {@code AngleFormat} is not thread-safe, so it needs to be used in a synchronized block anyway.
+     * We could avoid synchronization by using {@link ThreadLocal}, but it has other issues in web containers.
+     * Given that our Javadoc said that {@link #Angle(String)} and {@link #toString()} should be used mostly
+     * for debugging purpose, we consider not worth to ensure high concurrency capability here.</p>
      */
     private static Format getAngleFormat() {
         assert Thread.holdsLock(Angle.class);

@@ -74,7 +74,7 @@ public class ReferencingServices extends OptionalDependency {
      * force a new {@code ReferencingServices} lookup if the module path changes.
      */
     protected ReferencingServices() {
-        super(Modules.METADATA, Modules.REFERENCING);
+        super(Modules.REFERENCING);
     }
 
     /**

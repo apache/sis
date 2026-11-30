@@ -126,7 +126,7 @@ public class GridDerivation {
 
     /**
      * If the grid is divided in tiles or chunks, the size of the chunks.
-     * This is used for snapping grid size to multiple values of chunk size.
+     * This is used for snapping grid size to multiple values of tile size.
      * If non-null, cannot be empty. Trailing 1 values are omitted.
      *
      * @see #chunkSize(int...)
@@ -375,13 +375,15 @@ public class GridDerivation {
     }
 
     /**
-     * Specifies the size of tiles or chunks in the base grid geometry. If a chunk size is specified,
+     * Specifies the size of tiles or chunks in the base grid geometry. If a size is specified,
      * then the grid extent computed by {@link #build()} will span an integer number of chunks.
-     * The grid coordinates (0, 0, …) locate the corner of a chunk.
+     * The grid coordinates (0, 0, …) locate the corner of a chunk (or tile).
+     * A chunk is often a tile, but not necessarily as it can be, for example,
+     * any kind of sub-division required during I/O operations.
      *
      * <p>This property operates on the same methods as the {@linkplain #margin(int...) margin}.
-     * If both a margin and a chunk size are specified, then margins are added first
-     * and the resulting grid coordinates are rounded to chunk size.
+     * If both a margin and a chunk (or tile) size are specified, then margins are added first
+     * and the resulting grid coordinates are rounded to chunk (or tile) size.
      * This calculation is done in units of the {@linkplain #base} grid cells, i.e. before subsampling.
      * For example if subsampling is 2, then a tile size of 20×20 pixels specified with this method will
      * result in a tile size of 10×10 cells in the grid extent computed by the {@link #build()} method.</p>
@@ -489,8 +491,8 @@ public class GridDerivation {
      *
      * The following information are optional but recommended:
      * <ul>
-     *   <li>{@linkplain GridGeometry#getCoordinateReferenceSystem() Coordinate reference system} in {@code areaOfInterest}.</li>
-     *   <li>{@linkplain GridGeometry#getCoordinateReferenceSystem() Coordinate reference system} in {@link #base} grid.</li>
+     *   <li>{@linkplain GridGeometry#getReferenceSystem() Coordinate reference system} in {@code areaOfInterest}.</li>
+     *   <li>{@linkplain GridGeometry#getReferenceSystem() Coordinate reference system} in {@link #base} grid.</li>
      *   <li>{@linkplain GridGeometry#getExtent() Extent} in {@link #base} grid.</li>
      * </ul>
      *
@@ -697,7 +699,7 @@ public class GridDerivation {
     /**
      * Requests a grid geometry over a sub-envelope and optionally with a coarser resolution.
      * The given envelope does not need to be expressed in the same coordinate reference system (<abbr>CRS</abbr>)
-     * than {@linkplain GridGeometry#getCoordinateReferenceSystem() the CRS} of the {@linkplain #base} grid geometry.
+     * than {@linkplain GridGeometry#getReferenceSystem() the CRS} of the {@linkplain #base} grid geometry.
      * Coordinate conversions or transformations will be applied as needed.
      * That envelope <abbr>CRS</abbr> may have less dimensions than the <abbr>CRS</abbr> of the base grid geometry,
      * in which case grid dimensions not mapped to envelope dimensions will be returned unchanged.
@@ -904,7 +906,7 @@ public class GridDerivation {
      * @return transform from {@linkplain #base} grid to user argument.
      */
     private MathTransform findBaseToAOI(final CoordinateReferenceSystem target) throws FactoryException {
-        final CoordinateReferenceSystem gridCRS = base.getCoordinateReferenceSystem();      // May throw exception.
+        final CoordinateReferenceSystem gridCRS = base.getReferenceSystem();      // May throw exception.
         return CRS.findOperation(gridCRS, target, base.getGeographicExtent().orElse(null)).getMathTransform();
     }
 
@@ -1128,7 +1130,7 @@ public class GridDerivation {
      * without those dimensions, or by assigning the NaN value to some coordinates.
      *
      * <h4>Example</h4>
-     * If the {@linkplain GridGeometry#getCoordinateReferenceSystem() coordinate reference system} of base grid geometry has
+     * If the {@linkplain GridGeometry#getReferenceSystem() coordinate reference system} of base grid geometry has
      * (<var>longitude</var>, <var>latitude</var>, <var>time</var>) axes, then a (<var>longitude</var>, <var>latitude</var>)
      * slice at time <var>t</var> can be created with one of the following two positions:
      * <ul>
@@ -1270,7 +1272,7 @@ public class GridDerivation {
      * @since SIS 1.6
      */
     public GridDerivation selectAxes(int... indices) {
-        CoordinateSystem cs = base.getCoordinateReferenceSystem().getCoordinateSystem();
+        CoordinateSystem cs = base.getReferenceSystem().getCoordinateSystem();
         dimensionsToKeepInCRS = GridExtent.verifyDimensions(indices, cs.getDimension());
         return this;
     }
@@ -1304,7 +1306,7 @@ public class GridDerivation {
      * @since SIS 1.6
      */
     public GridDerivation excludeAxes(final Collection<AxisDirection> exclusion) {
-        final CoordinateSystem cs = base.getCoordinateReferenceSystem().getCoordinateSystem();
+        final CoordinateSystem cs = base.getReferenceSystem().getCoordinateSystem();
         final int dimension = cs.getDimension();
         final int[] indices = new int[dimension];
         int count = 0;
@@ -1580,7 +1582,7 @@ public class GridDerivation {
         }
         if (chunkSize != null && dimension < chunkSize.length) {
             /*
-             * If the coverage is divided in tiles (or "chunk" in n-dimensional case), we want the subsampling
+             * If the coverage is divided in "chunk" (often tiles, but not necessarily), we want the subsampling
              * to be a divisor of tile size. In the special case where the subsampling is larger than tile size,
              * we can remove an integer number of tiles because tiles can be fully skipped at read time.
              */

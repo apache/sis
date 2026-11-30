@@ -18,12 +18,11 @@ package org.apache.sis.system;
 
 
 /**
- * Constants related to SIS modules management.
+ * Constants related to <abbr>SIS</abbr> modules management.
  * The constants in this class are used for two purposes:
  *
  * <ul>
- *   <li>Module symbolic names, as declared in {@code module-info.java} files. In an OSGi context, this would be
- *       the {@code Bundle-SymbolicName} entry of the {@code META-INF/MANIFEST.MF} file in each JAR files.</li>
+ *   <li>Module names, as declared in {@code module-info.java} files.</li>
  *
  *   <li>Logger names for "module-wide" messages, or when the message to log does not fit in a more
  *       accurate category. Note that other logger names are listed in the {@link Loggers} class.</li>

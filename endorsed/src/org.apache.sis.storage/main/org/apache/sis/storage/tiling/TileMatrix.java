@@ -107,7 +107,7 @@ public interface TileMatrix {
                 mb.addExtent(gg.getEnvelope(), null);
             }
             if (gg.isDefined(GridGeometry.CRS)) {
-                CoordinateReferenceSystem crs = gg.getCoordinateReferenceSystem();
+                CoordinateReferenceSystem crs = gg.getReferenceSystem();
                 mb.addReferenceSystem(crs);
                 mb.addSpatioTemporalResolution(getResolution(), crs.getCoordinateSystem());
                 // Do not add `gg.getResolution()` because this is not the pixel resolution.

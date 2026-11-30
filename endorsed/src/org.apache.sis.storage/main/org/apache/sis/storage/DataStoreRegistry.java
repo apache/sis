@@ -24,7 +24,6 @@ import java.nio.file.StandardOpenOption;
 import org.apache.sis.io.stream.IOUtilities;
 import org.apache.sis.io.stream.InternalOptionKey;
 import org.apache.sis.system.Reflect;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.storage.internal.Resources;
 import org.apache.sis.storage.base.Capability;
@@ -52,7 +51,7 @@ final class DataStoreRegistry extends LazySet<DataStoreProvider> {
      */
     static final DataStoreRegistry INSTANCE = new DataStoreRegistry();
     static {
-        SystemListener.add(new SystemListener(Modules.STORAGE) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 INSTANCE.reload();
             }

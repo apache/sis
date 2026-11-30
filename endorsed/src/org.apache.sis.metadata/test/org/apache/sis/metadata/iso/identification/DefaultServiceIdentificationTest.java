@@ -87,7 +87,7 @@ public final class DefaultServiceIdentificationTest extends TestUsingFile {
         assertEquals("Web Map Server",                       String.valueOf(id.getServiceType()));
         assertEquals("A dummy service for testing purpose.", String.valueOf(id.getAbstract()));
         assertEquals(NilReason.MISSING,                      NilReason.forObject(id.getCitation()));
-        assertEquals(UnsupportedCodeList.valueOf("loose"),   id.getCouplingType());
+        assertEquals(UnsupportedCodeList.valueOf("LOOSE"),   id.getCouplingType());
 
         final DefaultCoupledResource resource = assertSingleton(id.getCoupledResources());
 //      assertEquals("scopedName",        "mySpace:ABC-123",   …)  skipped because not present in new ISO 19115-3:2016.

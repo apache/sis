@@ -353,19 +353,18 @@ public final class ImageTileMatrixTest extends TestCase {
          */
         @Override
         protected Raster[] readTiles(final TileIterator iterator) {
-            final Raster[] tiles = new Raster[iterator.tileCountInQuery];
             do {
-                final WritableRaster tile = iterator.createRaster();
+                final WritableRaster tile = iterator.createRaster(false);
                 final int xmin = tile.getMinX();
                 final int ymin = tile.getMinY();
-                final long[] tileIndices = iterator.getTileCoordinatesInResource();
+                final long[] tileIndices = iterator.getTileIndices(GridCoordinateSystem.RESOURCE);
                 assertEquals(DIMENSION, tileIndices.length);
                 for (int i=0; i<DIMENSION; i++) {
                     tile.setSample(xmin + i, ymin + i, 0, StrictMath.toIntExact(tileIndices[i]));
                 }
-                tiles[iterator.getTileIndexInResultArray()] = tile;
+                iterator.setReadTile(tile);
             } while (iterator.next());
-            return tiles;
+            return iterator.tiles();
         }
     }
 }

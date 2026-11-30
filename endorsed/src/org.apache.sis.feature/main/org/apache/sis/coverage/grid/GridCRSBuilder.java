@@ -254,7 +254,7 @@ final class GridCRSBuilder extends ReferencingFactoryContainer {
         fullGrid = grid;
         if (grid.isDefined(GridGeometry.CRS | GridGeometry.GRID_TO_CRS)) try {
             separator = new TransformSeparator(grid.getGridToCRS(anchor).inverse());
-            return forComponent(name, grid.getCoordinateReferenceSystem(), 0, 0);
+            return forComponent(name, grid.getReferenceSystem(), 0, 0);
         } catch (NoninvertibleTransformException e) {
             throw new InvalidGeodeticParameterException(illegalGridToCRS(), e);
         }

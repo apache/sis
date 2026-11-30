@@ -51,6 +51,7 @@ dependencies {
 
     // Test dependencies
     testImplementation(tests.junit5)
+    testImplementation(tests.junitParams)
     testRuntimeOnly   (tests.jupiter)
     /*
      * Dependencies used only by incubated modules. The dependencies are not declared
@@ -89,7 +90,7 @@ tasks.compileTestJava {
     options.compilerArgs.add("-source")         // "source", not "release", because we accept any target version.
     options.compilerArgs.add("22")
     srcDir.list().forEach {
-        addRead(options.compilerArgs, it, "org.apache.sis.test.incubator,org.junit.jupiter.api")
+        addRead(options.compilerArgs, it, "org.apache.sis.test.incubator,org.junit.jupiter.api,org.junit.jupiter.params")
     }
     addExportForTests(options.compilerArgs)
 }

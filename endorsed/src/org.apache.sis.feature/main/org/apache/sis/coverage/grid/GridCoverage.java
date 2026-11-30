@@ -141,14 +141,14 @@ public abstract class GridCoverage extends BandedCoverage {
      * This is the target coordinate reference system of the {@link GridGeometry#getGridToCRS gridToCRS}
      * math transform.
      *
-     * <p>The default implementation delegates to {@link GridGeometry#getCoordinateReferenceSystem()}.</p>
+     * <p>The default implementation delegates to {@link GridGeometry#getReferenceSystem()}.</p>
      *
      * @return the "real world" CRS of this coverage.
      * @throws IncompleteGridGeometryException if the grid geometry has no CRS.
      */
     @Override
     public CoordinateReferenceSystem getCoordinateReferenceSystem() {
-        return gridGeometry.getCoordinateReferenceSystem();
+        return gridGeometry.getReferenceSystem();
     }
 
     /**
@@ -536,7 +536,7 @@ public abstract class GridCoverage extends BandedCoverage {
     public CoordinateFormat createCoordinateFormat() {
         final var cf = new CoordinateFormat();
         if (gridGeometry.isDefined(GridGeometry.CRS)) {
-            cf.setDefaultCRS(gridGeometry.getCoordinateReferenceSystem());
+            cf.setDefaultCRS(gridGeometry.getReferenceSystem());
         }
         if (gridGeometry.isDefined(GridGeometry.RESOLUTION)) {
             cf.setPrecisions(gridGeometry.getResolution(true));

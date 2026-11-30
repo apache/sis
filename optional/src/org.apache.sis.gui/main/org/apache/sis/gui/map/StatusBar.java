@@ -711,7 +711,7 @@ public class StatusBar extends Widget implements EventHandler<MouseEvent> {
      * by the specified grid geometry. The geometry properties are applied as below:
      *
      * <ul>
-     *   <li>{@link GridGeometry#getCoordinateReferenceSystem()} defines the CRS of the coordinates to format.</li>
+     *   <li>{@link GridGeometry#getReferenceSystem()} defines the CRS of the coordinates to format.</li>
      *   <li>{@link GridGeometry#getGridToCRS(PixelInCell) GridGeometry.getGridToCRS(PixelInCell.CELL_CENTER)}
      *       defines the conversion from coordinate values local to the canvas to coordinate values in the CRS
      *       (the {@linkplain #localToObjectiveCRS local to objective CRS} conversion).</li>
@@ -796,7 +796,7 @@ public class StatusBar extends Widget implements EventHandler<MouseEvent> {
         Unit<?>  unit = Units.PIXEL;
         if (geometry != null) {
             if (geometry.isDefined(GridGeometry.CRS)) {
-                crs = geometry.getCoordinateReferenceSystem();
+                crs = geometry.getReferenceSystem();
             }
             if (geometry.isDefined(GridGeometry.GRID_TO_CRS)) {
                 localToCRS = geometry.getGridToCRS(PixelInCell.CELL_CENTER);

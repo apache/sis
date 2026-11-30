@@ -279,7 +279,7 @@ public final class GridGeometryTest extends TestCase {
          * be different than the envelope computed above if the "grid to CRS" transform is not correctly adjusted.
          */
         final GridGeometry alternative = new GridGeometry(grid.getExtent(), PixelInCell.CELL_CENTER,
-                 grid.getGridToCRS(PixelInCell.CELL_CENTER), grid.getCoordinateReferenceSystem());
+                 grid.getGridToCRS(PixelInCell.CELL_CENTER), grid.getReferenceSystem());
         assertEnvelopeEquals(expected, alternative.getEnvelope());
         verifyGridToCRS(grid);
     }
@@ -758,7 +758,7 @@ public final class GridGeometryTest extends TestCase {
         GridGeometry reduced = grid.selectDimensions(0, 1);
         assertNotSame(grid, reduced);
         assertExtentEquals(new long[] {336, 20}, new long[] {401, 419}, reduced.getExtent());
-        assertSame(HardCodedCRS.WGS84, reduced.getCoordinateReferenceSystem(), "CRS");
+        assertSame(HardCodedCRS.WGS84, reduced.getReferenceSystem(), "CRS");
         assertArrayEquals(new double[] {-90, -180}, reduced.getOrigin(), "origin");
         assertArrayEquals(new double[] {0.5, 0.5}, reduced.getResolution(false), "resolution");
         assertGridToCornerEquals(new Matrix3(0, 0.5,  -90,
@@ -770,7 +770,7 @@ public final class GridGeometryTest extends TestCase {
         reduced = grid.selectDimensions(2);
         assertNotSame(grid, reduced);
         assertExtentEquals(new long[] {4}, new long[] {10}, reduced.getExtent());
-        assertSame(HardCodedCRS.GRAVITY_RELATED_HEIGHT, reduced.getCoordinateReferenceSystem(), "CRS");
+        assertSame(HardCodedCRS.GRAVITY_RELATED_HEIGHT, reduced.getReferenceSystem(), "CRS");
         assertArrayEquals(new double[] {3}, reduced.getOrigin(), "origin");
         assertArrayEquals(new double[] {2}, reduced.getResolution(false), "resolution");
         assertGridToCornerEquals(new Matrix2(2, 3, 0, 1), reduced);

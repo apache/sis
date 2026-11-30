@@ -115,7 +115,7 @@ final class GridSlice implements Comparable<GridSlice> {
         @SuppressWarnings("LocalVariableHidesMemberVariable")
         long[] offset;
         GroupByTransform slices;
-        final var crs = geometry.isDefined(GridGeometry.CRS) ? geometry.getCoordinateReferenceSystem() : null;
+        final var crs = geometry.isDefined(GridGeometry.CRS) ? geometry.getReferenceSystem() : null;
         final GroupByCRS<GroupByTransform> crsGroup = bySample.getOrAdd(crs);
         final List<GroupByTransform> transforms = crsGroup.members;
 search: synchronized (transforms) {

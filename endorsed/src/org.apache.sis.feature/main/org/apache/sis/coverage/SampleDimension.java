@@ -54,8 +54,8 @@ import org.apache.sis.util.iso.Names;
  * A sample dimension can reserve some values for <dfn>qualitative</dfn> information like “this is a forest”
  * and some other values for <dfn>quantitative</dfn> information like a temperature measurements.
  *
- * <h2>Example</h2>
- * An image of sea surface temperature (SST) could define the following categories:
+ * <p><b>Example:</b>
+ * An image of sea surface temperature (SST) could define the following categories:</p>
  * <table class="sis">
  *   <caption>Example of categories in a sample dimension</caption>
  *   <tr><th>Values range</th> <th>Meaning</th></tr>
@@ -66,12 +66,12 @@ import org.apache.sis.util.iso.Names;
  * </table>
  * In this example, sample values in range [10…210] define a quantitative category, while all others categories are qualitative.
  *
- * <h2>Relationship with metadata</h2>
+ * <h2>Coverage and metadata sample dimensions</h2>
  * This class provides the same information as ISO 19115 {@code org.opengis.metadata.content.SampleDimension},
  * but organized in a different way. The use of the same name may seem a risk, but those two types are typically
  * not used at the same time.
  *
- * <h2>Definition of missing data</h2>
+ * <h2>Definition of missing data in sample dimensions</h2>
  * An important aspect of sample dimensions is the {@linkplain #getBackground() background value}.
  * It defines how to initialize an empty image or canvas with respect to the sample definition.
  * It can be thought as the value for "lack of data" (fill value, no-data, missing value) category

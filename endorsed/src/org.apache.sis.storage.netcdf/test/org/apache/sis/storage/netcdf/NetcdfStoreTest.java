@@ -146,7 +146,7 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
             assertEquals(3, gridToCRS.getTargetDimensions());
             assertFalse(gridToCRS instanceof LinearTransform);
 
-            final CoordinateReferenceSystem crs = gg.getCoordinateReferenceSystem();
+            final CoordinateReferenceSystem crs = gg.getReferenceSystem();
             assertInstanceOf(ProjectedCRS.class, CRS.getHorizontalComponent(crs));
             assertNotNull(CRS.getTemporalComponent(crs));
         }

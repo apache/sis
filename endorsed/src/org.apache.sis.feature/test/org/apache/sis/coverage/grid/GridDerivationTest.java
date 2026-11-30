@@ -288,7 +288,7 @@ public final class GridDerivationTest extends TestCase {
         envelope.setRange(1, -50, +30);
         envelope.setRange(0,   8,  12);
         grid = grid.derive().subgrid(envelope, 2, 1).build();
-        assertSame(HardCodedCRS.WGS84_LATITUDE_FIRST, grid.getCoordinateReferenceSystem());
+        assertSame(HardCodedCRS.WGS84_LATITUDE_FIRST, grid.getReferenceSystem());
         assertExtentEquals(new long[] {94, 40}, new long[] {95, 119}, grid.getExtent());
         /*
          * Before to check envelope, we need to restore the same axis order as specified in the grid geometry.
@@ -777,7 +777,7 @@ public final class GridDerivationTest extends TestCase {
         GridGeometry projected = grid.derive().excludeAxes(Set.of(AxisDirection.UP)).build();
         assertNotSame(grid, projected);
         assertEquals(2, projected.getDimension());
-        assertTrue(CRS.equivalent(HardCodedCRS.WGS84, projected.getCoordinateReferenceSystem()));
+        assertTrue(CRS.equivalent(HardCodedCRS.WGS84, projected.getReferenceSystem()));
         final long[] expectedLow  = {336,  20};
         final long[] expectedHigh = {401, 419};
         assertExtentEquals(expectedLow, expectedHigh, projected.getExtent());
@@ -1049,7 +1049,7 @@ public final class GridDerivationTest extends TestCase {
         request.setRect(25, -5, 90, 100);
         grid2   = new GridGeometry(request);
         subgrid = grid1.derive().subgrid(grid2).build();
-        assertSame(HardCodedCRS.WGS84, subgrid.getCoordinateReferenceSystem());
+        assertSame(HardCodedCRS.WGS84, subgrid.getReferenceSystem());
         assertEnvelopeOnly(subgrid);
         assertEnvelopeEquals(expected, subgrid.getEnvelope());
     }

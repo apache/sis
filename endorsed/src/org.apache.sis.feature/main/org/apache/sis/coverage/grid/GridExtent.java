@@ -1203,7 +1203,7 @@ public class GridExtent implements Serializable, LenientComparable {
      * </ul>
      *
      * Above are only examples; there are no constraints on axis order. In particular grid axes do not need to be in the same
-     * order than the corresponding {@linkplain GridGeometry#getCoordinateReferenceSystem() coordinate reference system} axes.
+     * order than the corresponding {@linkplain GridGeometry#getReferenceSystem() coordinate reference system} axes.
      *
      * @param  index  the dimension for which to obtain the axis type.
      * @return the axis type at the given dimension. May be absent if the type is unknown.
@@ -1667,7 +1667,7 @@ public class GridExtent implements Serializable, LenientComparable {
 
     /**
      * Returns a grid extent expanded by the minimal number of cells needed for covering an integer number of chunks.
-     * The grid coordinates (0, 0, …) locate the corner of a chunk.
+     * The grid coordinates (0, 0, …) locate the corner of a chunk (often a tile).
      *
      * <h4>Number of arguments</h4>
      * The {@code sizes} array length should be equal to the {@linkplain #getDimension() number of dimensions}.

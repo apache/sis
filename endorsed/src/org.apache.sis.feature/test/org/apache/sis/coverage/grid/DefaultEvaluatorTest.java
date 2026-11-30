@@ -153,7 +153,7 @@ public final class DefaultEvaluatorTest extends TestCase {
      */
     private MathTransform gridToCRS(final CoordinateReferenceSystem crs) throws TransformException {
         try {
-            CoordinateSystem coverageCS = gridGeometry.getCoordinateReferenceSystem().getCoordinateSystem();
+            CoordinateSystem coverageCS = gridGeometry.getReferenceSystem().getCoordinateSystem();
             Matrix swap = CoordinateSystems.swapAndScaleAxes(crs.getCoordinateSystem(), coverageCS);
             return MathTransforms.concatenate(gridGeometry.gridToCRS, MathTransforms.linear(swap).inverse());
         } catch (IncommensurableException e) {
@@ -176,7 +176,7 @@ public final class DefaultEvaluatorTest extends TestCase {
         final float   lowerY     = gridGeometry.extent.getLow(1);
         final float[] gridCoords = new float[2];
         MathTransform gridToCRS  = gridGeometry.gridToCRS;
-        CoordinateReferenceSystem crs = gridGeometry.getCoordinateReferenceSystem();
+        CoordinateReferenceSystem crs = gridGeometry.getReferenceSystem();
         expectedValues = new float[numPoints];
         /*
          * Prepare in advance the indexes of points to put outside the coverage.

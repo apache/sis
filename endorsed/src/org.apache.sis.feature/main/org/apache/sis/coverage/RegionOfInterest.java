@@ -107,7 +107,7 @@ public class RegionOfInterest implements LenientComparable, Serializable {
             MathTransform tr = target.getGridToCRS(PixelInCell.CELL_CENTER).inverse();
             if (crs != null && target.isDefined(GridGeometry.CRS)) {
                 final CoordinateOperation op = CRS.findOperation(crs,
-                        target.getCoordinateReferenceSystem(),
+                        target.getReferenceSystem(),
                         target.getGeographicExtent().orElse(null));
                 tr = MathTransforms.concatenate(op.getMathTransform(), tr);
             }

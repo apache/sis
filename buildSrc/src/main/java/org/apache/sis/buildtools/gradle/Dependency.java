@@ -80,8 +80,7 @@ public final class Dependency {
         Map.entry("storage.json",             "storage:sis-json"),
         Map.entry("storage.hdf",              "storage:sis-hdf"),
         Map.entry("storage.ogcwxs",           "storage:sis-ogcwxs"),
-        Map.entry("storage.ogcapi",           "storage:sis-ogcapi"),
-        Map.entry("web",                      "application:sis-web")
+        Map.entry("storage.ogcapi",           "storage:sis-ogcapi")
     );
 
     /**

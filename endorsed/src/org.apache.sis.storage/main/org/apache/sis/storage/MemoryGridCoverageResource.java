@@ -256,7 +256,7 @@ public class MemoryGridCoverageResource extends AbstractGridCoverageResource {
         if (intersection.equals(source.getExtent())) {
             return subset;
         }
-        var crs = source.isDefined(GridGeometry.CRS) ? source.getCoordinateReferenceSystem() : null;
+        var crs = source.isDefined(GridGeometry.CRS) ? source.getReferenceSystem() : null;
         domain = new GridGeometry(intersection, PixelInCell.CELL_CORNER, source.getGridToCRS(PixelInCell.CELL_CORNER), crs);
         return new GridCoverageBuilder()
                 .setValues(data)

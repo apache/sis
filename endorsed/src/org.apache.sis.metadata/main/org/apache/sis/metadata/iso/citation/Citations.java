@@ -35,7 +35,6 @@ import org.apache.sis.metadata.internal.CitationConstant;
 import org.apache.sis.metadata.internal.shared.Identifiers;
 import org.apache.sis.metadata.simple.SimpleCitation;
 import org.apache.sis.xml.bind.NonMarshalledAuthority;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.metadata.iso.DefaultIdentifier;           // For javadoc
 
@@ -480,7 +479,7 @@ public final class Citations {
     };
 
     static {  // Must be after CITATIONS array construction.
-        SystemListener.add(new SystemListener(Modules.METADATA) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {refresh();}
             @Override protected void databaseChanged()  {refresh();}
         });

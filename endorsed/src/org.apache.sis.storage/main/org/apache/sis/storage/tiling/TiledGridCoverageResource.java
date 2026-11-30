@@ -72,9 +72,7 @@ import org.apache.sis.coverage.CannotEvaluateException;
 
 
 /**
- * Base class of grid coverage resources that store data in tiles.
- * The word "tile" is used for simplicity but can be understood
- * as "chunk" in a <var>n</var>-dimensional generalization.
+ * Base class of grid coverage resources that store data in <var>n</var>-dimensional tiles.
  * Subclasses need to implement the following methods:
  *
  * <ul>
@@ -87,7 +85,8 @@ import org.apache.sis.coverage.CannotEvaluateException;
  * </ul>
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
+ *
  * @since SIS 1.7
  */
 public abstract class TiledGridCoverageResource extends AbstractGridCoverageResource implements TiledResource {
@@ -102,13 +101,13 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
      * Each key shall be unique within its enclosing {@link TiledGridCoverageResource} instance.
      */
     static final class CacheKey {
-        /** Index in a row-major array of tiles. */ private final int    indexInTileVector;
+        /** Index in a row-major array of tiles. */ private final long   indexInTileVector;
         /** Bands in strictly increasing order.  */ private final int[]  includedBands;
         /** Subsampling factors at read time.    */ private final long[] subsampling;
         /** Remainder of subsampling divisions.  */ private final long[] subsamplingOffsets;
 
         /** Creates a key with given arrays hold be reference (no copy). */
-        CacheKey(final int indexInTileVector, final int[] includedBands,
+        CacheKey(final long indexInTileVector, final int[] includedBands,
                  final long[] subsampling, final long[] subsamplingOffsets)
         {
             this.indexInTileVector  = indexInTileVector;
@@ -119,7 +118,7 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
 
         /** Returns a hash-code value for this key. */
         @Override public int hashCode() {
-            return indexInTileVector
+            return Long.hashCode(indexInTileVector)
                     +   73 * Arrays.hashCode(includedBands)
                     + 1063 * Arrays.hashCode(subsampling)
                     + 7919 * Arrays.hashCode(subsamplingOffsets);
@@ -596,7 +595,7 @@ check:  if (dataType.isInteger()) {
         /**
          * The area to read in unit of the full coverage (without subsampling).
          * This is the intersection between user-specified domain and enclosing
-         * {@link TiledGridCoverageResource} domain, expanded to an integer number of chunks.
+         * {@link TiledGridCoverageResource} domain, expanded to an integer number of chunks or tiles.
          * A chunk size is usually a tile size, but not necessarily as there is other
          * criteria to take in account such as "atom" size and subsampling.
          */

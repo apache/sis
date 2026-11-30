@@ -197,7 +197,7 @@ public final class RenderingDataTest extends TestCase {
         final double scaleX = RENDERED_WIDTH  / ENVELOPE_WIDTH;
         final double scaleY = RENDERED_HEIGHT / ENVELOPE_HEIGHT;    // Negative.
         final var objectiveToDisplay = new AffineTransform2D(scaleX, 0, 0, scaleY, WEST_BOUND * -scaleX, NORTH_BOUND * -scaleY);
-        final CoordinateReferenceSystem objectiveCRS = domain.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem objectiveCRS = domain.getReferenceSystem();
         final var poi = new DirectPosition2D(objectiveCRS, WEST_BOUND + ENVELOPE_WIDTH  / 2,
                                                           NORTH_BOUND + ENVELOPE_HEIGHT / 2);
         /*

@@ -359,7 +359,7 @@ public class GridSliceSelector extends Widget {
                 gridToCRS = (MathTransform1D) ts.separate();
                 final int targetDim = ts.getTargetDimensions()[0];      // Must be after call to `separate(…)`.
                 if (gg.isDefined(GridGeometry.CRS)) {
-                    final CoordinateReferenceSystem crs = gg.getCoordinateReferenceSystem();
+                    final CoordinateReferenceSystem crs = gg.getReferenceSystem();
                     final CoordinateReferenceSystem c = CRS.getComponentAt(crs, targetDim, targetDim+1);
                     timeCRS = (c instanceof TemporalCRS) ? DefaultTemporalCRS.castOrCopy((TemporalCRS) c) : null;
                     axis    = crs.getCoordinateSystem().getAxis(targetDim);

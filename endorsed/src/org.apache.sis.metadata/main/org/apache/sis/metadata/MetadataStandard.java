@@ -41,7 +41,6 @@ import org.apache.sis.util.collection.TableColumn;
 import org.apache.sis.util.collection.CheckedContainer;
 import org.apache.sis.util.internal.shared.Strings;
 import org.apache.sis.system.Configuration;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.Semaphores;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.metadata.internal.Resources;
@@ -177,7 +176,7 @@ public class MetadataStandard implements Serializable {
             ISO_19111,
             ISO_19123
         };
-        SystemListener.add(new SystemListener(Modules.METADATA) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 clearCache();
             }
