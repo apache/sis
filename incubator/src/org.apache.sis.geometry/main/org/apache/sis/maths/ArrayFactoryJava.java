@@ -882,7 +882,7 @@ public final class ArrayFactoryJava implements ArrayFactory {
         public void set(long index, Vector<?> tuple) {
             final int offset = Math.toIntExact(index * dimension);
             for (int i=0;i<dimension;i++) {
-                array[offset+i] = (int) tuple.get(i);
+                array[offset+i] = (int) (long) tuple.get(i);
             }
         }
 
@@ -959,10 +959,18 @@ public final class ArrayFactoryJava implements ArrayFactory {
         @Override
         public void set(long index, Array array, long offset, long nb) {
             ArgumentChecks.ensureCountBetween("dimension", true, dimension, dimension, array.getDimension());
-            final int[] arr = array.toArrayInt(offset, Math.toIntExact(nb));
-            System.arraycopy(arr, 0, this.array,
-                    Math.toIntExact(index*dimension),
-                    Math.toIntExact(nb*dimension));
+            final int start = Math.toIntExact(index*dimension);
+            final int length = Math.toIntExact(nb*dimension);
+            final DataType source = array.getDataType();
+            if (source == DataType.INT || source == DataType.UINT) {
+                System.arraycopy(array.toArrayInt(offset, Math.toIntExact(nb)), 0, this.array, start, length);
+            } else {
+                // Values of 2^31 and more do not fit in an int: narrow from long to keep the unsigned bit pattern.
+                final long[] arr = array.toArrayLong(offset, Math.toIntExact(nb));
+                for (int i = 0; i < length; i++) {
+                    this.array[start + i] = (int) arr[i];
+                }
+            }
         }
 
         @Override
@@ -985,7 +993,7 @@ public final class ArrayFactoryJava implements ArrayFactory {
 
                 @Override
                 public void set(long tupleIndex, int sampleIndex, double value) {
-                    array[Math.toIntExact(tupleIndex*dimension + sampleIndex)] = (int) value;
+                    array[Math.toIntExact(tupleIndex*dimension + sampleIndex)] = (int) (long) value;
                 }
             };
         }
@@ -1024,7 +1032,7 @@ public final class ArrayFactoryJava implements ArrayFactory {
         public void set(long index, Vector<?> tuple) {
             final int offset = Math.toIntExact(index * dimension);
             for (int i=0;i<dimension;i++) {
-                array[offset+i] = (int) tuple.get(i);
+                array[offset+i] = (long) tuple.get(i);
             }
         }
 
@@ -1096,6 +1104,21 @@ public final class ArrayFactoryJava implements ArrayFactory {
         }
 
         @Override
+        public void set(long index, Array array, long offset, long nb) {
+            ArgumentChecks.ensureCountBetween("dimension", true, dimension, dimension, array.getDimension());
+            final long[] arr = array.toArrayLong(offset, Math.toIntExact(nb));
+            System.arraycopy(arr, 0, this.array,
+                    Math.toIntExact(index*dimension),
+                    Math.toIntExact(nb*dimension));
+        }
+
+        @Override
+        public long[] toArrayLong(long offset, int nbTuple) {
+            final int start = Math.toIntExact(offset * dimension);
+            return Arrays.copyOfRange(array, start, start + nbTuple * dimension);
+        }
+
+        @Override
         public Long resize(long newSize) {
             return new Long(type, Arrays.copyOf(array, Math.toIntExact(newSize*dimension)));
         }
@@ -1115,7 +1138,7 @@ public final class ArrayFactoryJava implements ArrayFactory {
 
                 @Override
                 public void set(long tupleIndex, int sampleIndex, double value) {
-                    array[Math.toIntExact(tupleIndex*dimension + sampleIndex)] = (int) value;
+                    array[Math.toIntExact(tupleIndex*dimension + sampleIndex)] = (long) value;
                 }
             };
         }

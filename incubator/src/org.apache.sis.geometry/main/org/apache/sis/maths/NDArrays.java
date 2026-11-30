@@ -311,7 +311,7 @@ public final class NDArrays {
     public static Array group(Array ... arrays) throws FactoryException {
         ArgumentChecks.ensureNonEmpty("arrays", arrays);
         final long length = arrays[0].getLength();
-        if (length == 1) return arrays[0].copy();
+        if (arrays.length == 1) return arrays[0].copy();
         final DataType dataType = arrays[0].getDataType();
         final CoordinateReferenceSystem[] crs = new CoordinateReferenceSystem[arrays.length];
         final List<SampleDimension> allDims = new ArrayList<>();

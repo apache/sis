@@ -113,6 +113,11 @@ final class ArrayUnmodifiable extends AbstractArray {
     }
 
     @Override
+    public long[] toArrayLong() {
+        return parent.toArrayLong();
+    }
+
+    @Override
     public float[] toArrayFloat() {
         return parent.toArrayFloat();
     }
@@ -135,6 +140,11 @@ final class ArrayUnmodifiable extends AbstractArray {
     @Override
     public int[] toArrayInt(long offset, int nbTuple) {
         return parent.toArrayInt(offset, nbTuple);
+    }
+
+    @Override
+    public long[] toArrayLong(long offset, int nbTuple) {
+        return parent.toArrayLong(offset, nbTuple);
     }
 
     @Override

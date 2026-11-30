@@ -16,6 +16,10 @@
  */
 package org.apache.sis.maths;
 
+// Test dependencies
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
 
 /**
  *
@@ -31,6 +35,34 @@ public class ArrayNlTest extends AbstractArrayTest {
     @Override
     protected Array create(int dim, int length) {
         return new ArrayFactoryJava.Long(SampleSystem.ofSize(dim), new long[length*dim]);
+    }
+
+    /**
+     * Tests that values outside the 32 bits range are stored, through a vector, a cursor and another array.
+     */
+    @Test
+    public void testSetLargeValues() {
+        final Array array = create(1, 2);
+        array.set(0, Vector.of(1099511627776.0));
+        final Cursor cursor = array.cursor();
+        cursor.moveTo(1);
+        cursor.setSample(0, -1099511627776.0);
+        assertArrayEquals(new long[] {1099511627776L, -1099511627776L}, array.toArrayLong());
+
+        final Array copy = create(1, 3);
+        copy.set(1, new ArrayFactoryJava.Long(SampleSystem.ofSize(1), new long[] {9007199254740993L, Long.MIN_VALUE}), 0, 2);
+        assertArrayEquals(new long[] {0, 9007199254740993L, Long.MIN_VALUE}, copy.toArrayLong());
+    }
+
+    /**
+     * Tests that {@link Array#toArrayLong()} keeps the values which a {@code double} cannot represent.
+     */
+    @Test
+    public void testToArrayLongExact() {
+        final Array array = new ArrayFactoryJava.Long(SampleSystem.ofSize(2),
+                new long[] {9007199254740993L, -9007199254740993L, Long.MAX_VALUE, Long.MIN_VALUE});
+        assertArrayEquals(new long[] {9007199254740993L, -9007199254740993L, Long.MAX_VALUE, Long.MIN_VALUE}, array.toArrayLong());
+        assertArrayEquals(new long[] {Long.MAX_VALUE, Long.MIN_VALUE}, array.toArrayLong(1, 1));
     }
 
 }

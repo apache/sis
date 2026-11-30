@@ -104,6 +104,17 @@ public class NDArraysTest {
     }
 
     /**
+     * Tests the grouping of arrays of one tuple each.
+     */
+    @Test
+    public void testGroupSingleTuple() throws FactoryException {
+        final Array group = NDArrays.group(NDArrays.of(1, 5.0), NDArrays.of(2, 6.0, 7.0));
+        assertEquals(1, group.getLength());
+        assertEquals(3, group.getSampleSystem().getSize());
+        assertArrayEquals(new double[] {5, 6, 7}, group.toArrayDouble());
+    }
+
+    /**
      * Test array group size different
      */
     @Test

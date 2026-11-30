@@ -169,6 +169,16 @@ public abstract class AbstractArrayTest {
             }
         }
 
+        {//to long array
+            final long[] table = array.toArrayLong();
+            inc = 0;
+            for (long i = 0, n = length; i < n; i++) {
+                for (int d = 0; d < dimension; d++) {
+                    assertEquals(inc++, table[(int)(i * dimension + d)]);
+                }
+            }
+        }
+
         {//to float array
             final float[] table = array.toArrayFloat();
             inc = 0;
@@ -228,6 +238,16 @@ public abstract class AbstractArrayTest {
             for (int i = 0; i < rangeLength; i++) {
                 for (int d = 0; d < dimension; d++) {
                     assertEquals(inc++, table[i * dimension + d], TOLERANCE);
+                }
+            }
+        }
+
+        {//to long array
+            final long[] table = array.toArrayLong(rangeStart, rangeLength);
+            inc = rangeStart*dimension;
+            for (int i = 0; i < rangeLength; i++) {
+                for (int d = 0; d < dimension; d++) {
+                    assertEquals(inc++, table[i * dimension + d]);
                 }
             }
         }
