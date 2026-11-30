@@ -1,0 +1,96 @@
+= Symmetric difference
+:description: Test cases of GeometryProcessor.symDifference(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+A geometry result is compared with the `result` geometry by their Well-Known Text 3,
+unless a `compare` value says otherwise: `normalized` compares them after `Geometry.normalized()`,
+ignoring the first vertex of the rings and the order of the parts, and `emptiness` only checks
+that the result is empty.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-point
+
+The symmetric difference with the empty set is the other operand.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+result:: `G_POINT [10 5]`
+
+== point-empty
+
+The symmetric difference with the empty set is the other operand, whatever the operand order.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+result:: `G_POINT [10 5]`
+
+== empty-empty
+
+The symmetric difference of two empty sets is the empty set.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+result:: `G_GEOMETRY EMPTY`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+Two points at the same position share their only position, so nothing remains.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+result:: `G_GEOMETRY EMPTY`
+
+== points-distinct
+
+Two distinct points share no position, so both remain, in any order, in the coordinate reference system of the operands.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_POINT {P:crs='EPSG:4326'} [20 15]`
+result:: `G_COLLECTION POINT {P:crs='EPSG:4326'} [10 5, 20 15]`
+compare:: `normalized`
+
+// ─── Surfaces ──────────────────────────────────────────────────────────────────
+
+== square-same-position
+
+Every position of a square belongs to both operands when they are equal, so nothing remains.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+== square-overlap
+
+Two squares sharing a quarter of their area leave two concave polygons touching at two corners, each with its exterior ring counter-clockwise.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])`
+result:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 5, 5 5, 5 10, 0 10, 0 0]), G_POLYGON ([10 5, 15 5, 15 15, 5 15, 5 10, 10 10, 10 5]))`
+compare:: `normalized`
+
+== square-disjoint
+
+Two disjoint squares share no position, so both remain as two polygons.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20])`
+result:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0]), G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20]))`
+compare:: `normalized`
+
+== square-inner
+
+A square less the square it contains is a square with a hole, its ring clockwise.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+result:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [2 2, 2 4, 4 4, 4 2, 2 2])`
+compare:: `normalized`

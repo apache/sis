@@ -509,7 +509,7 @@ loop:   for (int convention=0;; convention++) {
         final int w = Math.toIntExact(extent.getSize(WorldFileResource.X_DIMENSION));
         final int h = Math.toIntExact(extent.getSize(WorldFileResource.Y_DIMENSION));
         final String s = (suffixWLD != null) ? suffixWLD : getWorldFileSuffix();
-        crs = gg.isDefined(GridGeometry.CRS) ? gg.getCoordinateReferenceSystem() : null;
+        crs = gg.isDefined(GridGeometry.CRS) ? gg.getReferenceSystem() : null;
         gridGeometry = gg;                  // Set only after success of all the above.
         width        = w;
         height       = h;

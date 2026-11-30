@@ -35,60 +35,6 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
     public VectorND() {
     }
 
-    /**
-     * Create a new vector, linear combination of this vector and the other vector : a*this + b*other.
-     * The other vector is expected to have the same dimension as this vector.
-     *
-     * @param a coefficient of this vector
-     * @param other second vector
-     * @param b coefficient of the other vector
-     * @return new vector
-     */
-    protected abstract T combine(double a, Vector<?> other, double b);
-
-    /**
-     * Same as {@link #combine(double, Vector, double)} but computed with compensated arithmetic.
-     *
-     * @param a coefficient of this vector
-     * @param other second vector
-     * @param b coefficient of the other vector
-     * @return new vector
-     */
-    protected abstract T combineAccurate(double a, Vector<?> other, double b);
-
-    @Override
-    public T normalize() {
-        return scale(1.0 / length());
-    }
-
-    @Override
-    public T negate() {
-        return scale(-1);
-    }
-
-    @Override
-    public T perpendicular(Vector<?> unit) {
-        ensureDimension(unit, getDimension());
-        return combine(1, unit, -dot(unit));
-    }
-
-    @Override
-    public T lerpAccurate(Vector<?> other, double ratio) {
-        ensureDimension(other, getDimension());
-        return combineAccurate(1 - ratio, other, ratio);
-    }
-
-    @Override
-    public T slerp(Vector<?> other, double ratio) {
-        return AbstractVector.slerp(this, other, ratio, (a, b) -> combine(a, other, b));
-    }
-
-    @Override
-    public T vectorTo(Vector<?> other) {
-        ensureDimension(other, getDimension());
-        return combine(-1, other, 1);
-    }
-
     public static final class Byte extends VectorND<Byte> {
 
         private final byte[] values;
@@ -214,7 +160,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Byte combine(double a, Vector<?> other, double b) {
+        public Byte combine(double a, Vector<?> other, double b) {
             final Byte result = new Byte(values.length);
             final byte[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -224,7 +170,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Byte combineAccurate(double a, Vector<?> other, double b) {
+        public Byte combineAccurate(double a, Vector<?> other, double b) {
             final Byte result = new Byte(values.length);
             final byte[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -381,7 +327,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected UByte combine(double a, Vector<?> other, double b) {
+        public UByte combine(double a, Vector<?> other, double b) {
             final UByte result = new UByte(values.length);
             final byte[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -391,7 +337,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected UByte combineAccurate(double a, Vector<?> other, double b) {
+        public UByte combineAccurate(double a, Vector<?> other, double b) {
             final UByte result = new UByte(values.length);
             final byte[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -548,7 +494,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Short combine(double a, Vector<?> other, double b) {
+        public Short combine(double a, Vector<?> other, double b) {
             final Short result = new Short(values.length);
             final short[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -558,7 +504,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Short combineAccurate(double a, Vector<?> other, double b) {
+        public Short combineAccurate(double a, Vector<?> other, double b) {
             final Short result = new Short(values.length);
             final short[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -715,7 +661,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected UShort combine(double a, Vector<?> other, double b) {
+        public UShort combine(double a, Vector<?> other, double b) {
             final UShort result = new UShort(values.length);
             final short[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -725,7 +671,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected UShort combineAccurate(double a, Vector<?> other, double b) {
+        public UShort combineAccurate(double a, Vector<?> other, double b) {
             final UShort result = new UShort(values.length);
             final short[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -882,7 +828,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Int combine(double a, Vector<?> other, double b) {
+        public Int combine(double a, Vector<?> other, double b) {
             final Int result = new Int(values.length);
             final int[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -892,7 +838,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Int combineAccurate(double a, Vector<?> other, double b) {
+        public Int combineAccurate(double a, Vector<?> other, double b) {
             final Int result = new Int(values.length);
             final int[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -980,6 +926,25 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (byte) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayShort(short[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (short) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayInt(int[] buffer, int offset) {
+            System.arraycopy(values, 0, buffer, offset, values.length);
+        }
+
+        @Override
         public boolean isFinite() {
             return true;
         }
@@ -1049,7 +1014,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected UInt combine(double a, Vector<?> other, double b) {
+        public UInt combine(double a, Vector<?> other, double b) {
             final UInt result = new UInt(values.length);
             final int[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1059,7 +1024,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected UInt combineAccurate(double a, Vector<?> other, double b) {
+        public UInt combineAccurate(double a, Vector<?> other, double b) {
             final UInt result = new UInt(values.length);
             final int[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1147,6 +1112,27 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public void toArrayByte(byte[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (byte) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayShort(short[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (short) values[i];
+            }
+        }
+
+        @Override
+        public void toArrayInt(int[] buffer, int offset) {
+            for (int i = 0; i < values.length; i++) {
+                buffer[offset + i] = (int) values[i];
+            }
+        }
+
+        @Override
         public boolean isFinite() {
             return true;
         }
@@ -1216,7 +1202,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Long combine(double a, Vector<?> other, double b) {
+        public Long combine(double a, Vector<?> other, double b) {
             final Long result = new Long(values.length);
             final long[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1226,7 +1212,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Long combineAccurate(double a, Vector<?> other, double b) {
+        public Long combineAccurate(double a, Vector<?> other, double b) {
             final Long result = new Long(values.length);
             final long[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1394,7 +1380,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Float combine(double a, Vector<?> other, double b) {
+        public Float combine(double a, Vector<?> other, double b) {
             final Float result = new Float(values.length);
             final float[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1404,7 +1390,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Float combineAccurate(double a, Vector<?> other, double b) {
+        public Float combineAccurate(double a, Vector<?> other, double b) {
             final Float result = new Float(values.length);
             final float[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1607,7 +1593,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Double combine(double a, Vector<?> other, double b) {
+        public Double combine(double a, Vector<?> other, double b) {
             final Double result = new Double(values.length);
             final double[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {
@@ -1617,7 +1603,7 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
-        protected Double combineAccurate(double a, Vector<?> other, double b) {
+        public Double combineAccurate(double a, Vector<?> other, double b) {
             final Double result = new Double(values.length);
             final double[] dest = result.values;
             for (int i = 0; i < dest.length; i++) {

@@ -52,7 +52,6 @@ import org.opengis.referencing.IdentifiedObject;
 import org.apache.sis.metadata.MetadataStandard;
 import org.apache.sis.metadata.KeyNamePolicy;
 import org.apache.sis.metadata.ValueExistencePolicy;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.system.DelayedExecutor;
 import org.apache.sis.system.DelayedRunnable;
@@ -287,7 +286,7 @@ public class MetadataSource implements AutoCloseable {
      */
     private static MetadataSource instance;
     static {
-        SystemListener.add(new SystemListener(Modules.METADATA) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 synchronized (MetadataSource.class) {
                     instance = null;

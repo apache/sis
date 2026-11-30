@@ -1,0 +1,1198 @@
+= G_ — Columnar Geometry Text
+:revnumber: 0.2
+:revdate: November 30, 2026
+:version-label: Draft
+:toc:
+:toclevels: 2
+:sectnums:
+:sectanchors:
+:xrefstyle: short
+
+[#overview]
+== Overview
+
+G_ is a text format for geometries whose vertices can carry arbitrary attributes.
+It is not WKT and is not compatible with it.
+Four ideas drive the design:
+
+* *Columnar storage.* Values are stored as one table per group of components, or one table per component: all longitudes together, all latitudes together, all timestamps together.
+Homogeneous columns compress better than vertex-by-vertex storage.
+* *Schema first.* A short schema declares groups of components, their layout and their types before the data.
+The schema is optional: the short form `G_POINT [2.35 4.56]` is almost as light as WKT.
+* *Two kinds of groups.* _Vertex groups_ hold one tuple per vertex, or one tuple shared by all vertices (a constant).
+_Geometry groups_ hold values that belong to the geometry as a whole, with any number of tuples: knots, mesh indices, a direction, an identifier.
+* *Properties on groups and components.* Metadata such as a CRS or a unit is attached to a group (shared by all its components) or to a single component.
+There are no geometry-level properties.
+
+The format is generic.
+It defines its own geometry types (<<types>>), grouped into a core and optional profiles (<<conformance>>), and depends on no library.
+It defines syntax and format conformance only, not geometric validity: unclosed rings, self-intersections or holes outside their shell are not errors (<<errors>>).
+
+The format carries no version number.
+Its grammar does not depend on the geometry types, so a reader can parse, and skip, a geometry whose type it does not support.
+Later revisions extend the format by adding types, groups and property keys, and stay backward compatible.
+
+[#terms]
+=== Terms
+
+[%header,cols="1,4"]
+|===
+|Term |Meaning
+|Component |One value of a vertex or of a geometry, such as a longitude.
+|Group |A named set of k components of one type, declared in the schema.
+|Tuple |The k values of a group for one vertex, or one item of a geometry group.
+|Table |A list of tuples between square brackets.
+|Vertex list |A sequence of vertices that share a vertex count N: the points of a point geometry, a line, a ring.
+|P |The group of the positions. It is mandatory for every type that has vertices.
+|D |The dimension of the positions: the number of components of P.
+|===
+
+[#lexical]
+== Lexical conventions
+
+* *Encoding.* A document is UTF-8 text.
+Outside strings it uses ASCII characters only.
+* *Whitespace* (space, tab, CR, LF) may appear between any two tokens and is equivalent everywhere.
+It is required only between two tokens that would otherwise merge: two values of a tuple, or a type keyword or a word and the word that follows it (`G_COLLECTION POINT EMPTY`).
+* *Tokens* never contain whitespace.
+The tokens are: a type keyword (`G_LINESTRING`), a word (`POINT`, `EMPTY`), a name, a count with its type suffix (`2f32`), a component target (`P.0`), a number, an infinity (`-inf`), a string, and the punctuation characters `,` `;` `:` `/` `=` `[` `]` `(` `)` `<` `>` `+{+` `+}+`.
+* *Keywords* are case-sensitive.
+Type keywords are `G_` followed by an uppercase type name, with no space.
+`EMPTY`, `T` and `F` are uppercase; `nan`, `inf`, `true` and `false` are lowercase.
+* *Names* (groups and property keys) match `+[A-Za-z_][A-Za-z0-9_]*+`.
+A name cannot contain a dot.
+Names, words and values never occur at the same place in the grammar, so `T` or `nan` are valid group names.
+* *Numbers.* An integer is an optional sign (`{plus}` or `-`) followed by decimal digits: `-42`.
+A float is an optional sign, digits, then a fraction (a dot and at least one digit), an exponent (`e` or `E`, an optional sign, digits) or both: `-12.5`, `1e-7`, `6.02E23`.
+`.5` and `5.` are not numbers.
+Leading zeros have no meaning: `007` is 7.
+A number written without fraction and without exponent is an integer and any other number is a float; this is how property values tell the two apart.
+* *Infinities* are written `inf`, `{plus}inf` and `-inf`.
+They are valid only in floating-point columns.
+* *Strings* use single quotes and are used only as property values; there is no string column type.
+The escapes are `+\'+` `+\"+` `+\\+` `+\b+` `+\f+` `+\n+` `+\r+` `+\t+`, and `+\uXXXX+` with exactly four hexadecimal digits.
+A character outside the Basic Multilingual Plane is written as a surrogate pair, and an unpaired surrogate is an error.
+Any other backslash sequence is an error, and so is a raw line break (CR or LF) inside a string.
+* *Booleans* in a boolean column (type `b`) are written `true`, `false`, `T`, `F`, `1` or `0`.
+In property values only `true` and `false` are accepted.
+* *Missing values* are written with the unquoted token `nan`, valid in columns of every type.
+In integer and boolean columns it stands for 0 and false (<<missing-values>>).
+There is no `null` token.
+
+[#structure]
+== Geometry structure
+
+A geometry has the following shape:
+
+----
+G_<TYPE> [QUALIFIER] [schema] [properties] ( EMPTY | body )
+----
+
+* `G_<TYPE>` is a type keyword of <<types>>, such as `G_POLYGON`.
+An abstract type name (<<type-hierarchy>>) is accepted only with `EMPTY`: `G_CURVE <P:3> EMPTY` is an empty curve of unspecified kind, and `G_GEOMETRY EMPTY` an empty geometry of unspecified type.
+* `QUALIFIER` is a word that refines the type.
+Only `COLLECTION` takes one: the type of its elements (<<types-core>>).
+* The schema (<<schema>>) and the properties (<<properties>>) are optional.
+* `EMPTY` replaces the body of an empty geometry.
+An empty geometry has no table at all, geometry tables included.
+
+Each type has one of the body layouts below.
+_Vertex tables_ are the tables of the vertex groups of the effective schema; _geometry tables_ are the tables of the geometry groups (<<data>>).
+The geometry tables are present exactly when the schema declares geometry groups.
+
+[%header,cols="1,3"]
+|===
+|Kind |Body
+|Vertex list |`+vertex-tables [geometry-tables]+`
+|Ring list |`+( vertex-tables, vertex-tables, ... ) [geometry-tables]+`, one item per ring, the exterior ring first
+|Patch list |`+( ( vertex-tables, ... ), ( vertex-tables, ... ), ... ) [geometry-tables]+`, one ring list per patch
+|Shell list |`+( ( ( vertex-tables, ... ), ... ), ... ) [geometry-tables]+`, one patch list per shell
+|Member list |`+( geometry, geometry, ... ) [geometry-tables]+`, each member a complete geometry
+|===
+
+The comma separates the items of every list: tuples inside a table, groups inside a schema part, properties inside a property block, and the items inside parentheses.
+The uses never collide: tuple commas are inside square brackets, schema commas inside angle brackets, property commas inside curly braces, and the others inside parentheses.
+Tables are separated by optional whitespace, never by commas.
+
+A document holds one geometry or a sequence of geometries separated by optional whitespace.
+A geometry ends unambiguously, so no separator is needed:
+
+----
+G_POINT [1 2]
+G_LINESTRING [0 0, 1 1]
+----
+
+[#schema]
+== Schema
+
+The schema is written between angle brackets.
+It has two parts separated by a semicolon: the vertex groups, then the geometry groups.
+
+----
+<P:2, M:1 ; ID:1i64>
+----
+
+Either part can be empty, but not both.
+`<P:3>` has no geometry group; `<;ID:1i64>` has no vertex group of its own.
+
+A group is a named set of k components (k ≥ 1) with a layout and an optional type:
+
+----
+NAME:k[type]     interleaved
+NAME/k[type]     split
+----
+
+[%header,cols="1,3,1"]
+|===
+|Form |Meaning |Tables
+|`NAME:k` |interleaved: one table whose tuples hold k values |1
+|`NAME/k` |split: k tables, one per component, each holding one value per tuple |k
+|===
+
+The type suffix comes directly after the count, with no space, and applies to every component of the group.
+Use separate groups for components of different types.
+
+[%header,cols="1,3"]
+|===
+|Suffix |Type
+|`f64` (default), `f32` |IEEE 754 binary64 and binary32 floating point
+|`i8`, `i16`, `i32`, `i64` |signed integers
+|`u8`, `u16`, `u32`, `u64` |unsigned integers
+|`b` |boolean
+|===
+
+Rules:
+
+* *Vertex groups* describe the vertices: each vertex has one tuple of each vertex group (<<vertex-count>>).
+* *Geometry groups* describe the geometry as a whole: their tables have any number of tuples and are never expanded as constants (<<geometry-tables>>).
+* *P is mandatory* for every type that has vertices (vertex, ring, patch and shell lists).
+When no schema is written, or when a schema is written with an empty vertex part, the vertex part is `P:2`; in a member that inherits (<<nested-scope>>), it is the inherited groups instead.
+A non-empty vertex part that does not contain `P`, inherited groups included, is an error.
+* *Member lists* have no vertices of their own.
+Their vertex part is optional; when it is not empty it must contain `P`, and it is inherited by the members (<<nested-scope>>).
+* *Names* are unique within the effective schema: inherited vertex groups, added vertex groups and geometry groups together.
+* *Components* are addressed by zero-based index: `P.0`, `P.1`.
+* *Type-defined groups.* A type of <<types>> can define groups with fixed names and meanings, in the vertex part or in the geometry part.
+Within that type, these names are reserved: declaring one in the other part, with another number of components or with a type that the definition does not allow, is an error.
+Any other group is free: a user attribute in the vertex part, a user value in the geometry part.
+
+[#data]
+== Data
+
+[#tables-tuples]
+=== Tables and tuples
+
+A table is a list of tuples between square brackets.
+Tuples are separated by commas, and the values of a tuple by whitespace:
+
+----
+[1 2, 3 4, 5 6]     3 tuples of 2 values   (a table of NAME:2)
+[30, 10, 2]         3 tuples of 1 value    (one table of NAME/2)
+[123]               1 tuple of 1 value
+----
+
+A table of an interleaved group `NAME:k` has tuples of exactly k values.
+A table of a split group has tuples of one value, so it is written as comma-separated scalars.
+
+Tables follow the schema order.
+In each vertex list, the vertex tables follow the order of the effective vertex groups.
+The geometry tables, placed as described in <<geometry-tables>>, follow the order of the geometry groups.
+A split group contributes k consecutive tables, ordered by component index.
+
+A table contains at least one tuple.
+`+[]+` is not a table: use `EMPTY` for an empty geometry, and explicit `nan` values for a table whose only tuple is missing.
+
+[#missing-values]
+=== Missing values
+
+* `nan` stands for a missing value in a floating-point column.
+* Integer and boolean columns cannot hold a missing value: `nan` stands for 0 in an integer column and for false in a boolean column.
+* An empty tuple (nothing between two commas, or between a comma and a bracket) is a tuple of `nan` values: `[1 2, , 5 6]`.
+
+[#vertex-count]
+=== Vertex count and constants
+
+For each vertex list, let N be the largest tuple count among its vertex tables.
+Every vertex table of the list contains either N tuples or exactly one tuple.
+A table with exactly one tuple is a constant: its tuple is repeated for every vertex.
+This is how a value shared by all the vertices of a list, such as a fixed altitude, is stored once.
+
+Reduction applies table by table, so in a split group a single component can be constant:
+
+----
+G_LINESTRING <P/3> [1, 2, 3] [4, 5, 6] [100]
+----
+
+Here the third component (the altitude) is 100 for all three vertices.
+Every vertex group counts, P included:
+
+----
+G_LINESTRING <P:2, Z:1> [5 5] [0, 10, 20]
+----
+
+This is a vertical line: three vertices at (5, 5) whose `Z` is 0, 10 and 20.
+For N = 1 a constant and a regular table are identical.
+
+In a geometry with several rings, lines or patches, each ring and each line is its own vertex list, with its own N and its own constants.
+A value shared by every vertex list of a geometry is written once, in a geometry group.
+
+[#geometry-tables]
+=== Geometry tables
+
+Geometry tables come after the structure of the body: after the last vertex table of a vertex list, or after the closing parenthesis of a ring, patch, shell or member list.
+Their tuple count does not depend on N, and a one-tuple geometry table is never expanded.
+A type-defined geometry group has the tuple count its type gives (<<types>>).
+A free geometry group has any number of tuples.
+
+----
+G_POLYGON <P:2 ; ID:1i64> ([0 0, 10 0, 10 10, 0 10, 0 0], [2 2, 4 2, 4 4, 2 4, 2 2]) [42]
+----
+
+[#value-types]
+=== Value types
+
+* Integer columns accept integers only, within the range of the type.
+A value outside that range, a float or an infinity is an error.
+* Floating-point columns accept integers, floats and infinities.
+A value is rounded to the nearest value of the type, ties to even.
+A finite value whose magnitude exceeds the largest finite value of the type is an error.
+* Boolean columns accept the boolean spellings of <<lexical>>.
+In a boolean column the numbers `0` and `1` are boolean values.
+* Writers should write each float with the shortest decimal form that reads back to the same value of its type, so that writing then reading is lossless.
+
+[#properties]
+== Properties
+
+Properties are written between curly braces, separated by commas, after the schema and before the data:
+
+----
+{P:crs='OGC:CRS84', P.0:name='lon', P.1:name='lat', M:unit='m'}
+----
+
+[#targets]
+=== Targets and overrides
+
+Each property has the form `target:key=value`.
+
+* *Target*: a group name (`P`) or a component (`P.0`) of the effective schema, vertex group or geometry group.
+The effective schema is the implicit `<P:2>` when no schema is written, extended in collection members by the inherited groups (<<nested-scope>>).
+* *Key*: a name.
+* *Value*: an integer, a float, a string, `true` or `false`.
+Integers and floats are told apart by their written form (<<lexical>>).
+An integer is a signed 64-bit value; an integer literal outside that range is an error.
+A float is an IEEE 754 binary64 value.
+* A group property applies to every component of the group.
+A component property with the same key overrides it for that component.
+* A pair (target, key) can appear only once.
+* There are no geometry-level properties.
+A value that describes the whole geometry is data: it goes in a geometry group.
+
+[#well-known-keys]
+=== Well-known keys
+
+The keys below have a meaning defined by this specification.
+<<types>> defines a few type-specific keys.
+Any other key is free: a reader ignores the keys it does not know and keeps them when it rewrites the document.
+
+[%header,cols="1,1,5"]
+|===
+|Key |Value |Meaning
+
+|`crs` |string
+|The coordinate reference system of the group.
+The value is an authority code (`+'EPSG:4979'+`, `+'OGC:CRS84'+`), a URI (`+'http://www.opengis.net/def/crs/EPSG/0/4326'+`) or a WKT 2 string (ISO 19162).
+Readers support at least authority codes.
+When the CRS has as many axes as the group has components, the components are those axes, in the CRS axis order.
+When the CRS has one axis, every component is a value along that axis (for example the bounds of a range).
+
+|`unit` |string
+|The unit of the values, as a case-sensitive UCUM code: `+'m'+`, `+'km/h'+`, `+'s'+`, `+'deg'+`.
+For a group that has a `crs`, the unit comes from the CRS and `unit`, if present, must agree with it.
+
+|`epoch` |string
+|For a group whose values are durations: the ISO 8601 date and time of the value 0, for example `+'1970-01-01T00:00:00Z'+`.
+
+|`name` |string |A human-readable name.
+
+|`description` |string |A free text.
+
+|`scale` |number |Multiplier applied to the stored values (default 1).
+
+|`offset` |number |Value added after the multiplication (default 0).
+
+|`normalized` |boolean
+|Integer columns only.
+When true, an unsigned value v is read as v / max, and a signed value v as max(v / max, -1), where max is the largest value of the column type.
+|===
+
+A `crs` that a reader cannot resolve is not a format error: the reader reports it.
+A well-known key with a value of the wrong kind, such as a string `scale`, is an error.
+
+[#actual-values]
+=== Stored values and actual values
+
+`normalized`, `scale` and `offset` change the values, so a reader must apply them.
+The actual value of a stored value is computed in this order:
+
+. a missing value stays missing;
+. if `normalized` is true, the value is normalized;
+. the value is multiplied by `scale`, then `offset` is added;
+. the result is expressed in the `unit` of the component, or in the units of its CRS axes.
+
+This allows quantized coordinates, which are shorter in text and compress well:
+
+----
+G_LINESTRING <P:2i32> {P:crs='OGC:CRS84', P:scale=1e-7} [23500000 488500000, 23510000 488510000]
+----
+
+[#axis-order]
+=== Axis order
+
+The components of `P`, like those of any group with a `crs`, follow the axis order of the CRS.
+With `+'EPSG:4326'+` the component `P.0` is the latitude; with `+'OGC:CRS84'+` it is the longitude.
+Without a `crs`, the meaning of the components is not specified by the format.
+
+[#nested-scope]
+== Scope in nested geometries
+
+* The schema and the properties of a geometry apply to all its rings, patches and shells.
+* A member list passes its vertex groups, and the properties that target them, to its members at any depth: a nested member list passes down what it inherited plus what it adds.
+Geometry groups, and the properties that target them, are never inherited.
+* A member list whose vertex part is empty, or that has no schema, passes nothing: each member is a complete, independent geometry with its own schema.
+`PRODUCTCURVE` never passes anything (<<type-productcurve>>).
+* The schema of a member that inherits lists only the groups it adds.
+Its effective vertex groups are the inherited groups followed by the added ones, and its tables follow that order.
+A member cannot redeclare an inherited group, `P` included.
+A member schema with an empty vertex part adds no vertex group: `<;ID:1i32>`.
+* Members can only add properties, never override inherited ones.
+If an inherited property with key K targets a group G or one of its components, a member cannot define K on G nor on any component of G.
+* What a member adds (groups and properties) is visible to that member and its own descendants only, never to its siblings.
+
+[#grammar]
+== Grammar
+
+The grammar does not depend on the geometry types.
+The layout of each type (<<types>>) is a constraint on the parsed structure.
+
+[source,ebnf]
+----
+document     ::= geometry { geometry }
+geometry     ::= TYPEKEYWORD [ WORD ] [ schema ] [ props ] ( 'EMPTY' | body )
+body         ::= table { table } | list { table }
+list         ::= '(' item { ',' item } ')'
+item         ::= geometry | body
+
+schema       ::= '<' groups [ ';' groups ] '>' | '<' ';' groups '>'
+groups       ::= group { ',' group }
+group        ::= NAME ( ':' | '/' ) COUNT [ TYPE ]
+
+props        ::= '{' prop { ',' prop } '}'
+prop         ::= TARGET ':' NAME '=' propvalue
+propvalue    ::= INTEGER | FLOAT | STRING | 'true' | 'false'
+
+table        ::= '[' tuple { ',' tuple } ']'
+tuple        ::= [ value { value } ]
+value        ::= INTEGER | FLOAT | INFINITY | 'nan' | 'true' | 'false' | 'T' | 'F'
+----
+
+Tokens (no whitespace inside a token):
+
+[source,ebnf]
+----
+TYPEKEYWORD  ::= 'G_' UPPER { UPPER | DIGIT | '_' }
+WORD         ::= UPPER { UPPER | DIGIT | '_' }          (any word except EMPTY)
+NAME         ::= ( LETTER | '_' ) { LETTER | DIGIT | '_' }
+TARGET       ::= NAME [ '.' INDEX ]
+COUNT        ::= NZDIGIT { DIGIT }
+INDEX        ::= '0' | NZDIGIT { DIGIT }
+TYPE         ::= 'f32' | 'f64' | 'i8' | 'i16' | 'i32' | 'i64'
+               | 'u8' | 'u16' | 'u32' | 'u64' | 'b'
+INTEGER      ::= [ SIGN ] DIGIT { DIGIT }
+FLOAT        ::= [ SIGN ] DIGIT { DIGIT } ( FRACTION [ EXPONENT ] | EXPONENT )
+FRACTION     ::= '.' DIGIT { DIGIT }
+EXPONENT     ::= ( 'e' | 'E' ) [ SIGN ] DIGIT { DIGIT }
+INFINITY     ::= [ SIGN ] 'inf'
+SIGN         ::= '+' | '-'
+STRING       ::= SQ { STRINGCHAR | ESCAPE } SQ
+ESCAPE       ::= BS ( SQ | DQ | BS | 'b' | 'f' | 'n' | 'r' | 't' | 'u' HEX HEX HEX HEX )
+----
+
+SQ is the single quote, DQ the double quote and BS the backslash.
+STRINGCHAR is any character except SQ, BS, CR and LF.
+UPPER is `A` to `Z`, LETTER is `A` to `Z` or `a` to `z`, DIGIT is `0` to `9`, NZDIGIT is `1` to `9`, and HEX is a hexadecimal digit.
+A COUNT and its TYPE are written together: `1i64`.
+
+Constraints that the grammar does not express are listed in <<format-errors>>.
+
+[#errors]
+== Errors, validity and unknown types
+
+[#format-errors]
+=== Format errors
+
+A reader rejects a geometry that has any of these errors:
+
+* *Syntax*: the text does not match the grammar or the lexical rules.
+* *Typing*: a value is not of its column type or is out of its range (<<value-types>>).
+* *Schema*: a type with vertices has no `P`; a name is declared twice; a member redeclares an inherited group; a required type-defined group is not declared, or a type-defined group is misused (<<schema>>).
+* *Properties*: a target does not exist; a (target, key) pair appears twice; a member property conflicts with an inherited one (<<nested-scope>>); a well-known key has a value of the wrong kind.
+* *Counts*: a tuple of an interleaved table does not have k values; a vertex table has neither N tuples nor one; a table is `+[]+`; geometry tables are missing or in excess.
+* *Layout*: the body does not have the layout of its type; a qualifier is given to a type other than `COLLECTION`; an abstract type is used with a body; a member does not match the element type of its collection.
+* *Type constraints*: the constraints marked _format_ in <<types>>, such as the number of vertices of a `CIRCULARSTRING`, the number of knots of a B-spline, or an index outside the vertices of a mesh.
+
+[#validity]
+=== Validity
+
+The format does not define geometric validity.
+A reader does not check the following, and a document can store geometries that violate them: closed rings, minimal numbers of vertices, ring orientation, planarity, self-intersections, holes inside their shell, non-decreasing knots, points equidistant from an arc center, unit-length vectors, watertight shells.
+Consumers validate geometries if they need to.
+
+[#unknown-types]
+=== Unknown types and keys
+
+Because the grammar does not depend on the types, a reader that does not support a type, from an optional profile or from a later revision, can still parse the geometry.
+It reports the type as unsupported rather than as a syntax error, and may skip that geometry.
+An unknown qualifier is handled the same way.
+Unknown property keys are ignored, and kept when the document is rewritten.
+
+[#examples]
+== Examples
+
+.Short form (implicit `<P:2>`)
+----
+G_POINT [2.35 4.56]
+----
+
+.Group properties and component properties
+----
+G_POINT <P:2, M:1> {P:crs='OGC:CRS84', P.0:name='lon', P.1:name='lat', M:unit='m'} [2.35 48.85] [123]
+----
+
+.Interleaved and split layouts
+----
+G_LINESTRING [30 10, 10 30, 2 40]
+G_LINESTRING <P/2> [30, 10, 2] [10, 30, 40]
+----
+
+The two lines describe the same geometry.
+The second stores the first and second coordinates in two separate tables.
+
+.GPS track with typed attributes and a geometry group
+----
+G_LINESTRING <P/2, T:1i64, SPEED:1i32 ; VEHICLE:1i32>
+  {P:crs='OGC:CRS84', T:unit='s', T:epoch='2026-11-30T08:00:00Z', SPEED:unit='km/h'}
+  [2.30, 2.31, 2.33] [48.80, 48.81, 48.81] [0, 192, 465] [42, 38, 0] [17]
+----
+
+`T` and `SPEED` have one value per vertex.
+`VEHICLE` belongs to the track as a whole, so it is a geometry group with a single tuple.
+
+.Missing values and infinities
+----
+G_LINESTRING <P:2, Z:1> [0 0, 1 1, 2 2] [5, nan, 7]
+G_LINESTRING <P:2, Z:1> [0 0, 1 1, 2 2] [5, , 7]
+G_LINESTRING <P:2, Z:1> [0 0, 1 1, 2 2] [-inf, 3, inf]
+----
+
+.Polygon with a hole, per-ring constants and a geometry group
+----
+G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [2 2, 4 2, 4 4, 2 4, 2 2])
+
+G_POLYGON <P:2, HOLE:1b ; ID:1i64> ([0 0, 10 0, 10 10, 0 10, 0 0] [F], [2 2, 4 2, 4 4, 2 4, 2 2] [T]) [42]
+----
+
+`HOLE` is a constant of each ring; `ID` is written once for the polygon.
+
+.Collections with an element type
+----
+G_COLLECTION POINT <P/2, T:1i64> [2.3, 2.4, 2.5] [48.8, 48.9, 49] [10, 20, 30]
+G_COLLECTION POLYGON (G_POLYGON ([0 0, 4 0, 4 4, 0 0]), G_POLYGON ([5 5, 9 5, 9 9, 5 5]))
+G_COLLECTION CURVE (G_LINESTRING [0 0, 1 1], G_CIRCULARSTRING [1 1, 2 2, 3 1])
+----
+
+.Collections: inherited and independent members
+----
+G_COLLECTION <P:2> {P:crs='OGC:CRS84'} (G_POINT [4 6], G_LINESTRING <;ID:1i32> {ID:note='road identifier'} [4 6, 7 10] [2])
+
+G_COLLECTION (G_POINT <P:3> [1 2 3], G_LINESTRING [4 6, 7 10])
+----
+
+In the first line both members inherit `P` and its `crs`.
+The line adds the geometry group `ID` and a property on it.
+Writing `+{P:crs='EPSG:2154'}+` on a member would be an error, since `crs` is already defined on `P`.
+In the second line the collection has no schema, so each member is independent and declares its own.
+
+.Normalized colors on a mesh
+----
+G_TRIANGLES <P:3, COLOR_0:4u8> {COLOR_0:normalized=true} [0 0 0, 1 0 0, 0 1 0] [255 0 0 255]
+----
+
+.String escapes and empty geometries
+----
+G_POINT {P:note='it\'s fine'} [1 2]
+G_POINT {P:note='line1\nline2 café'} [1 2]
+G_POINT EMPTY
+G_LINESTRING <P:3> EMPTY
+G_GEOMETRY <P:3, T:1i64> EMPTY
+----
+
+[#conformance]
+== Conformance classes
+
+The geometry types are grouped into conformance classes.
+Every reader supports the core; the other classes are optional.
+
+[%header,cols="1,5"]
+|===
+|Class |Types
+|Core |`POINT`, `LINE`, `LINESTRING`, `LINEARRING`, `CIRCULARSTRING`, `COMPOUNDCURVE`, `POLYGON`, `TRIANGLE`, `CURVEPOLYGON`, `POLYHEDRALSURFACE`, `TIN`, `SOLID`, `POLYHEDRON`, `BBOX`, `COLLECTION`, and the abstract types with `EMPTY`
+|Curves |`GEODESIC`, `RHUMB`, `RAY`, `ARC`, `CIRCLE`, `ARCBYCENTERPOINT`, `ARCBYBULGE`, `CONIC`, `ELLIPTICARC`, `CLOTHOID`, `SPIRAL`, `OFFSETCURVE`, `PRODUCTCURVE`
+|Splines |`BEZIER`, `BSPLINECURVE`, `CUBICSPLINE`, `POLYNOMIALSPLINE`, `BILINEARGRID`, `BSPLINESURFACE`, `BSPLINESOLID`
+|Shapes |`SPHERE`, `ELLIPSOID`, `CYLINDER`, `CAPSULE`, `PLANE`, `HYPERPLANE`, `OBBOX`, `FRUSTUM`, `PRISM`
+|Mesh |`POINTS`, `LINES`, `LINE_LOOP`, `LINE_STRIP`, `TRIANGLES`, `TRIANGLE_FAN`, `TRIANGLE_STRIP`
+|===
+
+* A *reader* conforms to the core and to the classes it declares.
+It parses every document (<<unknown-types>>), reads the types of its classes, and reports the other types as unsupported.
+* A *writer* conforms when every geometry it writes is free of format errors.
+* A *document* requires the classes of all the types it uses.
+
+[#types]
+== Geometry types
+
+[#type-hierarchy]
+=== Type hierarchy
+
+The hierarchy below gives the abstract types and the subtype relations.
+It is used by the element type of collections (<<types-core>>): a member of type T matches the element type E when T is E or a descendant of E.
+Abstract types are marked with an asterisk.
+They are used only as element types, and as type keywords with `EMPTY`.
+
+----
+GEOMETRY*
+├── POINT
+├── CURVE*
+│   ├── LINE
+│   ├── LINESTRING
+│   │   └── LINEARRING
+│   ├── CIRCULARSTRING, COMPOUNDCURVE
+│   ├── GEODESIC, RHUMB, RAY
+│   ├── ARC, CIRCLE, ARCBYCENTERPOINT, ARCBYBULGE, CONIC, ELLIPTICARC
+│   ├── SPIRAL
+│   │   └── CLOTHOID
+│   ├── OFFSETCURVE, PRODUCTCURVE
+│   ├── BSPLINECURVE
+│   │   └── BEZIER
+│   └── POLYNOMIALSPLINE
+│       └── CUBICSPLINE
+├── SURFACE*
+│   ├── POLYGON
+│   │   └── TRIANGLE
+│   ├── CURVEPOLYGON
+│   ├── POLYHEDRALSURFACE
+│   │   └── TIN
+│   ├── BILINEARGRID, BSPLINESURFACE
+│   └── SPHERE, ELLIPSOID, CYLINDER, CAPSULE, PLANE, HYPERPLANE
+├── SOLID
+│   └── POLYHEDRON, BSPLINESOLID, FRUSTUM
+├── MESH*
+│   └── POINTS, LINES, LINE_LOOP, LINE_STRIP, TRIANGLES, TRIANGLE_FAN, TRIANGLE_STRIP
+├── BBOX, OBBOX, PRISM
+└── COLLECTION
+
+* abstract
+----
+
+`SOLID` is a concrete type (a solid given by its bounding surfaces) and also the parent of the other solids, so `G_COLLECTION SOLID` accepts every solid.
+
+[#type-conventions]
+=== Conventions
+
+Each type definition gives its layout, its type-defined groups and its constraints.
+
+* *Groups* are listed as `NAME:k`, with k often expressed with D.
+A vertex group is marked _vertex_; a geometry group is marked _geometry_ and gives its tuple count.
+Unless stated otherwise, a type-defined group is required, accepts both layouts (`:` and `/`) and any numeric type.
+_Integer_ groups accept integer types only, and _boolean_ groups the type `b` only.
+* *Missing values* in a floating-point column are an error in a type-defined group, unless the type gives them a meaning.
+* *Lengths*, such as a radius, a distance or the coordinates of a center or of a vector, are expressed in the units of the axes of `P`, unless the group has its own `unit` property.
+* *Angles* are in degrees, unless the group has a `unit` property.
+* *Direction vectors* (`DIRECTION`, `NORMAL`, `REFDIRECTION`, `UAXIS`) give a direction only: they are normalized before use.
+* *Constraints* marked _format_ are format errors when violated (<<format-errors>>).
+Expectations on coordinate values are validity, which is not checked (<<validity>>).
+
+[#types-core]
+=== Core
+
+[%header,cols="2,1,3,2,4"]
+|===
+|Keyword |Layout |Definition |Format constraints |Example
+
+|`G_POINT` |vertex list |one position |N = 1
+|`G_POINT <P:3, T:1i64> [2.35 48.85 35] [1790000000]`
+
+|`G_LINE` |vertex list |a straight segment |N = 2
+|`G_LINE [0 0, 1 1]`
+
+|`G_LINESTRING` |vertex list |straight segments between consecutive vertices |
+|`G_LINESTRING [0 0, 1 1, 2 0]`
+
+|`G_LINEARRING` |vertex list |a line string whose last vertex is its first |
+|`G_LINEARRING [0 0, 4 0, 4 4, 0 0]`
+
+|`G_CIRCULARSTRING` |vertex list
+|k circular arcs.
+Arc i goes through vertices 2i, 2i + 1 and 2i + 2: its start, a point on the arc, its end
+|N = 2k + 1, k ≥ 1
+|`G_CIRCULARSTRING [0 0, 1 1, 2 0, 3 -1, 4 0]`
+
+|`G_BBOX` |vertex list
+|an axis-aligned box: the lower corner, then the upper corner.
+Infinite coordinates make a side unbounded
+|N = 2
+|`G_BBOX [0 0, 10 5]`
+
+|`G_POLYGON` |ring list |the exterior ring, then the interior rings |
+|`G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [2 2, 4 2, 4 4, 2 4, 2 2])`
+
+|`G_TRIANGLE` |ring list |a polygon with one ring of four vertices, the last equal to the first |exactly one ring
+|`G_TRIANGLE ([0 0, 0 1, 1 1, 0 0])`
+
+|`G_POLYHEDRALSURFACE` |patch list |polygon patches that share edges |
+|`+G_POLYHEDRALSURFACE <P:3> (([0 0 0, 0 1 0, 1 1 0, 1 0 0, 0 0 0]), ([0 0 0, 0 1 0, 0 1 1, 0 0 1, 0 0 0]))+`
+
+|`G_TIN` |patch list |triangle patches |every patch has exactly one ring
+|`+G_TIN <P:3> (([0 0 0, 0 0 1, 0 1 0, 0 0 0]), ([0 0 0, 0 1 0, 1 1 0, 0 0 0]))+`
+
+|`G_POLYHEDRON` |shell list
+|a solid: the exterior shell, then the interior shells (voids).
+Each shell is a patch list of polygons
+|
+|see below
+
+|`G_COMPOUNDCURVE` |member list |curves joined end to end, each with its own interpolation |members are curves
+|`G_COMPOUNDCURVE (G_CIRCULARSTRING [0 0, 1 1, 2 0], G_LINESTRING [2 0, 3 1])`
+
+|`G_CURVEPOLYGON` |member list |the first curve is the exterior ring, the others are interior rings |members are curves
+|`G_CURVEPOLYGON (G_CIRCULARSTRING [-2 0, -1 -1, 0 0, 1 -1, 2 0, 0 2, -2 0], G_LINESTRING [-1 0, 0 0.5, 1 0, 0 1, -1 0])`
+
+|`G_SOLID` |member list |a solid given by its bounding surfaces: the exterior shell, then the interior shells |members are surfaces
+|see below
+
+|`G_COLLECTION` |vertex list or member list |see below | |
+|===
+
+A tetrahedron as a polyhedron, and as a solid bounded by a TIN:
+
+----
+G_POLYHEDRON <P:3> ( ( ([0 0 0, 0 1 0, 1 0 0, 0 0 0]), ([0 0 0, 1 0 0, 0 0 1, 0 0 0]),
+                       ([0 0 0, 0 0 1, 0 1 0, 0 0 0]), ([1 0 0, 0 1 0, 0 0 1, 1 0 0]) ) )
+
+G_SOLID <P:3> (G_TIN (([0 0 0, 0 1 0, 1 0 0, 0 0 0]), ([0 0 0, 1 0 0, 0 0 1, 0 0 0]),
+                      ([0 0 0, 0 0 1, 0 1 0, 0 0 0]), ([1 0 0, 0 1 0, 0 0 1, 1 0 0])))
+----
+
+[#type-collection]
+*Collections.* `G_COLLECTION [ELEMENTTYPE] [schema] [props] body`.
+The element type is a type name of <<type-hierarchy>>, without the `G_` prefix, other than `EMPTY`; an omitted element type means `GEOMETRY`.
+Every member must match the element type (<<type-hierarchy>>).
+
+* With the element type `POINT`, the collection is a vertex list with one vertex per point, and it has no parentheses: `G_COLLECTION POINT [1 2, 3 4]`.
+This replaces the MultiPoint of other formats.
+* With any other element type, the collection is a member list, and each member is written as a complete geometry: `G_COLLECTION LINESTRING (G_LINESTRING [0 0, 1 1], G_LINESTRING [2 2, 3 1])`.
+* `G_COLLECTION POINT EMPTY` and `G_COLLECTION EMPTY` are empty collections.
+
+[#types-curves]
+=== Curves profile
+
+[#type-geodesic]
+==== G_GEODESIC
+
+Vertex list.
+Consecutive vertices are joined by the shortest path on the ellipsoid or sphere of the CRS of `P`.
+A reader that cannot determine that ellipsoid reports the geometry as unsupported.
+
+----
+G_GEODESIC {P:crs='OGC:CRS84'} [2.35 48.85, -73.99 40.73]
+----
+
+[#type-rhumb]
+==== G_RHUMB
+
+Vertex list.
+Consecutive vertices are joined by a line of constant bearing (loxodrome) on the ellipsoid or sphere of the CRS of `P`.
+
+----
+G_RHUMB {P:crs='OGC:CRS84'} [2.35 48.85, -73.99 40.73]
+----
+
+[#type-ray]
+==== G_RAY
+
+Vertex list, a half-line.
+
+* `P`: the origin; N = 1 (_format_).
+* `DIRECTION:D` _geometry_, 1 tuple: the direction of the ray.
+
+----
+G_RAY <P:2 ; DIRECTION:2> [0 0] [1 1]
+----
+
+[#type-arc]
+==== G_ARC
+
+Vertex list, a chain of k circular arcs given by their end points and their centers.
+D = 2 or 3 (_format_).
+
+* `P`: the k + 1 end points; N ≥ 2 (_format_).
+* `CENTER:D` _geometry_, k tuples (one center per arc) or 1 tuple (all arcs share it).
+* `CLOCKWISE:1` _geometry_, _boolean_, optional, k or 1 tuples, D = 2 only: the direction of each arc; the default is false (counterclockwise).
+* `NORMAL:3` _geometry_, k or 1 tuples, required when D = 3: each arc turns counterclockwise around its normal (right-hand rule).
+* Expected: the end points of an arc are at the same distance from its center.
+
+----
+G_ARC <P:2 ; CENTER:2> [10 0, 0 10, -10 0] [0 0]
+----
+
+[#type-circle]
+==== G_CIRCLE
+
+Vertex list, a full circle.
+D = 2 or 3 (_format_).
+
+* `P`: the center; N = 1 (_format_).
+* `RADIUS:1` _vertex_.
+* `CLOCKWISE:1` _geometry_, _boolean_, optional, 1 tuple, D = 2 only.
+In two dimensions the circle starts on the first axis direction from the center, and turns counterclockwise by default.
+* `NORMAL:3` _geometry_, 1 tuple, required when D = 3: the circle turns counterclockwise around it.
+
+----
+G_CIRCLE <P:2, RADIUS:1> [0 0] [10]
+G_CIRCLE <P:3, RADIUS:1 ; NORMAL:3> [0 0 5] [10] [0 0 1]
+----
+
+[#type-arcbycenterpoint]
+==== G_ARCBYCENTERPOINT
+
+Vertex list, an arc given by its center, radius and angles.
+D ≥ 2.
+The arc lies in the plane of the first two axes through the center; its other coordinates are those of the center.
+
+* `P`: the center; N = 1 (_format_).
+* `RADIUS:1` _vertex_.
+* `ANGLES:2` _geometry_, 1 tuple: the start angle and the end angle, measured from the direction of the first axis toward the second axis.
+The arc turns counterclockwise when the end angle is greater than the start angle, clockwise otherwise.
+A difference of 360 degrees or more is a full circle.
+
+----
+G_ARCBYCENTERPOINT <P:2, RADIUS:1 ; ANGLES:2> {RADIUS:unit='m'} [10 10] [5] [0 90]
+----
+
+[#type-arcbybulge]
+==== G_ARCBYBULGE
+
+Vertex list, a chain of k circular arcs given by their chords and bulges.
+D = 2 or 3 (_format_).
+
+* `P`: the k + 1 end points; N ≥ 2 (_format_).
+* `BULGE:1` _geometry_, k or 1 tuples.
+The midpoint of arc i is the midpoint of its chord plus BULGE times the unit normal of that arc.
+* `NORMAL:D` _geometry_, k or 1 tuples, optional when D = 2, required when D = 3: the normal of each arc, perpendicular to its chord.
+When D = 2 and `NORMAL` is absent, the normal points to the left of the chord, so a positive bulge puts the arc on the left.
+
+----
+G_ARCBYBULGE <P:2 ; BULGE:1> [0 0, 4 0] [1]
+----
+
+[#type-conic]
+==== G_CONIC
+
+Vertex list, a chain of k conic arcs.
+Arc i is the conic through vertices 4i to 4i + 4: it starts at the first, passes through the next three in order and ends at the fifth.
+Consecutive arcs share a vertex.
+
+* `P`: N = 4k + 1, k ≥ 1 (_format_).
+* Expected: the five vertices of an arc are coplanar.
+
+----
+G_CONIC [2 0, 1.4142 0.7071, 0 1, -1.4142 0.7071, -2 0]
+----
+
+[#type-ellipticarc]
+==== G_ELLIPTICARC
+
+Vertex list, an arc of an ellipse given by its center and two conjugate semi-diameters.
+D ≥ 2.
+The point at the parameter t is center + cos(t)·A + sin(t)·B.
+
+* `P`: the center; N = 1 (_format_).
+* `AXES:D` _geometry_, 2 tuples: the vectors A and B.
+Perpendicular vectors are the semi-axes of the ellipse.
+* `ANGLES:2` _geometry_, 1 tuple: the start and end values of t.
+The arc runs from the start value to the end value; a difference of 360 degrees or more is the full ellipse.
+
+----
+G_ELLIPTICARC <P:2 ; AXES:2, ANGLES:2> [0 0] [2 0, 0 1] [0 180]
+----
+
+[#type-clothoid]
+==== G_CLOTHOID
+
+Vertex list, a clothoid (Euler spiral), whose curvature is proportional to the arc length s: κ(s) = s / A².
+D = 2 or 3 (_format_).
+
+* `P`: the origin, where the curvature is 0; N = 1 (_format_).
+* `DIRECTION:D` _geometry_, 1 tuple: the tangent at the origin, toward increasing s.
+* `NORMAL:3` _geometry_, 1 tuple, required when D = 3: the normal of the plane of the curve.
+* `SCALE:1` _geometry_, 1 tuple: the scale factor A, not 0 (_format_).
+For a positive A the curve turns left for positive s (counterclockwise around `NORMAL` when D = 3); a negative A gives the mirror curve.
+* `RANGE:2` _geometry_, 1 tuple: the start and end arc lengths, which can be negative.
+
+----
+G_CLOTHOID <P:2 ; DIRECTION:2, SCALE:1, RANGE:2> [0 0] [1 0] [20] [0 30]
+----
+
+[#type-spiral]
+==== G_SPIRAL
+
+Vertex list, a curve whose curvature, and torsion in three dimensions, are piecewise linear functions of the arc length s.
+This covers chains of straight lines, circular arcs and clothoids, as used for roads and railways.
+D = 2 or 3 (_format_).
+
+* `P`: the start point; N = 1 (_format_).
+* `FRAME:D` _geometry_: 1 tuple when D = 2 (the tangent at the start), 2 tuples when D = 3 (the tangent and the principal normal at the start).
+* `CURVATURE:2` _geometry_, at least 2 tuples (_format_): samples (s, κ), with increasing s.
+The curvature is linear between samples.
+The curve starts at the first s and ends at the last.
+A positive curvature turns left when D = 2, toward the principal normal when D = 3.
+* `TORSION:2` _geometry_, optional, at least 2 tuples, D = 3 only: samples (s, τ), linear between samples and 0 outside them.
+
+----
+G_SPIRAL <P:2 ; FRAME:2, CURVATURE:2> [0 0] [1 0] [0 0, 10 0.02, 30 0.02]
+----
+
+The example is a clothoid that reaches a curvature of 0.02 after 10 units, followed by a circular arc of radius 50.
+
+[#type-offsetcurve]
+==== G_OFFSETCURVE
+
+Member list with exactly one member (_format_): the base curve, which inherits the vertex groups.
+D = 2 or 3 (_format_).
+
+* `DISTANCE:1` _geometry_, 1 tuple: the offset distance.
+* `REFDIRECTION:3` _geometry_, 1 tuple, required when D = 3.
+At each point, the offset direction is REFDIRECTION × tangent, normalized.
+When D = 2 the offset direction is the left of the base curve.
+A negative distance offsets to the other side.
+
+----
+G_OFFSETCURVE <P:2 ; DISTANCE:1> {DISTANCE:unit='m'} (G_LINESTRING [0 0, 10 0, 10 10]) [5]
+----
+
+[#type-productcurve]
+==== G_PRODUCTCURVE
+
+Member list of curves whose coordinates are concatenated: the first member gives the first coordinates of the product, the next member the following ones, and so on.
+Its members are always independent (<<nested-scope>>).
+Its schema can declare `P`, whose number of components must be the sum of the dimensions of the members (_format_), to carry the CRS and the names of the product's coordinates.
+
+* `RANGE:2` _geometry_, 1 tuple: the parameter range of the product.
+Each member is parameterized by its normalized arc length, mapped linearly onto this range.
+
+----
+G_PRODUCTCURVE <P:2 ; RANGE:2> (G_LINESTRING <P:1> [0, 1, 0], G_LINESTRING <P:1> [1, 0, -1]) [0 1]
+----
+
+[#types-splines]
+=== Splines profile
+
+In this profile, `P` holds the control points (or the interpolated points, for interpolating splines), and the curve or surface is computed from them.
+Control-point grids are stored row-major: the column index varies fastest, then the row, then the file.
+
+*Default knots.* When a knot group is absent, the knots are clamped and uniform.
+For n control points of degree d the n + d + 1 knots are: d + 1 knots equal to 0, then the n − d − 1 values j / (n − d) for j = 1 to n − d − 1, then d + 1 knots equal to 1.
+
+*Knot kind.* A knot group can carry the property `kind` with the value `+'UNIFORM'+`, `+'QUASI_UNIFORM'+` or `+'PIECEWISE_BEZIER'+`.
+It is informative: the knot values are authoritative.
+
+[#type-bezier]
+==== G_BEZIER
+
+Vertex list, a chain of k Bézier segments of degree d.
+Consecutive segments share their end control point.
+
+* `P`: the control points; N = d·k + 1, k ≥ 1 (_format_).
+* `WEIGHT:1` _vertex_, optional: the weight of each control point, for a rational curve.
+* `DEGREE:1` _geometry_, _integer_, 1 tuple: d ≥ 1 (_format_).
+
+----
+G_BEZIER <P:2 ; DEGREE:1i32> [0 0, 1 2, 3 2, 4 0] [3]
+----
+
+[#type-bsplinecurve]
+==== G_BSPLINECURVE
+
+Vertex list, a B-spline curve, rational when it has weights (NURBS).
+
+* `P`: the control points; N ≥ d + 1 (_format_).
+* `WEIGHT:1` _vertex_, optional: the weight of each control point.
+The control points are not premultiplied by their weights.
+Without weights, or with equal weights, the curve is polynomial.
+* `KNOT:1` _geometry_, optional, N + d + 1 tuples (_format_): the knot vector.
+See the default knots above.
+* `DEGREE:1` _geometry_, _integer_, 1 tuple: d ≥ 1 (_format_).
+
+----
+G_BSPLINECURVE <P:2 ; KNOT:1, DEGREE:1i32> [0 0, 1 2, 3 2, 4 0, 5 1] [0, 0, 0, 0, 0.5, 1, 1, 1, 1] [3]
+G_BSPLINECURVE <P:2, WEIGHT:1 ; DEGREE:1i32> [1 0, 1 1, 0 1] [1, 0.7071067811865476, 1] [2]
+----
+
+The second line is an exact quarter circle.
+
+[#type-cubicspline]
+==== G_CUBICSPLINE
+
+Vertex list, a cubic spline that interpolates its points, with continuous first and second derivatives.
+
+* `P`: the interpolated points; N ≥ 2 (_format_).
+* `KNOT:1` _geometry_, optional, N tuples (_format_): the parameter value at each point; the default is 0, 1, …, N − 1.
+* `DSTART:D` _geometry_, optional, 1 tuple: the first derivative at the start point.
+When it is absent, the second derivative at the start is 0 (natural spline).
+* `DEND:D` _geometry_, optional, 1 tuple: the same at the end point.
+
+----
+G_CUBICSPLINE <P:2 ; DSTART:2, DEND:2> [0 0, 1 1, 2 0] [1 1] [1 -1]
+----
+
+[#type-polynomialspline]
+==== G_POLYNOMIALSPLINE
+
+Vertex list, a spline of degree d that interpolates its points.
+
+* `P`: the interpolated points; N ≥ 2 (_format_).
+* `KNOT:1` _geometry_, optional, N tuples (_format_): as for `CUBICSPLINE`.
+* `DEGREE:1` _geometry_, _integer_, 1 tuple: d ≥ 1 (_format_).
+* `CONTINUITY:1` _geometry_, _integer_, 1 tuple: the number of derivatives that are continuous at the interior points, from 0 to d − 1 (_format_).
+* `DSTART:D` _geometry_, optional, at most d − 1 tuples (_format_): the derivatives at the start point, of order 1, 2, … in that order.
+* `DEND:D` _geometry_, optional: the same at the end point.
+* Expected: the end conditions determine a unique spline.
+
+----
+G_POLYNOMIALSPLINE <P:2 ; DEGREE:1i32, CONTINUITY:1i32, DSTART:2, DEND:2> [0 0, 1 1, 2 0, 3 1] [3] [2] [1 1] [1 -1]
+----
+
+[#type-bilineargrid]
+==== G_BILINEARGRID
+
+Vertex list, a surface made of bilinear cells over a grid of points.
+
+* `P`: the grid points, row-major; N = rows × columns (_format_).
+* `GRID:2` _geometry_, _integer_, 1 tuple: rows, then columns, each at least 2 (_format_).
+
+----
+G_BILINEARGRID <P:3 ; GRID:2i32> [0 0 0, 1 0 0, 0 1 0, 1 1 1] [2 2]
+----
+
+[#type-bsplinesurface]
+==== G_BSPLINESURFACE
+
+Vertex list, a B-spline surface, rational when it has weights.
+The parameter u runs along a row (across the columns) and v along a column (across the rows).
+
+* `P`: the control points, row-major; N = rows × columns (_format_).
+* `WEIGHT:1` _vertex_, optional: as for `BSPLINECURVE`.
+* `GRID:2` _geometry_, _integer_, 1 tuple: rows, then columns.
+* `DEGREE:2` _geometry_, _integer_, 1 tuple: the degrees du and dv.
+* `KNOTU:1` _geometry_, optional, columns + du + 1 tuples (_format_).
+* `KNOTV:1` _geometry_, optional, rows + dv + 1 tuples (_format_).
+
+----
+G_BSPLINESURFACE <P:3 ; GRID:2i32, DEGREE:2i32> [0 0 0, 1 0 0, 0 1 0, 1 1 1] [2 2] [1 1]
+----
+
+[#type-bsplinesolid]
+==== G_BSPLINESOLID
+
+Vertex list, a B-spline solid, rational when it has weights.
+The parameters u, v and w run across the columns, the rows and the files.
+
+* `P`: the control points, column index fastest, then row, then file; N = rows × columns × files (_format_).
+* `WEIGHT:1` _vertex_, optional.
+* `GRID:3` _geometry_, _integer_, 1 tuple: rows, columns, files.
+* `DEGREE:3` _geometry_, _integer_, 1 tuple: du, dv, dw.
+* `KNOTU:1`, `KNOTV:1`, `KNOTW:1` _geometry_, optional, with columns + du + 1, rows + dv + 1 and files + dw + 1 tuples (_format_).
+
+----
+G_BSPLINESOLID <P:3 ; GRID:3i32, DEGREE:3i32> [0 0 0, 1 0 0, 0 1 0, 1 1 0, 0 0 1, 1 0 1, 0 1 1, 1 1 1] [2 2 2] [1 1 1]
+----
+
+[#types-shapes]
+=== Shapes profile
+
+[#type-sphere]
+==== G_SPHERE
+
+Vertex list, the surface at a given distance from a center, in D ≥ 2 dimensions.
+
+* `P`: the center; N = 1 (_format_).
+* `RADIUS:1` _vertex_.
+
+----
+G_SPHERE <P:3, RADIUS:1> [0 0 0] [6371000]
+----
+
+[#type-ellipsoid]
+==== G_ELLIPSOID
+
+Vertex list, the surface center + Σ cᵢ·Aᵢ with Σ cᵢ² = 1.
+
+* `P`: the center; N = 1 (_format_).
+* `AXES:D` _geometry_, D tuples: the vectors Aᵢ.
+Perpendicular vectors are the semi-axes.
+
+----
+G_ELLIPSOID <P:3 ; AXES:3> [0 0 0] [6378137 0 0, 0 6378137 0, 0 0 6356752.3142]
+----
+
+[#type-cylinder]
+==== G_CYLINDER
+
+Vertex list, the lateral surface of a cylinder or of a truncated cone.
+D = 3 (_format_).
+
+* `P`: the bottom center, then the top center; N = 2 (_format_).
+* `RADIUS:1` _vertex_: the radius at each end; a constant for a cylinder, a radius of 0 for a cone.
+* `CLOSED:1` _geometry_, _boolean_, optional, 1 tuple: true adds the two end disks; the default is false.
+
+----
+G_CYLINDER <P:3, RADIUS:1 ; CLOSED:1b> [0 0 0, 0 0 10] [2] [T]
+G_CYLINDER <P:3, RADIUS:1> [0 0 0, 0 0 10] [2, 0]
+----
+
+[#type-capsule]
+==== G_CAPSULE
+
+Vertex list, the boundary of the convex hull of two spheres.
+D ≥ 2.
+
+* `P`: the centers of the two spheres; N = 2 (_format_).
+* `RADIUS:1` _vertex_: the radius of each sphere.
+
+----
+G_CAPSULE <P:3, RADIUS:1> [0 0 0, 0 0 4] [1]
+----
+
+[#type-plane]
+==== G_PLANE
+
+Vertex list, a plane, infinite or bounded by a rectangle.
+D = 3 (_format_).
+
+* `P`: a point of the plane, the center of the rectangle; N = 1 (_format_).
+* `NORMAL:3` _geometry_, 1 tuple.
+* `UAXIS:3` _geometry_, 1 tuple, required with `SIZE`: the in-plane direction of the first side of the rectangle.
+The second side follows NORMAL × UAXIS.
+* `SIZE:2` _geometry_, optional, 1 tuple: the lengths of the two sides.
+A missing value makes the plane unbounded in that direction; without `SIZE` the plane is infinite.
+
+----
+G_PLANE <P:3 ; NORMAL:3> [0 0 0] [0 1 0]
+G_PLANE <P:3 ; NORMAL:3, UAXIS:3, SIZE:2> [0 0 0] [0 1 0] [1 0 0] [10 10]
+----
+
+[#type-hyperplane]
+==== G_HYPERPLANE
+
+Vertex list, the infinite hyperplane through a point, in D ≥ 2 dimensions.
+
+* `P`: a point of the hyperplane; N = 1 (_format_).
+* `NORMAL:D` _geometry_, 1 tuple.
+
+----
+G_HYPERPLANE <P:3 ; NORMAL:3> [0 0 5] [0 0 1]
+----
+
+[#type-obbox]
+==== G_OBBOX
+
+Vertex list, an oriented box.
+
+* `P`: the center; N = 1 (_format_).
+* `AXES:D` _geometry_, D tuples: the half-length axis vectors.
+
+----
+G_OBBOX <P:3 ; AXES:3> [10 20 30] [2 0 0, 0 1 0, 0 0 3]
+----
+
+[#type-frustum]
+==== G_FRUSTUM
+
+Member list of planes or hyperplanes (_format_), which inherit the vertex groups.
+The solid is the intersection of the half-spaces into which the normals point.
+
+----
+G_FRUSTUM <P:3> (G_PLANE <;NORMAL:3> [0 0 0] [1 0 0], G_PLANE <;NORMAL:3> [10 0 0] [-1 0 0],
+                 G_PLANE <;NORMAL:3> [0 0 0] [0 1 0], G_PLANE <;NORMAL:3> [0 10 0] [0 -1 0],
+                 G_PLANE <;NORMAL:3> [0 0 0] [0 0 1], G_PLANE <;NORMAL:3> [0 0 10] [0 0 -1])
+----
+
+[#type-prism]
+==== G_PRISM
+
+Member list with exactly one member (_format_): the base geometry, which inherits the vertex groups.
+The prism is the extrusion of the base along a new axis, appended after the axes of `P`.
+
+* `RANGE:2` _geometry_, 1 tuple: the lower and upper bounds along the new axis.
+The `crs` of `RANGE`, a one-axis CRS, is the CRS of that axis.
+
+----
+G_PRISM <P:2 ; RANGE:2> {RANGE:crs='EPSG:5714'} (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])) [0 12]
+----
+
+[#types-mesh]
+=== Mesh profile
+
+The mesh primitives mirror GPU draw calls.
+They are vertex lists with any attributes.
+The attribute names of glTF are suggested: `NORMAL`, `TANGENT`, `TEXCOORD_0`, `COLOR_0`, `JOINTS_0`, `WEIGHTS_0`.
+
+* `INDEX:1` _geometry_, _integer_, optional, any number of tuples: the vertices to draw, by zero-based index.
+Without it the vertices are drawn in order.
+Every index is in the range 0 to N − 1 (_format_).
+* The _sequence_ is the index array, or the vertices in order when there is none.
+
+[%header,cols="1,3,2"]
+|===
+|Keyword |Primitives |Format constraint
+|`G_POINTS` |one point per element of the sequence |
+|`G_LINES` |one segment per pair of elements |the length of the sequence is even
+|`G_LINE_LOOP` |one closed polyline through the sequence |
+|`G_LINE_STRIP` |one open polyline through the sequence |
+|`G_TRIANGLES` |one triangle per triple of elements |the length is a multiple of 3
+|`G_TRIANGLE_FAN` |triangles (s₀, sᵢ, sᵢ₊₁): every triangle shares the first element |
+|`G_TRIANGLE_STRIP` |triangles (sᵢ, sᵢ₊₁, sᵢ₊₂), with the winding of every second triangle reversed |
+|===
+
+----
+G_POINTS <P:3> [0 0 0, 1 1 1]
+G_LINES <P:2 ; INDEX:1u32> [0 0, 1 0, 1 1] [0, 1, 1, 2]
+G_LINE_LOOP [0 0, 1 0, 1 1]
+G_LINE_STRIP [0 0, 1 0, 1 1]
+G_TRIANGLES <P:3, NORMAL:3f32, TEXCOORD_0:2f32 ; INDEX:1u32>
+  [0 0 0, 1 0 0, 1 1 0, 0 1 0] [0 0 1] [0 0, 1 0, 1 1, 0 1] [0, 1, 2, 0, 2, 3]
+G_TRIANGLE_FAN [0 0, 1 0, 1 1, 0 1]
+G_TRIANGLE_STRIP [0 0, 1 0, 0 1, 1 1]
+G_COLLECTION MESH (G_TRIANGLES [0 0, 1 0, 0 1], G_LINES [0 0, 1 1])
+----
+
+In the `TRIANGLES` example the normal is a constant shared by the four vertices.
+
+[#open-points]
+== Open points
+
+* *Media type and file extension.* Neither is defined yet.
+* *Flat layout.* Each ring, line and member has its own tables.
+A geometry with many parts, such as a collection of 10,000 lines, therefore has many small tables.
+A later revision could add an optional layout with one set of tables per geometry plus part offsets, as in GeoArrow.
+* *`PRODUCTCURVE`.* The parameterization by normalized arc length is a proposal; the type is kept so that nothing is lost, but its use is rare.
+* *`CIRCLE` in three dimensions.* The start point of the parameterization is not defined; only the shape and the direction are.

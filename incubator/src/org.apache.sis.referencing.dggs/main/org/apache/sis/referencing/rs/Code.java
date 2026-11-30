@@ -16,7 +16,6 @@
  */
 package org.apache.sis.referencing.rs;
 
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -28,6 +27,7 @@ import org.opengis.referencing.crs.TemporalCRS;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.util.FactoryException;
 import org.apache.sis.geometry.GeneralDirectPosition;
+import org.apache.sis.referencing.IdentifiedObjects;
 import org.apache.sis.referencing.dggs.Zone;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
 import org.apache.sis.referencing.crs.DefaultTemporalCRS;
@@ -38,7 +38,13 @@ import org.apache.sis.util.ArraysExt;
 /**
  * Holds the ordinates for geometry/area/zone/point within some reference system.
  *
-+ * synonym : ISO-19170 : 8.2.4.3.  Cell address
+ * <ul>
+ *   <li>A coordinate reference system component has one ordinate per axis, as a {@link Number}.</li>
+ *   <li>A referencing by identifiers component has one ordinate, the identifier.
+ *       Identifiers of discrete global grids may be in any type accepted by their hierarchy.</li>
+ * </ul>
+ *
+ * Synonym: ISO-19170 : 8.2.4.3. Cell address
  *
  * @author Johann Sorel (Geomatys)
  */
@@ -128,15 +134,17 @@ public final class Code {
     }
 
     public DirectPosition toDirectPosition() throws TransformException, FactoryException {
-        final ReferenceSystem rs = getReferenceSystem();
         double[] position = new double[0];
-        final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(rs, true);
-        for (int i = 0; i < singleComponents.size(); i++) {
-            final ReferenceSystem srs = singleComponents.get(i);
+        int offset = 0;
+        for (final ReferenceSystem srs : ReferenceSystems.getSingleComponents(rs, true)) {
             if (srs instanceof CoordinateReferenceSystem crs) {
-                position = ArraysExt.concatenate(position, new double[]{((Number)getOrdinate(i)).doubleValue()});
+                final double[] coordinates = new double[crs.getCoordinateSystem().getDimension()];
+                for (int i = 0; i < coordinates.length; i++) {
+                    coordinates[i] = ((Number) ordinates[offset++]).doubleValue();
+                }
+                position = ArraysExt.concatenate(position, coordinates);
             } else if (srs instanceof DiscreteGlobalGridReferenceSystem dggrs) {
-                Zone zone = dggrs.getGridSystem().getHierarchy().getZone(getOrdinate(i));
+                final Zone zone = dggrs.getGridSystem().getHierarchy().getZone(ordinates[offset++]);
                 position = ArraysExt.concatenate(position, zone.getPosition().getCoordinates());
             } else {
                 throw new UnsupportedOperationException("todo");
@@ -147,26 +155,49 @@ public final class Code {
         return dp;
     }
 
+    /**
+     * Returns one line per single component of the reference system, with its ordinates and its name.
+     * Incomplete codes (unset ordinates, no or unknown reference system) are formatted too.
+     */
     @Override
     public String toString() {
         final StringBuilder sb = new StringBuilder("Code");
-
-        final ReferenceSystem rs = getReferenceSystem();
-        final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(rs, true);
-        for (int i = 0; i < singleComponents.size(); i++) {
-            final ReferenceSystem srs = singleComponents.get(i);
-            if (srs instanceof TemporalCRS tcrs) {
-                Instant instant = DefaultTemporalCRS.castOrCopy(tcrs).toInstant(((Number)ordinates[i]).doubleValue());
-                sb.append("\n  " + instant + " " + tcrs.getName().toString());
-            } else if (srs instanceof CoordinateReferenceSystem crs) {
-                sb.append("\n  " + ordinates[i] + " " + crs.getName().toString());
-            } else if (srs instanceof ReferencingByIdentifiers rbi) {
-                sb.append("\n  " + ordinates[i] + " " + rbi.getName().toString());
+        final List<ReferenceSystem> components = (rs != null) ? ReferenceSystems.getSingleComponents(rs, true) : List.of();
+        int offset = 0;
+        for (final ReferenceSystem component : components) {
+            if (offset >= ordinates.length) break;
+            final int end;
+            if (component instanceof CoordinateReferenceSystem crs) {
+                end = Math.min(offset + crs.getCoordinateSystem().getDimension(), ordinates.length);
+            } else if (component instanceof ReferencingByIdentifiers) {
+                end = offset + 1;
             } else {
-                throw new UnsupportedOperationException("todo");
+                end = ordinates.length;     // Unknown number of dimensions, take all remaining ordinates.
+            }
+            sb.append("\n ");
+            for (int i = offset; i < end; i++) {
+                sb.append(' ').append(format(component, ordinates[i]));
+            }
+            sb.append(' ').append(IdentifiedObjects.getName(component, null));
+            offset = end;
+        }
+        if (offset < ordinates.length) {
+            sb.append("\n ");
+            for (int i = offset; i < ordinates.length; i++) {
+                sb.append(' ').append(ordinates[i]);
             }
         }
         return sb.toString();
+    }
+
+    /**
+     * Returns the ordinate as an instant if the component is temporal, or the ordinate unchanged otherwise.
+     */
+    private static Object format(final ReferenceSystem component, final Object ordinate) {
+        if (component instanceof TemporalCRS tcrs && ordinate instanceof Number n) {
+            return DefaultTemporalCRS.castOrCopy(tcrs).toInstant(n.doubleValue());
+        }
+        return ordinate;
     }
 
     @Override

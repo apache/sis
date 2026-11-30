@@ -18,45 +18,62 @@ package org.apache.sis.geometries.operation;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 import javax.measure.Quantity;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.util.FactoryException;
+import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DE9IM;
+import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometries;
+import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryCollection;
 import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.GeometryType;
+import org.apache.sis.geometries.OBBox;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.Prism;
+import org.apache.sis.geometries.Representation;
 import org.apache.sis.geometries.curve.LineString;
 import org.apache.sis.geometries.curve.LinearRing;
 import org.apache.sis.geometries.curve.OffsetCurve;
+import org.apache.sis.geometries.curve.Ray;
 import org.apache.sis.geometries.cs.Bearing;
 import org.apache.sis.geometries.internal.shared.ArrayDataPoints;
 import org.apache.sis.geometries.internal.shared.Vertex;
 import org.apache.sis.geometries.mesh.MeshPrimitive;
 import org.apache.sis.geometries.mesh.MeshPrimitiveVisitor;
 import org.apache.sis.geometries.solid.Polyhedron;
+import org.apache.sis.geometries.surface.BSplineSurface;
+import org.apache.sis.geometries.surface.Capsule;
+import org.apache.sis.geometries.surface.CurvePolygon;
+import org.apache.sis.geometries.surface.Cylinder;
+import org.apache.sis.geometries.surface.Ellipsoid;
 import org.apache.sis.geometries.surface.Polygon;
 import org.apache.sis.geometries.surface.PolyhedralSurface;
+import org.apache.sis.geometries.surface.Sphere;
 import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.maths.Array;
 import org.apache.sis.maths.Cursor;
 import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.SampleSystem;
+import org.apache.sis.maths.Maths;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.Units;
@@ -139,13 +156,86 @@ public final class GeometryProcessor {
      */
     //@UML(identifier="3DconvexHull", specification=ISO_19107) // section 6.4.9
     public Geometry convexHull(Geometry geom) throws OperationException {
-        if (geom.isEmpty()) {
-            // The convex hull of the empty set is empty.
+        if (geom.isEmpty() || geom instanceof Point) {
+            // The convex hull of the empty set is empty, and a point is its own hull.
             return geom;
         }
-
+        if (geom.getDimension() == 2 && isMadeOfVertices(geom)) {
+            return convexHull2D(geom.getDataPoints());
+        }
         //TODO : fallback on JTS until implemented, this loss the attributes !
         return fromJTS(jts(geom).convexHull(), geom);
+    }
+
+    /**
+     * Returns whether the given geometry is entirely defined by its vertices, which are its data points.
+     * The convex hull of such a geometry is the convex hull of its data points.
+     */
+    private static boolean isMadeOfVertices(final Geometry geometry) {
+        return switch (geometry) {
+            case Point                 cdt -> true;
+            case LineString            cdt -> true;
+            case Polygon               cdt -> true;
+            case PolyhedralSurface<?>  cdt -> true;
+            case MeshPrimitive         cdt -> true;
+            case GeometryCollection<?> cdt -> cdt.stream().allMatch(GeometryProcessor::isMadeOfVertices);
+            default -> false;
+        };
+    }
+
+    /**
+     * Returns the convex hull of the given points in 2 dimensions, with Andrew's monotone chain algorithm.
+     * The hull is made of the given points with their attributes: a polygon whose ring is counterclockwise,
+     * or a line string or a point if all points are aligned or the same.
+     *
+     * @see "A. M. Andrew, Another efficient algorithm for convex hulls in two dimensions, 1979"
+     */
+    private static Geometry convexHull2D(final DataPoints points) {
+        final Vector<?>[] positions = new Vector<?>[points.size()];
+        for (int i = 0; i < positions.length; i++) {
+            positions[i] = points.getPosition(i);
+        }
+        final int[] sorted = IntStream.range(0, positions.length)
+                .filter((i) -> positions[i].isFinite()).boxed()
+                .sorted(Comparator.comparingDouble((Integer i) -> positions[i].get(0)).thenComparingDouble((i) -> positions[i].get(1)))
+                .mapToInt(Integer::intValue).toArray();
+        // Identical positions are kept once, otherwise they would make edges without length.
+        final int[] order = new int[sorted.length];
+        int count = 0;
+        for (final int i : sorted) {
+            if (count == 0 || !positions[i].equals(positions[order[count - 1]])) {
+                order[count++] = i;
+            }
+        }
+        if (count == 0) {
+            return GeometryFactory.DEFAULT.createEmpty(points.getCoordinateReferenceSystem());
+        }
+        // Lower chain from left to right, then upper chain from right to left, keeping only left turns.
+        final int[] hull = new int[2 * count];
+        int size = 0;
+        for (int i = 0; i < count; i++) {
+            while (size >= 2 && Maths.lineSide(positions[hull[size - 2]], positions[hull[size - 1]], positions[order[i]]) <= 0) {
+                size--;
+            }
+            hull[size++] = order[i];
+        }
+        for (int i = count - 2, lower = size + 1; i >= 0; i--) {
+            while (size >= lower && Maths.lineSide(positions[hull[size - 2]], positions[hull[size - 1]], positions[order[i]]) <= 0) {
+                size--;
+            }
+            hull[size++] = order[i];
+        }
+        size = Math.max(size - 1, 1);       // The last point is the first one.
+        final GeometryFactory factory = GeometryFactory.DEFAULT;
+        switch (size) {
+            case 1:  return points.getInterpolatedPoint(new int[] {hull[0]}, new double[] {1});
+            case 2:  return factory.createLineString(points.subset(Arrays.copyOf(hull, 2)));
+            default: {
+                final int[] ring = Arrays.copyOf(hull, size + 1);
+                ring[size] = ring[0];
+                return factory.createPolygon(factory.createLinearRing(points.subset(ring)), List.of());
+            }
+        }
     }
 
     /**
@@ -193,6 +283,23 @@ public final class GeometryProcessor {
                 return Quantities.create(Distance.distance(pt1, pt2), Geometries.getLinearUnit(pt1));
             }
         }
+        if (geom1 instanceof Triangle t1 && geom2 instanceof Triangle t2 && t1.getDimension() == 3) {
+            ProcessorUtils.ensureSameCRS(t1, t2);
+            final DataPoints c1 = t1.getExteriorRing().getDataPoints();
+            final DataPoints c2 = t2.getExteriorRing().getDataPoints();
+            final double distance = Distance.nearestTriangleTriangle(
+                    c1.getPosition(0), c1.getPosition(1), c1.getPosition(2),
+                    c2.getPosition(0), c2.getPosition(1), c2.getPosition(2)).distance();
+            return Quantities.create(distance, Geometries.getLinearUnit(t1));
+        }
+        if (geom1 instanceof Point pt && geom2 instanceof Triangle triangle) {
+            ProcessorUtils.ensureSameCRS(pt, triangle);
+            return Quantities.create(triangle.nearest(pt.getPosition()).getPosition().distance(pt.getPosition()),
+                                     Geometries.getLinearUnit(pt));
+        }
+        if (geom2 instanceof Point pt && geom1 instanceof Triangle triangle) {
+            return distance(pt, triangle);
+        }
 
         //TODO : fallback on JTS until implemented
         return Quantities.create(jts(geom1).distance(jts(geom2)), Geometries.getLinearUnit(geom1));
@@ -218,6 +325,19 @@ public final class GeometryProcessor {
             } else if (geom2 instanceof MeshPrimitive.Lines g2) {
                 return Intersection.intersection(g1, g2);
             }
+        }
+
+        if (geom1 instanceof Ray ray) {
+            return Intersection.rayIntersection(ray, geom2);
+        }
+        if (geom2 instanceof Ray ray) {
+            return Intersection.rayIntersection(ray, geom1);
+        }
+        if (geom1 instanceof Triangle triangle && isPlane(geom2)) {
+            return Intersection.trianglePlaneIntersection(triangle, geom2);
+        }
+        if (geom2 instanceof Triangle triangle && isPlane(geom1)) {
+            return Intersection.trianglePlaneIntersection(triangle, geom1);
         }
 
         //TODO : fallback on JTS until implemented, this loss the attributes !
@@ -339,8 +459,34 @@ public final class GeometryProcessor {
             return false;
         }
 
+        if (geom1 instanceof Ray ray) {
+            return !Intersection.rayIntersection(ray, geom2).isEmpty();
+        }
+        if (geom2 instanceof Ray ray) {
+            return !Intersection.rayIntersection(ray, geom1).isEmpty();
+        }
+        if (geom1 instanceof Triangle triangle && isPlane(geom2)) {
+            return !Intersection.trianglePlaneIntersection(triangle, geom2).isEmpty();
+        }
+        if (geom2 instanceof Triangle triangle && isPlane(geom1)) {
+            return !Intersection.trianglePlaneIntersection(triangle, geom1).isEmpty();
+        }
+        if (geom1 instanceof Triangle triangle && geom2 instanceof BBox box) {
+            return Intersection.triangleBoxIntersects(triangle, box);
+        }
+        if (geom2 instanceof Triangle triangle && geom1 instanceof BBox box) {
+            return Intersection.triangleBoxIntersects(triangle, box);
+        }
+
         //TODO : fallback on JTS until implemented
         return jts(geom1).intersects(jts(geom2));
+    }
+
+    /**
+     * Returns whether the given geometry is a {@link HyperPlane} or a {@link Plane}.
+     */
+    private static boolean isPlane(final Geometry geometry) {
+        return (geometry instanceof HyperPlane) || (geometry instanceof Plane);
     }
 
     /**
@@ -493,6 +639,21 @@ public final class GeometryProcessor {
     }
 
     /**
+     * Returns a simplified version of the geometry without the points too close to the previous point kept.
+     * This is faster than {@link #simplify(Geometry, double)} but keeps more points.
+     *
+     * @param geom geometry to simplify.
+     * @param tolerance minimal distance in CRS units between two consecutive points of the simplified geometry.
+     *        If not strictly positive, the geometry is returned unchanged.
+     * @return simplified geometry of the same type.
+     *
+     * @see RadialDistance
+     */
+    public Geometry simplifyRadial(Geometry geom, double tolerance) {
+        return RadialDistance.simplify(geom, tolerance);
+    }
+
+    /**
      * Add a Z axis on the geometry and configure it's ordinates.
      *
      * @param geom geometry to transform, if it already has a 3D crs and given crs is null, geometry crs will be preserved.
@@ -531,50 +692,227 @@ public final class GeometryProcessor {
     }
 
     /**
-     * Convert this geometry to a Primitive geometry type.
-     * This method is provided as a conversion to GPU geometric model.
+     * Returns an exact representation of the geometry at the {@linkplain Representation#PARAMETRIC parametric}
+     * level or below.
      *
-     * <p>Curves are converted to line strips with {@link Curve#asLine(Quantity, Quantity)},
-     * which receives the given spacing and offset.</p>
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>Empty geometries and geometries which are not {@linkplain Representation#ANALYTIC analytic}
+     *       are returned unchanged.</li>
+     *   <li>Spheres and ellipsoids become rational NURBS surfaces of 9 × 5 control points.</li>
+     *   <li>A cylinder becomes its lateral NURBS surface, with the NURBS disks closing its ends if it is
+     *       {@linkplain Cylinder#isClosed() closed}.</li>
+     *   <li>A capsule becomes a NURBS surface made of an arc of each capping sphere and of the cone
+     *       tangent to both.</li>
+     *   <li>A box becomes a polygon in 2 dimensions, or a polyhedron in 3 dimensions.</li>
+     *   <li>A prism is replaced by its {@linkplain Prism#toExtrusion() extrusion}.</li>
+     *   <li>The elements of a collection are converted one by one.</li>
+     * </ul>
+     *
+     * @param  geom  the geometry to convert.
+     * @return the geometry at the parametric level or below.
+     * @throws UnsupportedOperationException if no exact parametric form is known for the geometry.
+     *
+     * @see Geometry#parametrize()
+     */
+    public Geometry parametrize(Geometry geom) throws OperationException {
+        if (geom.isEmpty() || geom.getRepresentation() != Representation.ANALYTIC) {
+            return geom;
+        }
+        return switch (geom) {
+            case Sphere                cdt -> Parametrize.sphere(cdt);
+            case Ellipsoid             cdt -> Parametrize.ellipsoid(cdt);
+            case Cylinder              cdt -> Parametrize.cylinder(cdt);
+            case Capsule               cdt -> Parametrize.capsule(cdt);
+            case BBox                  cdt -> Parametrize.box(cdt);
+            case OBBox                 cdt -> Parametrize.box(cdt);
+            case Prism                 cdt -> cdt.toExtrusion();
+            case GeometryCollection<?> cdt -> convertElements(cdt, this::parametrize);
+            default -> throw new UnsupportedOperationException(
+                    "No exact parametric form is known for " + geom.getGeometryType() + " geometries.");
+        };
+    }
+
+    /**
+     * Returns an approximation of the geometry at the {@linkplain Representation#DISCRETE discrete} level or below.
+     *
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>Curves are replaced by their {@linkplain Curve#asLine(Quantity, Quantity) linear approximation}.</li>
+     *   <li>Curve polygons are replaced by polygons whose rings are linear approximations of the curves.</li>
+     *   <li>B-spline surfaces are replaced by TINs whose vertices are sampled on the surface.</li>
+     *   <li>A prism is replaced by the {@linkplain Prism#toExtrusion() extrusion} of its discretized base.</li>
+     *   <li>The elements of a collection are converted one by one.</li>
+     *   <li>Other {@linkplain Representation#ANALYTIC analytic} geometries are
+     *       {@linkplain #parametrize(Geometry) parametrized} first.</li>
+     *   <li>Other geometries already at the discrete level or below are returned unchanged.</li>
+     * </ul>
      *
      * @param  geom     the geometry to convert.
-     * @param  spacing  maximal distance along a curve between two points of its line strip,
-     *                  or zero or {@code null} for no limit.
-     * @param  offset   maximal distance between a curve and its line strip, or zero or {@code null} for no limit.
-     *                  If both the spacing and the offset are zero, a default precision is used.
-     * @return equivalent primitive, all attributes are copied.
-     *  can be a Primitive or MultiPrimitive
+     * @param  spacing  maximal distance along the geometry between two adjacent vertices, or zero or {@code null}.
+     * @param  offset   maximal distance between the geometry and the result, or zero or {@code null}.
+     * @return the geometry at the discrete level or below.
+     * @throws UnsupportedOperationException if the discretization of the geometry type is not supported.
+     *
+     * @see Geometry#discretize(Quantity, Quantity)
      */
-    public Geometry toPrimitive(Geometry geom, Quantity<?> spacing, Quantity<?> offset) {
-        if (geom instanceof MeshPrimitive) {
-            //Does nothing, geometry is already a Primitive.
-            //Collections of primitives are handled by the collection case below.
+    public Geometry discretize(Geometry geom, Quantity<?> spacing, Quantity<?> offset) throws OperationException {
+        if (geom.isEmpty()) {
             return geom;
-        } else if (geom instanceof Point cdt) {
-            return ToPrimitive.toPrimitive(cdt);
-        } else if (geom instanceof Curve cdt) {
-            //also handles line strings, which are densified if a spacing is given.
-            return ToPrimitive.toPrimitive(cdt.asLine(spacing, offset));
-        } else if (geom instanceof Polygon cdt) {
-            return ToPrimitive.toPrimitive(cdt);
-        } else if (geom instanceof PolyhedralSurface<?> cdt) {
-            //also handles TIN, which is a polyhedral surface of triangles.
-            return ToPrimitive.toPrimitive(cdt);
-        } else if (geom instanceof Polyhedron cdt) {
-            return ToPrimitive.toPrimitive(cdt);
-        } else if (geom instanceof Prism cdt) {
-            //a prism is converted to the line string, surface or solid covered by its extrusion.
-            return toPrimitive(cdt.toExtrusion(), spacing, offset);
-        } else if (geom instanceof GeometryCollection<?> cdt) {
-            final GeometryType elementType = cdt.getElementType();
-            switch (elementType) {
-                case LINESTRING : return ToPrimitive.toPrimitiveLine((GeometryCollection<LineString>) cdt, spacing, offset);
-                case POINT : return ToPrimitive.toPrimitivePoint((GeometryCollection<Point>) cdt);
-                default : return ToPrimitive.toPrimitive(cdt, spacing, offset);
-            }
         }
+        /*
+         * Case order matters: the first matching case is selected.
+         * Mesh primitives are checked before curves and collections
+         * because the points and lines primitives are also of those types.
+         */
+        return switch (geom) {
+            case MeshPrimitive         cdt -> cdt;
+            case Curve                 cdt -> cdt.asLine(spacing, offset);
+            case CurvePolygon          cdt -> discretize(cdt, spacing, offset);
+            case BSplineSurface        cdt -> new BSplineSampler(cdt).sample(spacing, offset);
+            case Prism                 cdt -> discretize(cdt, spacing, offset);
+            case GeometryCollection<?> cdt -> convertElements(cdt, (element) -> discretize(element, spacing, offset));
+            default -> switch (geom.getRepresentation()) {
+                case EMPTY, DISCRETE, TESSELLATED -> geom;
+                // The parametric form is never analytic, otherwise `parametrize` throws an exception.
+                case ANALYTIC -> discretize(parametrize(geom), spacing, offset);
+                default -> throw new UnsupportedOperationException(
+                        "Discretization of " + geom.getGeometryType() + " geometries is not supported yet.");
+            };
+        };
+    }
 
-        throw new UnsupportedOperationException();
+    /**
+     * Returns a polygon whose rings are the linear approximations of the rings of the given curve polygon.
+     */
+    private static Polygon discretize(CurvePolygon geom, Quantity<?> spacing, Quantity<?> offset) {
+        final LinearRing exterior = discretizeRing(geom.getExteriorRing(), spacing, offset);
+        final List<LinearRing> interiors = new ArrayList<>();
+        for (final Curve ring : geom.getInteriorRings()) {
+            interiors.add(discretizeRing(ring, spacing, offset));
+        }
+        return GeometryFactory.DEFAULT.createPolygon(exterior, interiors);
+    }
+
+    /**
+     * Returns the linear approximation of the given closed curve as a linear ring.
+     */
+    private static LinearRing discretizeRing(Curve ring, Quantity<?> spacing, Quantity<?> offset) {
+        final LineString line = ring.asLine(spacing, offset);
+        if (line instanceof LinearRing cdt) {
+            return cdt;
+        }
+        return GeometryFactory.DEFAULT.createLinearRing(line.getDataPoints());
+    }
+
+    /**
+     * Returns the extrusion of the given prism after the discretization of its base.
+     */
+    private Geometry discretize(Prism geom, Quantity<?> spacing, Quantity<?> offset) {
+        final Geometry base = geom.getBase();
+        final Geometry discreteBase = discretize(base, spacing, offset);
+        final Prism prism = (discreteBase == base) ? geom
+                : GeometryFactory.DEFAULT.createPrism(discreteBase, geom.getExtrusionRange(), geom.getExtrusionCrs());
+        return prism.toExtrusion();
+    }
+
+    /**
+     * Converts the given geometry to mesh primitives, for use in GPU geometric models.
+     *
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>Mesh primitives and empty geometries are returned unchanged.</li>
+     *   <li>Curves are converted to line strips with {@link Curve#asLine(Quantity, Quantity)},
+     *       which receives the given spacing and offset.</li>
+     *   <li>Geometries above the {@linkplain Representation#DISCRETE discrete} level which are not curves
+     *       are {@linkplain #discretize(Geometry, Quantity, Quantity) discretized} first.</li>
+     *   <li>All attributes are copied.</li>
+     * </ul>
+     *
+     * @param  geom     the geometry to convert.
+     * @param  spacing  maximal distance along the geometry between two adjacent vertices, or zero or {@code null}.
+     * @param  offset   maximal distance between the geometry and the result, or zero or {@code null}.
+     * @return a mesh primitive or a collection of mesh primitives.
+     * @throws UnsupportedOperationException if the tessellation of the geometry type is not supported.
+     *
+     * @see Geometry#tessellate(Quantity, Quantity)
+     */
+    public Geometry tessellate(Geometry geom, Quantity<?> spacing, Quantity<?> offset) throws OperationException {
+        if (geom.isEmpty()) {
+            return geom;
+        }
+        /*
+         * Case order matters: the first matching case is selected.
+         * Mesh primitives are checked before curves and collections
+         * because the points and lines primitives are also of those types.
+         */
+        return switch (geom) {
+            case MeshPrimitive         cdt -> cdt;
+            case Point                 cdt -> Tessellate.tessellate(cdt);
+            case Curve                 cdt -> Tessellate.tessellate(cdt.asLine(spacing, offset));
+            case Polygon               cdt -> Tessellate.tessellate(cdt);
+            case PolyhedralSurface<?>  cdt -> Tessellate.tessellate(cdt);
+            case Polyhedron            cdt -> Tessellate.tessellate(cdt);
+            case GeometryCollection<?> cdt -> tessellate(cdt, spacing, offset);
+            default -> switch (geom.getRepresentation()) {
+                case ANALYTIC, PARAMETRIC -> tessellate(discretize(geom, spacing, offset), spacing, offset);
+                default -> throw new UnsupportedOperationException(
+                        "Tessellation of " + geom.getGeometryType() + " geometries is not supported yet.");
+            };
+        };
+    }
+
+    /**
+     * Converts the given collection to mesh primitives.
+     * Collections of points or line strings are merged in a single primitive when possible.
+     */
+    @SuppressWarnings("unchecked")
+    private static Geometry tessellate(GeometryCollection<?> geom, Quantity<?> spacing, Quantity<?> offset) {
+        return switch (geom.getElementType()) {
+            case LINESTRING -> Tessellate.tessellateLines((GeometryCollection<LineString>) geom, spacing, offset);
+            case POINT      -> Tessellate.tessellatePoints((GeometryCollection<Point>) geom);
+            default         -> Tessellate.tessellate(geom, spacing, offset);
+        };
+    }
+
+    /**
+     * Applies the given conversion on each element of the given collection.
+     * The element type of the collection is kept if all converted elements are still of that type.
+     *
+     * @param  geom       the collection to convert.
+     * @param  converter  the conversion to apply on each element.
+     * @return the collection of converted elements, or the given collection if no element changed.
+     */
+    private static Geometry convertElements(GeometryCollection<?> geom, UnaryOperator<Geometry> converter) {
+        final int count = geom.getNumGeometries();
+        final Geometry[] elements = new Geometry[count];
+        GeometryType elementType = geom.getElementType();
+        boolean changed = false;
+        for (int i = 0; i < count; i++) {
+            final Geometry element = geom.getGeometryN(i);
+            final Geometry converted = converter.apply(element);
+            changed |= (converted != element);
+            if (!elementType.isInstance(converted)) {
+                elementType = GeometryType.GEOMETRY;
+            }
+            elements[i] = converted;
+        }
+        if (!changed) {
+            return geom;
+        }
+        return GeometryFactory.DEFAULT.createGeometryCollection(elementType, geom.getCoordinateReferenceSystem(), elements);
+    }
+
+    /**
+     * Returns the given geometry in normal form, where the parts which have no intrinsic order are in a canonical order.
+     *
+     * @param  geom  the geometry to normalize.
+     * @return the geometry in normal form.
+     *
+     * @see Geometry#normalized()
+     */
+    public Geometry normalize(Geometry geom) {
+        return Normalize.normalize(geom);
     }
 
     /**
@@ -706,8 +1044,52 @@ public final class GeometryProcessor {
      * @return the result as a geometry of this package.
      */
     private static Geometry fromJTS(org.locationtech.jts.geom.Geometry result, Geometry source) {
+        result = oriented(result);
         result.setUserData(source.getCoordinateReferenceSystem());
         return Geometries.fromJTS(result, true);
+    }
+
+    /**
+     * Returns the given JTS geometry with the rings of its polygons oriented as {@link Polygon} requires:
+     * exterior rings counter-clockwise and interior rings clockwise. JTS overlays build exterior rings clockwise.
+     *
+     * @param  geometry  the geometry computed by JTS.
+     * @return the geometry with oriented rings.
+     */
+    private static org.locationtech.jts.geom.Geometry oriented(final org.locationtech.jts.geom.Geometry geometry) {
+        final org.locationtech.jts.geom.GeometryFactory factory = geometry.getFactory();
+        if (geometry instanceof org.locationtech.jts.geom.Polygon polygon) {
+            if (polygon.isEmpty()) {
+                return polygon;
+            }
+            final org.locationtech.jts.geom.LinearRing[] holes = new org.locationtech.jts.geom.LinearRing[polygon.getNumInteriorRing()];
+            for (int i = 0; i < holes.length; i++) {
+                holes[i] = oriented(polygon.getInteriorRingN(i), false);
+            }
+            return factory.createPolygon(oriented(polygon.getExteriorRing(), true), holes);
+        }
+        if (geometry instanceof org.locationtech.jts.geom.MultiPolygon multi) {
+            final org.locationtech.jts.geom.Polygon[] parts = new org.locationtech.jts.geom.Polygon[multi.getNumGeometries()];
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = (org.locationtech.jts.geom.Polygon) oriented(multi.getGeometryN(i));
+            }
+            return factory.createMultiPolygon(parts);
+        }
+        if (geometry.getClass() == org.locationtech.jts.geom.GeometryCollection.class) {
+            final org.locationtech.jts.geom.Geometry[] parts = new org.locationtech.jts.geom.Geometry[geometry.getNumGeometries()];
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = oriented(geometry.getGeometryN(i));
+            }
+            return factory.createGeometryCollection(parts);
+        }
+        return geometry;
+    }
+
+    /**
+     * Returns the given ring, reversed if needed for being counter-clockwise or clockwise.
+     */
+    private static org.locationtech.jts.geom.LinearRing oriented(final org.locationtech.jts.geom.LinearRing ring, final boolean ccw) {
+        return (org.locationtech.jts.algorithm.Orientation.isCCW(ring.getCoordinateSequence()) == ccw) ? ring : ring.reverse();
     }
 
 }

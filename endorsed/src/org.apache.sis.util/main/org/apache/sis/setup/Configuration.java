@@ -34,8 +34,8 @@ import org.apache.sis.util.internal.shared.MetadataServices;
  * Those methods can be used in final applications, but should not be used by libraries
  * in order to avoid interfering with user's settings.
  *
- * <h2>Other system-wide configuration</h2>
- * The following methods have system-wide effects on Apache SIS configuration,
+ * <h2>Methods having a system-wide effect on Apache <abbr>SIS</abbr> configuration</h2>
+ * The following methods have system-wide effects on Apache <abbr>SIS</abbr> configuration,
  * but are not yet controlled through this {@code Configuration} class:
  *
  * <ul>
@@ -198,6 +198,12 @@ public final class Configuration {
      * itself a {@linkplain Runtime#addShutdownHook(Thread) shutdown hook} to the Java Virtual Machine.
      * This method may be useful in embedded environments that do not allow the use of shutdown hooks,
      * or when waiting for the <abbr>JVM</abbr> shutdown is overly conservative.
+     *
+     * <p>If Apache <abbr>SIS</abbr> is shared by several applications (for example, if the <abbr>JAR</abbr>
+     * files are in the Tomcat {@code lib/} directory or a Jetty server classpath), invoking this method during
+     * the undeployment of one application would shutdown <abbr>SIS</abbr> for all other applications.
+     * This risk can be mitigated by checking if <abbr>SIS</abbr> was loaded by the application class loader.
+     * The current version of Apache <abbr>SIS</abbr> doesn't do this check.</p>
      *
      * <h4>Complete shutdown of Derby database</h4>
      * This method shutdowns only the databases used by Apache <abbr>SIS</abbr>.

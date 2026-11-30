@@ -109,7 +109,6 @@ public abstract class AbstractVectorTest {
         testDot(vector);
         testDistance(vector);
         testVectorTo(vector);
-        testTransformFunction(vector);
         testNaNInfinite(tuple);
         testUnsignedArithmetic(tuple);
         testNewVectorOperations(tuple);
@@ -379,7 +378,7 @@ public abstract class AbstractVectorTest {
      */
     private void testCross(Vector<?> vector) {
         if (vector.getDimension() != 3) return;
-        final Vector<?> second = new Vector3D.Double(5, 5, 5);
+        final Vector<?> second = Vector.of(5.0, 5.0, 5.0);
         final double[] expected = Vectors.cross(vector.toArrayDouble(), second.toArrayDouble());
         assertArrayEquals(expected, vector.cross(second).toArrayDouble(), TOLERANCE);
     }
@@ -397,16 +396,6 @@ public abstract class AbstractVectorTest {
     }
 
     /**
-     * Test applying a function on a vector.
-     */
-    private void testTransformFunction(Vector<?> vector) {
-        assertSame(vector, vector.transform((v) -> v));
-        assertEquals(vector.getDimension(), (int) vector.transform(Vector::getDimension));
-        final Vector<?> scaled = vector.transform((v) -> v.scale(2));
-        assertArrayEquals(Vectors.scale(vector.toArrayDouble(), 2), scaled.toArrayDouble(), TOLERANCE);
-    }
-
-    /**
      * Test distance between two vectors.
      */
     private void testDistance(Vector<?> vector) {
@@ -418,6 +407,13 @@ public abstract class AbstractVectorTest {
         assertEquals(Vectors.length(diff), vector.distance(second), TOLERANCE);
         assertEquals(0, vector.distance(vector), TOLERANCE);
         assertThrows(IllegalArgumentException.class, () -> vector.distance(Vector.of(new double[vector.getDimension() + 1])));
+        double rectilinear = 0;
+        for (final double d : diff) {
+            rectilinear += Math.abs(d);
+        }
+        assertEquals(rectilinear, vector.distanceRectilinear(second), TOLERANCE);
+        assertEquals(0, vector.distanceRectilinear(vector), TOLERANCE);
+        assertThrows(IllegalArgumentException.class, () -> vector.distanceRectilinear(Vector.of(new double[vector.getDimension() + 1])));
     }
 
     /**
@@ -510,6 +506,8 @@ public abstract class AbstractVectorTest {
         assertNewVector(vector, original, vector.multiply(second),    Vectors.multiply(v, s), TOLERANCE);
         assertNewVector(vector, original, vector.divide(second),      Vectors.divide(v, s), TOLERANCE);
         assertNewVector(vector, original, vector.scale(3),            Vectors.scale(v, 3), TOLERANCE);
+        assertNewVector(vector, original, vector.combine(1.0, second, 3), Vectors.add(v, Vectors.scale(s, 3)), TOLERANCE);
+        assertEquals(Vectors.shortestAngle(v, s), vector.shortestAngle(second), 1e-15, "shortestAngle");
         assertNewVector(vector, original, vector.perpendicular(unit), perpendicular, TOLERANCE);
         assertNewVector(vector, original, vector.lerp(second, 0.5),   Vectors.lerp(v, s, 0.5, null), TOLERANCE);
         assertNewVector(vector, original, vector.transform(MathTransforms.scale(factors)), Vectors.scale(v, 3), TOLERANCE);

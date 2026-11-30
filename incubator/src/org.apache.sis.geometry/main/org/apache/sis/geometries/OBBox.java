@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries;
 
+import javax.measure.Quantity;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
@@ -23,7 +24,7 @@ import org.apache.sis.geometries.internal.shared.SinglePositionDataPoints;
 import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.Vector;
-import org.apache.sis.maths.Vector3D;
+import org.apache.sis.measure.Quantities;
 
 
 /**
@@ -69,6 +70,14 @@ public final class OBBox extends AbstractGeometry {
     @Override
     public int getTopologicDimension() {
         return isEmpty() ? -1 : getDimension();
+    }
+
+    /**
+     * @return an OBBOX is ANALYTIC
+     */
+    @Override
+    public Representation getRepresentation() {
+        return Representation.ANALYTIC;
     }
 
     @Override
@@ -196,15 +205,81 @@ public final class OBBox extends AbstractGeometry {
     }
 
     /**
+     * Returns the {@linkplain #getCenter() center} of this box.
+     *
+     * @see "ISO 19107:2019 section 6.4.4.8"
+     */
+    @Override
+    public Point getCentroid() {
+        return GeometryFactory.DEFAULT.createPoint(crs, center.toArrayDouble());
+    }
+
+    /**
+     * Returns the sum of the areas of the six faces of this box.
+     *
+     * <ul>
+     *   <li>The axes need not be orthogonal: the faces are then parallelograms.</li>
+     * </ul>
+     *
+     * @return area of this box.
+     *
+     * @see "ISO 19107:2019 section 6.4.28.3"
+     */
+    public Quantity<?> getArea() {
+        final double area = 8 * (xAxis.cross(yAxis).length()
+                               + yAxis.cross(zAxis).length()
+                               + zAxis.cross(xAxis).length());
+        return Quantities.create(area, Geometries.getAreaUnit(this));
+    }
+
+    /**
+     * Returns the volume of this box.
+     *
+     * <ul>
+     *   <li>The axes need not be orthogonal: the box is then a parallelepiped.</li>
+     * </ul>
+     *
+     * @return volume of this box.
+     *
+     * @see "ISO 19107:2019 section 6.4.28.4"
+     */
+    public Quantity<?> getVolume() {
+        final double volume = 8 * Math.abs(xAxis.dot(yAxis.cross(zAxis)));
+        return Quantities.create(volume, Geometries.getVolumeUnit(this));
+    }
+
+    /**
+     * Returns the position of this box nearest to the given position.
+     * A position inside this box is its own nearest position.
+     *
+     * <ul>
+     *   <li>The axes of this box shall be orthogonal.</li>
+     * </ul>
+     *
+     * @param  position  the position for which to find the nearest position.
+     * @return the position of this box nearest to the given position.
+     */
+    public Vector<?> nearest(final Vector<?> position) {
+        final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(center);
+        Vector<?> nearest = center.copy(DataType.DOUBLE);
+        for (final Vector<?> axis : new Vector<?>[] {xAxis, yAxis, zAxis}) {
+            // Coordinate of the position along the axis, from -1 to 1 inside the box.
+            final double t = Math.clamp(offset.dot(axis) / axis.lengthSquare(), -1, 1);
+            nearest = nearest.combine(1, axis, t);
+        }
+        return nearest;
+    }
+
+    /**
      * Build oriented bbox from given envelope.
      * @param env
      */
     public void fromEnvelope(Envelope env) {
         setCoordinateReferenceSystem(env.getCoordinateReferenceSystem());
-        center = new Vector3D.Double(env.getMedian(0), env.getMedian(1), env.getMedian(2));
-        xAxis = new Vector3D.Double(env.getSpan(0) / 2.0, 0.0, 0.0);
-        yAxis = new Vector3D.Double(0.0, env.getSpan(1) / 2.0, 0.0);
-        zAxis = new Vector3D.Double(0.0, 0.0, env.getSpan(2) / 2.0);
+        center = Vector.of(env.getMedian(0), env.getMedian(1), env.getMedian(2));
+        xAxis = Vector.of(env.getSpan(0) / 2.0, 0.0, 0.0);
+        yAxis = Vector.of(0.0, env.getSpan(1) / 2.0, 0.0);
+        zAxis = Vector.of(0.0, 0.0, env.getSpan(2) / 2.0);
     }
 
     /**

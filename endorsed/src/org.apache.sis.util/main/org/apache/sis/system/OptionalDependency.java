@@ -40,12 +40,10 @@ public abstract class OptionalDependency extends SystemListener {
     /**
      * Creates a new optional dependency.
      *
-     * @param module  a constant from the {@link Modules} class which identify the module that need the optional dependency.
      * @param dependency  the name of the optional module on which the specified {@code module} depends.
      */
     @SuppressWarnings("this-escape")            // This class is internal API.
-    protected OptionalDependency(final String module, final String dependency) {
-        super(module);
+    protected OptionalDependency(final String dependency) {
         this.dependency = dependency;
         SystemListener.add(this);
     }

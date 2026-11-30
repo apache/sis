@@ -18,6 +18,7 @@ package org.apache.sis.maths;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.opengis.util.FactoryException;
@@ -103,6 +104,17 @@ public class NDArraysTest {
     }
 
     /**
+     * Tests the grouping of arrays of one tuple each.
+     */
+    @Test
+    public void testGroupSingleTuple() throws FactoryException {
+        final Array group = NDArrays.group(NDArrays.of(1, 5.0), NDArrays.of(2, 6.0, 7.0));
+        assertEquals(1, group.getLength());
+        assertEquals(3, group.getSampleSystem().getSize());
+        assertArrayEquals(new double[] {5, 6, 7}, group.toArrayDouble());
+    }
+
+    /**
      * Test array group size different
      */
     @Test
@@ -134,5 +146,55 @@ public class NDArraysTest {
         });
 
         assertEquals(100, distinct.size());
+    }
+
+    /**
+     * Two clusters of four tuples, around (0.5 0.5) and (10.5 0.5).
+     */
+    private static Array twoClusters() {
+        return NDArrays.of(2, 0.0, 0,  10, 0,  1, 0,  11, 0,  0, 1,  10, 1,  1, 1,  11, 1);
+    }
+
+    /**
+     * Tests {@link NDArrays#medianCut(Array, int)}: the group with the largest span is split at the median of that span.
+     */
+    @Test
+    public void testMedianCut() {
+        final Array array = twoClusters();
+        List<Array> groups = NDArrays.medianCut(array, 2);
+        assertEquals(2, groups.size());
+        assertArrayEquals(new double[] { 0,0,  0,1,  1,0,  1,1}, groups.get(0).toArrayDouble());
+        assertArrayEquals(new double[] {10,0, 10,1, 11,0, 11,1}, groups.get(1).toArrayDouble());
+
+        groups = NDArrays.medianCut(array, 3);
+        assertEquals(3, groups.size());
+        assertArrayEquals(new double[] { 0,0,  0,1}, groups.get(0).toArrayDouble());
+        assertArrayEquals(new double[] {10,0, 10,1, 11,0, 11,1}, groups.get(1).toArrayDouble());
+        assertArrayEquals(new double[] { 1,0,  1,1}, groups.get(2).toArrayDouble());
+    }
+
+    /**
+     * Identical tuples stay in the same group, so there are fewer groups than requested.
+     */
+    @Test
+    public void testMedianCutIdenticalTuples() {
+        final Array array = NDArrays.of(2, 5.0, 5,  6, 5,  5, 5,  5, 5);
+        final List<Array> groups = NDArrays.medianCut(array, 4);
+        assertEquals(2, groups.size());
+        assertArrayEquals(new double[] {5,5, 5,5, 5,5}, groups.get(0).toArrayDouble());
+        assertArrayEquals(new double[] {6,5}, groups.get(1).toArrayDouble());
+        assertTrue(NDArrays.medianCut(NDArrays.of(2, new double[0]), 4).isEmpty());
+    }
+
+    /**
+     * Tests {@link NDArrays#kMeans(Array, int, int)}. The median cut gives the initial groups {0 1} and {2 3 100},
+     * then the values 2 and 3 move to the cluster of the first mean.
+     */
+    @Test
+    public void testKMeans() {
+        final Array array = NDArrays.of(1, 0.0, 1, 2, 3, 100);
+        assertArrayEquals(new double[] {0.5, 35},  NDArrays.kMeans(array, 2, 0).toArrayDouble());
+        assertArrayEquals(new double[] {1.5, 100}, NDArrays.kMeans(array, 2, 10).toArrayDouble());
+        assertArrayEquals(new double[] {0.5, 0.5,  10.5, 0.5}, NDArrays.kMeans(twoClusters(), 2, 10).toArrayDouble());
     }
 }

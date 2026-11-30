@@ -69,7 +69,7 @@ final class GroundSpacing {
         columns = new double[height];
         rows    = new double[height];
         try {
-            final CoordinateReferenceSystem crs = grid.getCoordinateReferenceSystem();
+            final CoordinateReferenceSystem crs = grid.getReferenceSystem();
             final MathTransform gridToCRS = grid.getGridToCRS(PixelInCell.CELL_CENTER);
             final Unit<?> unit = crs.getCoordinateSystem().getAxis(0).getUnit();
             final GeodeticCalculator calculator = Units.isLinear(unit) ? null : GeodeticCalculator.create(crs);

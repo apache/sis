@@ -166,7 +166,7 @@ public abstract class Initializer {
         }
 
         /**
-         * Invoked when the JVM is shutting down, or when the Servlet or OSGi bundle is uninstalled.
+         * Invoked when the <abbr>JVM</abbr> is shutting down or when the module is removed from a container.
          * This method forgets the data source and unregisters the listener from the JNDI context.
          * Note that there is no need to shutdown a HDQLDB or Derby engine since this shutdown is
          * only for {@link DataSource} obtained from JNDI context, in which case shuting down the
@@ -452,7 +452,7 @@ public abstract class Initializer {
     }
 
     /**
-     * Invoked when the <abbr>JVM</abbr> is shutting down, or when the Servlet or OSGi bundle is uninstalled.
+     * Invoked when the <abbr>JVM</abbr> is shutting down or when the module is removed from a container.
      * This method shutdowns the database.
      *
      * @throws ReflectiveOperationException if the shutdown process requires reflection and that operation failed.

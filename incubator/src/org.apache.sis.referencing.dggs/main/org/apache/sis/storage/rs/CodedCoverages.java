@@ -43,7 +43,7 @@ public final class CodedCoverages {
      * View given grid coverage as a DiscreteGlobalGridResource.
      */
     public static CodedResource viewAsDggrs(GenericName name, GridCoverageResource base, DiscreteGlobalGridReferenceSystem dggrs) throws DataStoreException, IncommensurableException, TransformException, FactoryException {
-        final CoordinateReferenceSystem baseCrs = base.getGridGeometry().getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem baseCrs = base.getGridGeometry().getReferenceSystem();
         if (CRS.isHorizontalCRS(baseCrs)) {
             //use a more efficient implementation
             return new GridAsDiscreteGlobalGridResource(dggrs, base);

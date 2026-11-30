@@ -536,7 +536,7 @@ final class CoverageResource extends AbstractGridCoverageResource {
             throw new DataStoreException("Coveragejson only support linear grid to CRS transform without rotation or shearing");
         }
 
-        final CoordinateReferenceSystem crs = gridGeometry.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem crs = gridGeometry.getReferenceSystem();
         int crsIdx = 0;
         for (CoordinateReferenceSystem scrs : CRS.getSingleComponents(crs)) {
             final int gridIdx = gridToCrsIndex.get(crsIdx);

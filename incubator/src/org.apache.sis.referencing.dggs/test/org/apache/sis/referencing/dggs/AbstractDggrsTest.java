@@ -50,7 +50,6 @@ import org.apache.sis.storage.rs.CodeIterator;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 
@@ -173,7 +172,6 @@ public abstract class AbstractDggrsTest {
         }
     }
 
-    @Disabled //TODO does not pass for all H3 and Healpix cells yet
     @Test
     public void testSearchEnvelope() throws TransformException, IncommensurableException {
 
@@ -190,14 +188,13 @@ public abstract class AbstractDggrsTest {
 
     }
 
-    @Disabled //TODO does not pass for all A5 cells yet
     @Test
     public void testPickingInCellGeometry() throws TransformException, IncommensurableException {
 
         final List<Zone> rootZoneIds = dggrs.getGridSystem().getHierarchy().getGrids().get(0).getZones().toList();
         final DiscreteGlobalGridReferenceSystem.Coder coder = dggrs.createCoder();
 
-        final GeodeticCalculator calculator = GeodeticCalculator.create(dggrs.getGridSystem().getCrs());
+        final GeodeticCalculator calculator = GeodeticCalculator.create(dggrs.getGridSystem().getCoordinateReferenceSystem());
 
         for (Zone zone : rootZoneIds) {
             final List<Zone> candidates = zone.getChildrenAtRelativeDepth(3).toList();

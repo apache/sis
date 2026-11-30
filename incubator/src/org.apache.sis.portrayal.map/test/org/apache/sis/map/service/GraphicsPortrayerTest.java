@@ -88,7 +88,7 @@ public class GraphicsPortrayerTest {
 
         final Feature feature = ft.newInstance();
         LineString geom = GF.createLineString(new Coordinate[]{new Coordinate(0,0), new Coordinate(0,90)});
-        geom.setUserData(WORLD.getCoordinateReferenceSystem());
+        geom.setUserData(WORLD.getReferenceSystem());
         feature.setPropertyValue("geom", geom);
 
         final FeatureSet featureSet = new MemoryFeatureSet(null, ft, Arrays.asList(feature));
@@ -125,7 +125,7 @@ public class GraphicsPortrayerTest {
 
         final Feature feature = ft.newInstance();
         LineString geom = GF.createLineString(new Coordinate[]{new Coordinate(0,0), new Coordinate(0,90)});
-        geom.setUserData(WORLD.getCoordinateReferenceSystem());
+        geom.setUserData(WORLD.getReferenceSystem());
         feature.setPropertyValue(AttributeConvention.IDENTIFIER, "test-1");
         feature.setPropertyValue("geom", geom);
 
@@ -165,7 +165,7 @@ public class GraphicsPortrayerTest {
 
         final Feature feature = ft.newInstance();
         LineString geom = GF.createLineString(new Coordinate[]{new Coordinate(0,0), new Coordinate(0,90)});
-        geom.setUserData(WORLD.getCoordinateReferenceSystem());
+        geom.setUserData(WORLD.getReferenceSystem());
         feature.setPropertyValue("geom", geom);
 
         final FeatureSet featureSet = new MemoryFeatureSet(null, ft, Arrays.asList(feature));

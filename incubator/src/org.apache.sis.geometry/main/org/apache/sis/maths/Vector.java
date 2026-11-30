@@ -16,7 +16,6 @@
  */
 package org.apache.sis.maths;
 
-import java.util.function.Function;
 import org.opengis.geometry.DirectPosition;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
@@ -53,6 +52,11 @@ import org.opengis.referencing.operation.TransformException;
  * {@link #lerpAccurate(Vector, double)} computes {@code (1-t)*this + t*other} with compensated arithmetic: the result
  * is correctly rounded in most cases, but monotonicity is not guaranteed at the scale of one ulp because
  * {@code 1-t} is rounded.</p>
+ *
+ * <h2>Conversion to integer arrays</h2>
+ * {@code toArrayByte}, {@code toArrayShort} and {@code toArrayInt} cast the values with the Java rules.
+ * Integer values which do not fit in the target type keep their low bits, as a cast from {@code long} does.
+ * For unsigned int vectors, {@code toArrayInt} gives the stored bits.
  *
  * @author Johann Sorel (Geomatys)
  */
@@ -658,12 +662,11 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      * @throws IllegalArgumentException if a vector size is not 3
      */
     default Vector3D.Double cross(Vector<?> other) {
-        if (getDimension() != 3 || other.getDimension() != 3) {
-            throw new IllegalArgumentException("vector and other size must be 3.");
-        }
+        AbstractVector.ensureDimension(this, 3);
+        AbstractVector.ensureDimension(other, 3);
         final double x = get(0), y = get(1), z = get(2);
         final double ox = other.get(0), oy = other.get(1), oz = other.get(2);
-        return new Vector3D.Double(
+        return Vector.of(
                 (y * oz) - (z * oy),
                 (z * ox) - (x * oz),
                 (x * oy) - (y * ox));
@@ -680,12 +683,11 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      * @throws IllegalArgumentException if a vector size is not 3
      */
     default Vector3D.Double crossAccurate(Vector<?> other) {
-        if (getDimension() != 3 || other.getDimension() != 3) {
-            throw new IllegalArgumentException("vector and other size must be 3.");
-        }
+        AbstractVector.ensureDimension(this, 3);
+        AbstractVector.ensureDimension(other, 3);
         final double x = get(0), y = get(1), z = get(2);
         final double ox = other.get(0), oy = other.get(1), oz = other.get(2);
-        return new Vector3D.Double(
+        return Vector.of(
                 LinearCombination.of(y, oz, -z, oy),
                 LinearCombination.of(z, ox, -x, oz),
                 LinearCombination.of(x, oy, -y, ox));
@@ -752,6 +754,51 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
     }
 
     /**
+     * Rectilinear distance between this vector and the other vector, both seen as points.
+     * This is the sum of the absolute coordinate differences, also known as the Manhattan
+     * or taxicab distance.
+     *
+     * @param other second point, of the same dimension
+     * @return rectilinear distance
+     * @throws IllegalArgumentException if vectors do not have the same dimension
+     */
+    default double distanceRectilinear(Vector<?> other) {
+        AbstractVector.ensureDimension(other, getDimension());
+        double sum = 0;
+        for (int i = 0, n = getDimension(); i < n; i++) {
+            sum += Math.abs(get(i) - other.get(i));
+        }
+        return sum;
+    }
+
+    /**
+     * Computes the shortest angle between this vector and the other vector.
+     * See {@link Vectors#shortestAngle(double[], double[])} for the formula, which keeps
+     * full precision for nearly parallel and nearly opposite vectors.
+     *
+     * @param other second vector, of the same dimension
+     * @return shortest angle in radians, or NaN if a vector has a length of zero
+     * @throws IllegalArgumentException if vectors do not have the same dimension
+     */
+    default double shortestAngle(Vector<?> other) {
+        AbstractVector.ensureDimension(other, getDimension());
+        final double lengthThis  = length();
+        final double lengthOther = other.length();
+        if (lengthThis == 0 || lengthOther == 0) {
+            return Double.NaN;
+        }
+        double difference = 0;
+        double sum = 0;
+        for (int i = 0, n = getDimension(); i < n; i++) {
+            final double a = get(i) * lengthOther;
+            final double b = other.get(i) * lengthThis;
+            difference += (a - b) * (a - b);
+            sum += (a + b) * (a + b);
+        }
+        return 2 * Math.atan2(Math.sqrt(difference), Math.sqrt(sum));
+    }
+
+    /**
      * Increase size of the tuple by one value.
      *
      * @param d last dimension value
@@ -805,7 +852,7 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      * @param b coefficient of the other vector
      * @return new vector
      */
-    private T combination(double a, Vector<?> other, double b) {
+    default T combine(double a, Vector<?> other, double b) {
         final double[] values = new double[getDimension()];
         for (int i = 0; i < values.length; i++) {
             values[i] = a * get(i) + b * other.get(i);
@@ -814,9 +861,9 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
     }
 
     /**
-     * Same as {@link #combination(double, Vector, double)} but computed with compensated arithmetic.
+     * Same as {@link #combine(double, Vector, double)} but computed with compensated arithmetic.
      */
-    private T combinationAccurate(double a, Vector<?> other, double b) {
+    default T combineAccurate(double a, Vector<?> other, double b) {
         final double[] values = new double[getDimension()];
         for (int i = 0; i < values.length; i++) {
             values[i] = LinearCombination.of(a, get(i), b, other.get(i));
@@ -931,7 +978,7 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      */
     default T perpendicular(Vector<?> unit) {
         AbstractVector.ensureDimension(unit, getDimension());
-        return combination(1, unit, -dot(unit));
+        return combine(1, unit, -dot(unit));
     }
 
     /**
@@ -944,7 +991,7 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      */
     default T vectorTo(Vector<?> other) {
         AbstractVector.ensureDimension(other, getDimension());
-        return combination(-1, other, 1);
+        return combine(-1, other, 1);
     }
 
     /**
@@ -977,7 +1024,7 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      */
     default T lerpAccurate(Vector<?> other, double ratio) {
         AbstractVector.ensureDimension(other, getDimension());
-        return combinationAccurate(1 - ratio, other, ratio);
+        return combineAccurate(1 - ratio, other, ratio);
     }
 
     /**
@@ -1005,7 +1052,7 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      *         which case they define no unique arc to interpolate along
      */
     default T slerp(Vector<?> other, double ratio) {
-        return AbstractVector.slerp(this, other, ratio, (a, b) -> combination(a, other, b));
+        return AbstractVector.slerp(this, other, ratio, (a, b) -> combine(a, other, b));
     }
 
     /**
@@ -1033,19 +1080,6 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
      */
     default T transform(Transform trs) {
         return (T) Vectors.create(trs.transform(toArrayDouble(), new double[trs.getOutputDimensions()]), getDataType());
-    }
-
-    /**
-     * Apply the given function on this vector and return its result.
-     * This is a convenience method for chaining operations, for example
-     * {@code v.transform(Foo::bar)._normalize()}. This vector is unchanged.
-     *
-     * @param <R> type of the function result
-     * @param fn function to apply on this vector, not null
-     * @return function result
-     */
-    default <R> R transform(Function<? super T, ? extends R> fn) {
-        return fn.apply((T) this);
     }
 
     /**

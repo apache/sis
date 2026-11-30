@@ -1,0 +1,149 @@
+= Disjoint
+:description: Test cases of GeometryProcessor.disjoint(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+`input` and `other` are disjoint when they have no position in common.
+This is the negation of `intersects`.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ───────────────────────────────────────────────────────────
+
+== empty-point
+
+The empty set has no position in common with any geometry.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+result:: `true`
+
+== point-empty
+
+The empty set has no position in common with any geometry, whatever the operand order.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+result:: `true`
+
+== empty-empty
+
+Two empty sets have no position in common.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+result:: `true`
+
+// ─── Points ──────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+Two distinct points at the same position are not disjoint: the result depends on the positions, not on the instances.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+result:: `false`
+
+== point-other-position
+
+Two points at different positions are disjoint.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+result:: `true`
+
+== point-other-position-reversed
+
+Disjunction is symmetric: swapping the two points gives the same result.
+
+input:: `G_POINT [20 15]`
+other:: `G_POINT [10 5]`
+result:: `true`
+
+// ─── Points against curves and surfaces ──────────────────────────────────────
+
+== point-outside-square
+
+A point outside the square has no position in common with it.
+
+input:: `G_POINT [20 20]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== point-inside-square
+
+A point strictly inside the square is in its interior.
+
+input:: `G_POINT [5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+== point-in-hole
+
+A point strictly inside the hole of a polygon is outside that polygon.
+
+input:: `G_POINT [5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [4 4, 6 4, 6 6, 4 6, 4 4])`
+result:: `true`
+
+== point-off-line
+
+A point far from a line has no position in common with it.
+
+input:: `G_POINT [20 20]`
+other:: `G_LINESTRING [0 0, 10 0]`
+result:: `true`
+
+// ─── Curves ──────────────────────────────────────────────────────────────────
+
+== line-parallel
+
+Two parallel lines at a distance of 20 are disjoint.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_LINESTRING [0 20, 10 20]`
+result:: `true`
+
+== line-shared-end
+
+Two lines meeting only at an end point they have in common are not disjoint.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_LINESTRING [0 0, 10 10]`
+result:: `false`
+
+== line-far-square
+
+A line at a distance of 10 above the square is disjoint from it.
+
+input:: `G_LINESTRING [0 20, 10 20]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+// ─── Surfaces ────────────────────────────────────────────────────────────────
+
+== square-disjoint
+
+Two squares far from each other are disjoint.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20])`
+result:: `true`
+
+== square-touching
+
+Two squares sharing a whole edge have the positions of that edge in common.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([10 0, 20 0, 20 10, 10 10, 10 0])`
+result:: `false`
+
+== multipolygon-line-inside
+
+A line strictly inside one polygon of a collection is not disjoint from the collection.
+
+input:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0]), G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20]))`
+other:: `G_LINESTRING [2 5, 8 5]`
+result:: `false`

@@ -33,7 +33,7 @@ import static org.apache.sis.util.internal.shared.Constants.NANOS_PER_SECOND;
 public final class Shutdown extends Thread {
     /**
      * Non-null if a shutdown hook is already registered. That shutdown hook is not necessarily {@link #hook}.
-     * It may be an OSGi or Servlet shutdown hook instead, as notified by {@link #setContainer(String)}.
+     * It may be a Servlet shutdown hook instead, as notified by {@link #setContainer(String)}.
      *
      * @see #setContainer(String)
      */
@@ -104,7 +104,7 @@ public final class Shutdown extends Thread {
     }
 
     /**
-     * Registers a code to execute at JVM shutdown time, or if SIS library is unloaded from a container such as OSGi.
+     * Registers a code to execute at JVM shutdown time, or if SIS library is unloaded from a web container.
      * The resources will be disposed at shutdown time in reverse order (most recently added resources disposed first).
      *
      * <p>The same resource shall not be added twice.</p>
@@ -151,7 +151,7 @@ public final class Shutdown extends Thread {
 
     /**
      * Unregisters the supervisor MBean, executes the disposal tasks and shutdowns the {@code org.apache.sis.util} threads.
-     * This method may be invoked at JVM shutdown, or if a container like OSGi is unloading the <abbr>SIS</abbr> library.
+     * This method may be invoked at JVM shutdown, or if a container such as Jakarta is unloading the <abbr>SIS</abbr> library.
      *
      * @param  caller  the class invoking this method (used for logging purpose), or {@code null} if this method
      *         is invoked at JVM shutdown time (in which case the logging system is not available anymore).

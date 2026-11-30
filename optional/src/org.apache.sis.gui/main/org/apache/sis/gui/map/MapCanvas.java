@@ -404,7 +404,7 @@ public abstract class MapCanvas extends PlanarCanvas {
 
     /**
      * Sets the objective bounds and/or the zoom level and objective CRS to use for the initial view of data.
-     * The {@code visibleArea} {@linkplain GridGeometry#getCoordinateReferenceSystem() CRS} defines the initial
+     * The {@code visibleArea} {@linkplain GridGeometry#getReferenceSystem() CRS} defines the initial
      * {@linkplain #setObjectiveCRS(CoordinateReferenceSystem, DirectPosition) objective CRS} of this canvas.
      * The {@code visibleArea} {@linkplain GridGeometry#getEnvelope() envelope} defines the (usually constant)
      * {@linkplain #setObjectiveBounds(Envelope) objective bounds} of this canvas.
@@ -1437,7 +1437,7 @@ public abstract class MapCanvas extends PlanarCanvas {
                 }
                 if (objectiveCRS == null) {
                     if (init != null && init.isDefined(GridGeometry.CRS)) {
-                        objectiveCRS = init.getCoordinateReferenceSystem();
+                        objectiveCRS = init.getReferenceSystem();
                     } else {
                         Optional<Identifier> id = getContentIdentifier();
                         if (id.isPresent()) {

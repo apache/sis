@@ -78,7 +78,7 @@ public final class CodeTransforms {
      * @throws FactoryException
      */
     public static GridGeometry slice(GridGeometry base, CoordinateReferenceSystem crs) throws FactoryException {
-        final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(base.getCoordinateReferenceSystem(), true);
+        final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(base.getReferenceSystem(), true);
         int idx = 0;
         for (SingleCRS s : singles) {
             if (s == crs) {
@@ -119,7 +119,7 @@ public final class CodeTransforms {
         }
 
         @Override
-        public ReferenceSystem getRS() {
+        public ReferenceSystem getReferenceSystem() {
             return rs;
         }
 
@@ -185,8 +185,8 @@ public final class CodeTransforms {
         }
 
         @Override
-        public ReferenceSystem getRS() {
-            return grid.isDefined(GridGeometry.CRS) ? grid.getCoordinateReferenceSystem() : null;
+        public ReferenceSystem getReferenceSystem() {
+            return grid.isDefined(GridGeometry.CRS) ? grid.getReferenceSystem() : null;
         }
 
         @Override
@@ -243,7 +243,7 @@ public final class CodeTransforms {
 
             int idx = 0;
             int crsSize = 0;
-            final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(grid.getCoordinateReferenceSystem(), true);
+            final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(grid.getReferenceSystem(), true);
             final List<CoordinateReferenceSystem> toAgg = new ArrayList<>();
             for (ReferenceSystem rs : singleComponents) {
                 CoordinateReferenceSystem crs = (CoordinateReferenceSystem) rs;
@@ -309,7 +309,7 @@ public final class CodeTransforms {
         }
 
         @Override
-        public ReferenceSystem getRS() {
+        public ReferenceSystem getReferenceSystem() {
             return rs;
         }
 
@@ -389,11 +389,11 @@ public final class CodeTransforms {
             this.trs2 = trs2;
             dimension1 = trs1.getDimension();
             dimension = dimension1 + trs2.getDimension();
-            rs = ReferenceSystems.createCompound(trs1.getRS(), trs2.getRS());
+            rs = ReferenceSystems.createCompound(trs1.getReferenceSystem(), trs2.getReferenceSystem());
         }
 
         @Override
-        public ReferenceSystem getRS() {
+        public ReferenceSystem getReferenceSystem() {
             return rs;
         }
 

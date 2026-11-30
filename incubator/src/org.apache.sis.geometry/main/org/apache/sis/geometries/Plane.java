@@ -22,6 +22,9 @@ import org.opengis.annotation.UML;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.geometry.Envelope;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
+import org.apache.sis.maths.DataType;
+import org.apache.sis.maths.Matrix;
+import org.apache.sis.maths.MatrixND;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.SampleSystem;
@@ -86,6 +89,49 @@ public final class Plane extends AbstractGeometry{
         this.normal = normal;
     }
 
+    /**
+     * Returns the plane best fitting the given positions, which minimizes the sum of their squared distances
+     * to the plane. The plane passes by the centroid of the positions, and its normal is the direction in which
+     * the positions are the least spread: the eigenvector of the smallest eigenvalue of their covariance matrix.
+     *
+     * <ul>
+     *   <li>The direction of the normal is arbitrary, a plane having no side.</li>
+     *   <li>The normal is arbitrary among several ones if the positions are aligned.</li>
+     * </ul>
+     *
+     * @param  points  the positions to fit, at least one.
+     * @return the plane best fitting the positions.
+     * @throws IllegalArgumentException if there is no position.
+     *
+     * @see Matrix#symmetricEigen()
+     */
+    public static Plane fit(final DataPoints points) {
+        final int count = points.size();
+        if (count == 0) {
+            throw new IllegalArgumentException("No position to fit.");
+        }
+        Vector<?> centroid = points.getPosition(0).copy(DataType.DOUBLE);
+        for (int i = 1; i < count; i++) {
+            centroid = centroid.add(points.getPosition(i));
+        }
+        centroid = centroid.scale(1.0 / count);
+        final int dimension = centroid.getDimension();
+        final Matrix<?> covariance = MatrixND.create(dimension, dimension);
+        for (int r = 0; r < dimension; r++) {
+            covariance.set(r, r, 0);
+        }
+        for (int i = 0; i < count; i++) {
+            final Vector<?> offset = points.getPosition(i).copy(DataType.DOUBLE).subtract(centroid);
+            for (int r = 0; r < dimension; r++) {
+                for (int c = 0; c < dimension; c++) {
+                    covariance.set(r, c, covariance.get(r, c) + offset.get(r) * offset.get(c));
+                }
+            }
+        }
+        final Vector<?> normal = covariance.symmetricEigen().vectors()[0];
+        return new Plane(points.getCoordinateReferenceSystem(), centroid, normal);
+    }
+
     @Override
     public GeometryType getGeometryType() {
         return GeometryType.PLANE;
@@ -94,6 +140,14 @@ public final class Plane extends AbstractGeometry{
     @Override
     public int getTopologicDimension() {
         return getDimension();
+    }
+
+    /**
+     * @return an Plane is ANALYTIC
+     */
+    @Override
+    public Representation getRepresentation() {
+        return Representation.ANALYTIC;
     }
 
     public DataPoints getDataPoints() {
@@ -114,6 +168,61 @@ public final class Plane extends AbstractGeometry{
 
     public void setNormal(Vector<?> normal) {
         this.normal = normal;
+    }
+
+    /**
+     * Returns the distance from this plane to the given position.
+     *
+     * <ul>
+     *   <li>The sizes of a {@linkplain #isQuad() quad} are ignored: the plane is taken as infinite.</li>
+     * </ul>
+     *
+     * @param  position  the position to measure, of the dimension of this plane.
+     * @return the distance, in the units of the coordinate system axes.
+     */
+    public double distance(final Vector<?> position) {
+        return Math.abs(offset(position)) / normal.length();
+    }
+
+    /**
+     * Returns the position of this plane nearest to the given position.
+     *
+     * <ul>
+     *   <li>The sizes of a {@linkplain #isQuad() quad} are ignored: the plane is taken as infinite.</li>
+     * </ul>
+     *
+     * @param  position  the position to project, of the dimension of this plane.
+     * @return the orthogonal projection of the position on this plane.
+     */
+    public Vector<?> project(final Vector<?> position) {
+        return position.copy(DataType.DOUBLE).combine(1, normal, -offset(position) / normal.lengthSquare());
+    }
+
+    /**
+     * Returns the mirror image of the given position through this plane.
+     *
+     * @param  position  the position to reflect, of the dimension of this plane.
+     * @return the position at the same distance on the other side of this plane.
+     */
+    public Vector<?> reflect(final Vector<?> position) {
+        return position.copy(DataType.DOUBLE).combine(1, normal, -2 * offset(position) / normal.lengthSquare());
+    }
+
+    /**
+     * Returns the angle between the given direction and this plane.
+     *
+     * @param  direction  the direction to measure, of the dimension of this plane.
+     * @return the angle in radians, from 0 for a direction in this plane to π/2 for a direction along the normal.
+     */
+    public double angle(final Vector<?> direction) {
+        return Math.abs(Math.PI / 2 - direction.shortestAngle(normal));
+    }
+
+    /**
+     * Returns the dot product of the normal with the vector from the position of this plane to the given position.
+     */
+    private double offset(final Vector<?> position) {
+        return normal.dot(position.copy(DataType.DOUBLE).subtract(getPosition()));
     }
 
     /**

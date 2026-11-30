@@ -81,7 +81,7 @@ public class CoverageJsonStoreTest {
                     DimensionNameType.valueOf("t")},
                         new long[]{0,0,0,0}, new long[]{2,1,0,0}, true);
                 assertEquals(expectedExtent, result.getExtent());
-                assertEquals(CRS.compound(CommonCRS.WGS84.geographic3D(), CommonCRS.Temporal.JAVA.crs()), result.getCoordinateReferenceSystem());
+                assertEquals(CRS.compound(CommonCRS.WGS84.geographic3D(), CommonCRS.Temporal.JAVA.crs()), result.getReferenceSystem());
                 //TODO test transform
             }
 

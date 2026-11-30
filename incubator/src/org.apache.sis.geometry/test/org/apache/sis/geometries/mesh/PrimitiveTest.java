@@ -234,4 +234,47 @@ public class PrimitiveTest extends GeometryTest {
         assertArrayEquals(new int[]{0,1,0, 2,3,0, 4,5,0}, p0.getPositions().toArrayInt());
         assertArrayEquals(new int[]{4,5,0, 0,1,0, 2,3,0}, p1.getPositions().toArrayInt());
     }
+
+    /**
+     * Creates a unit square in the plane <var>z</var> = 0 made of two triangles,
+     * with the normal (0 0 1) and the given texture coordinates.
+     */
+    private static MeshPrimitive square(final double... texCoords) {
+        final MeshPrimitive primitive = new MeshPrimitive.Triangles();
+        primitive.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), 0,0,0,  1,0,0,  1,1,0,  0,1,0));
+        primitive.setNormals(NDArrays.of(3, 0,0,1,  0,0,1,  0,0,1,  0,0,1));
+        primitive.setTexCoords(0, NDArrays.of(2, texCoords));
+        primitive.setIndex(NDArrays.ofUnsigned(1, 0, 1, 2,  0, 2, 3));
+        return primitive;
+    }
+
+    /**
+     * Tests {@link MeshPrimitive#computeTangents()}: the tangent follows the increasing <var>u</var> texture coordinate,
+     * and the handedness is -1 when the texture is mirrored.
+     */
+    @Test
+    public void testComputeTangents() {
+        MeshPrimitive primitive = square(0,0,  1,0,  1,1,  0,1);
+        primitive.computeTangents();
+        assertArrayEquals(new float[] {1,0,0,1,  1,0,0,1,  1,0,0,1,  1,0,0,1}, primitive.getTangents().toArrayFloat(), 1E-6f);
+
+        primitive = square(0,0,  -1,0,  -1,1,  0,1);
+        primitive.computeTangents();
+        assertArrayEquals(new float[] {-1,0,0,-1,  -1,0,0,-1,  -1,0,0,-1,  -1,0,0,-1}, primitive.getTangents().toArrayFloat(), 1E-6f);
+
+        primitive = square(0,0,  0,1,  1,1,  1,0);
+        primitive.computeTangents();
+        assertArrayEquals(new float[] {0,1,0,-1,  0,1,0,-1,  0,1,0,-1,  0,1,0,-1}, primitive.getTangents().toArrayFloat(), 1E-6f);
+    }
+
+    /**
+     * The tangents need texture coordinates.
+     */
+    @Test
+    public void testComputeTangentsWithoutTexCoords() {
+        final MeshPrimitive primitive = new MeshPrimitive.Triangles();
+        primitive.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), 0,0,0,  1,0,0,  1,1,0));
+        primitive.setNormals(NDArrays.of(3, 0,0,1,  0,0,1,  0,0,1));
+        assertThrows(IllegalStateException.class, primitive::computeTangents);
+    }
 }

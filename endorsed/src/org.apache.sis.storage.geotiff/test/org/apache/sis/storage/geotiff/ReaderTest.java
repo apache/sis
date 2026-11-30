@@ -126,14 +126,14 @@ public class ReaderTest extends TestCase {
     private void readAndVerify(final boolean tiled, final String filename) throws DataStoreException {
         try (GeoTiffStore ds = createStore(filename)) {
             final GridCoverageResource resource = assertInstanceOf(GridCoverageResource.class, assertSingleton(ds.components()));
-            assertInstanceOf(ProjectedCRS.class, resource.getGridGeometry().getCoordinateReferenceSystem());
+            assertInstanceOf(ProjectedCRS.class, resource.getGridGeometry().getReferenceSystem());
             if (!tiled) {
                 assertTrue(assertInstanceOf(TiledResource.class, resource).getTileMatrixSets().isEmpty());
                 return;
             }
             final String name = filename.substring(0, filename.lastIndexOf('.'));
             final TileMatrixSet pyramid = assertSingleton(assertInstanceOf(TiledResource.class, resource).getTileMatrixSets());
-            assertSame(resource.getGridGeometry().getCoordinateReferenceSystem(), pyramid.getCoordinateReferenceSystem());
+            assertSame(resource.getGridGeometry().getReferenceSystem(), pyramid.getCoordinateReferenceSystem());
             assertEquals(name + ":1:TMS", pyramid.getIdentifier().toString());
             assertFalse(pyramid.getEnvelope().isEmpty());
 

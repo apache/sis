@@ -25,9 +25,9 @@
  *
  * <h2>Declaring the data source in a web container</h2>
  * The {@link org.apache.sis.metadata.sql.internal.shared.Initializer#getDataSource()} method gets the unique,
- * SIS-wide, data source for JDBC connection to the {@code $SIS_DATA/Databases/SpatialMetadata}.
+ * SIS-wide, data source for <abbr>JDBC</abbr> connection to the {@code $SIS_DATA/Databases/SpatialMetadata}.
  * The method Javadoc describes the steps for fetching that data source.
- * When used in a JavaEE container, the data source can be configured as below:
+ * When used in a Servlet container, the data source can be configured as below:
  *
  * <ol class="verbose">
  *   <li><p>Make the JDBC driver available to the web container and its applications. On Tomcat, this

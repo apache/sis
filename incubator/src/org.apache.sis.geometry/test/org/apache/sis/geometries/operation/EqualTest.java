@@ -16,77 +16,44 @@
  */
 package org.apache.sis.geometries.operation;
 
-import org.apache.sis.geometries.Geometry;
+import java.util.stream.Stream;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
  * Tests the {@code equal} operations of {@link GeometryProcessor}.
+ * The test cases are declared in {@code EqualTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class EqualTest extends AbstractD9IMTest {
+public class EqualTest {
     /**
-     * The inputs and expected result of a single test of {@code equal(Geometry, Geometry)}.
-     *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * Creates a new test case.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Boolean expected,
-                            Class<? extends Exception> error)
-    {
+    public EqualTest() {
     }
 
     /**
-     * All test cases of {@code equal(Geometry, Geometry)}.
+     * Returns the test cases declared in {@code EqualTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
+     *
+     * @return the test cases.
      */
-    private static final TestCase[] ENTRIES = {
-        // The empty set being unique, any two empty geometries are equal and nothing else is.
-        new TestCase(EMPTY_1,      EMPTY_1,        true,  null),
-        new TestCase(EMPTY_1,      EMPTY_2,        true,  null),
-        new TestCase(EMPTY_1,      NON_EMPTY,      false, null),
-        new TestCase(NON_EMPTY,    EMPTY_1,        false, null),
-        // points
-        new TestCase(POINT_A,      POINT_A,        true,  null),
-        new TestCase(POINT_A,      POINT_A_BIS,    true,  null),
-        new TestCase(POINT_A,      POINT_B,        false, null),
-        /*
-         * Equality compares the positions, not the identity nor the way the geometry was built.
-         */
-        new TestCase(SQUARE,       SQUARE_BIS,     true,  null),
-        new TestCase(SQUARE,       SQUARE_OVERLAP, false, null),
-        new TestCase(SQUARE,       SQUARE_INNER,   false, null),
-        new TestCase(LINE_BOTTOM,  LINE_COLLINEAR, false, null),
-        new TestCase(POINT_CENTER, POINT_ON_EDGE,  false, null),
-        /*
-         * A surface and its own boundary are not equal: one is a surface, the other a curve.
-         */
-        new TestCase(SQUARE,       LINE_BOTTOM,    false, null)
-    };
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(EqualTest.class, "EqualTest.adoc");
+    }
 
     /**
-     * Tests {@code equal(Geometry, Geometry)} on all declared test cases.
+     * Tests {@code equal(Geometry, Geometry)} on one test case.
+     *
+     * @param test  the test case.
      */
-    @Test
-    public void testEqual() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final boolean result = new GeometryProcessor().equal(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testEqual(final AsciiDocTestCase test) {
+        test.assertRelation(new GeometryProcessor()::equal);
     }
 }

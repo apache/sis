@@ -24,7 +24,6 @@ import org.apache.sis.util.ObjectConverter;
 import org.apache.sis.util.UnconvertibleObjectException;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.system.Reflect;
-import org.apache.sis.system.Modules;
 
 
 /**
@@ -70,10 +69,10 @@ public final class SystemRegistry extends ConverterRegistry {
          * because the set of reachable `module-info.class` files may have changed.
          * If any converters were registered by explicit calls to `register(…)`,
          * then those converters are lost. This is of concern only for applications
-         * using a container framework such as Servlet or OSGi.
+         * using a container framework such as Jakarta.
          * See package javadoc for more information.
          */
-        SystemListener.add(new SystemListener(Modules.UTILITIES) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 INSTANCE.clear();
             }

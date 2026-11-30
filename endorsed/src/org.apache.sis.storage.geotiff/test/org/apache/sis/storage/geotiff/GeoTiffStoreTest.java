@@ -147,7 +147,7 @@ public final class GeoTiffStoreTest extends DataStoreTestCase {
                 GridCoverageResource r = assertSingleton(assertInstanceOf(GeoTiffStore.class, store).components());
                 GridGeometry gg = r.getGridGeometry();
                 assertEquals(3, gg.getDimension());
-                assertAxisDirectionsEqual(gg.getCoordinateReferenceSystem().getCoordinateSystem(),
+                assertAxisDirectionsEqual(gg.getReferenceSystem().getCoordinateSystem(),
                         AxisDirection.EAST, AxisDirection.NORTH, AxisDirection.DOWN);
 
                 assertGridToCornerEquals(

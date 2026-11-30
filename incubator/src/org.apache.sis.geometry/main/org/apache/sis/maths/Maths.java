@@ -60,6 +60,33 @@ public final class Maths {
     private static final double INCIRCLE_ERROR_FACTOR = 8.0;
 
     /**
+     * Returns the volume of the ball of radius 1 in a space of the given dimension:
+     * 2 in 1 dimension, π in 2 dimensions, 4π∕3 in 3 dimensions.
+     *
+     * <ul>
+     *   <li>The measure of the unit sphere bounding that ball is <var>n</var> times this volume.</li>
+     *   <li>Computed by the recurrence <var>V</var>(<var>n</var>) = 2π∕<var>n</var>⋅<var>V</var>(<var>n</var>−2)
+     *       from <var>V</var>(0) = 1 and <var>V</var>(1) = 2, which avoids the Gamma function.</li>
+     * </ul>
+     *
+     * @param  dimension  number of dimensions of the space, zero or positive.
+     * @return volume of the unit ball.
+     * @throws IllegalArgumentException if the dimension is negative.
+     */
+    public static double unitBallVolume(final int dimension) {
+        if (dimension < 0) {
+            throw new IllegalArgumentException("Negative dimension: " + dimension);
+        }
+        int n = (dimension % 2 == 0) ? 0 : 1;
+        double volume = (n == 0) ? 1 : 2;
+        while (n < dimension) {
+            n += 2;
+            volume *= 2 * Math.PI / n;
+        }
+        return volume;
+    }
+
+    /**
      * Calculate normal of triangle made of given 3 points.
      *
      * @param a first triangle point
@@ -870,20 +897,6 @@ public final class Maths {
     }
 
     /**
-     * Test if a point is inside given triangle.
-     *
-     * @param a first triangle point
-     * @param b second triangle point
-     * @param c third triangle point
-     * @param p point to test
-     * @return true if point is inside triangle
-     */
-    public static boolean inTriangle(double[] a, double[] b, double[] c, double[] p){
-        final double[] bary = getBarycentricValue(a, b, c, p);
-        return bary[1] >= 0.0 && bary[2] >= 0.0 && (bary[1] + bary[2]) <= 1.0;
-    }
-
-    /**
      * Test if a point is inside given triangle, its edges and corners included. Only X,Y ordinates are used.
      * Robust variant : the side of the point compared to each edge is computed with
      * {@link #lineSide(Vector, Vector, Vector)}, without division.
@@ -912,31 +925,6 @@ public final class Maths {
     }
 
     /**
-     * Calculate the barycentric value in triangle for given point.
-     *
-     * @param a first triangle point
-     * @param b second triangle point
-     * @param c third triangle point
-     * @param p point to test
-     * @return Vector barycentric values
-     */
-    public static double[] getBarycentricValue(final double[] a, final double[] b, final double[] c, final double[] p){
-        final double[] v0 = Vectors.subtract(b, a);
-        final double[] v1 = Vectors.subtract(c, a);
-        final double[] v2 = Vectors.subtract(p, a);
-        final double d00 = dot(v0, v0);
-        final double d01 = dot(v0,v1);
-        final double d11 = dot(v1,v1);
-        final double d20 = dot(v2,v0);
-        final double d21 = dot(v2,v1);
-        final double denom = d00 * d11 - d01 * d01;
-        final double v = (d11 * d20 - d01 * d21) / denom;
-        final double w = (d00 * d21 - d01 * d20) / denom;
-        final double u = 1.0f - v - w;
-        return new double[]{u, v, w};
-    }
-
-    /**
      * Calculate constant D of a plan.
      * Same as normal.dot(point).
      *
@@ -946,20 +934,6 @@ public final class Maths {
      */
     public static double calculatePlanD(double[] normal, double[] pointOnPlan){
         return Vectors.dot(normal, pointOnPlan);
-    }
-
-    /**
-     * Calculate projection of a point on a plan.
-     *
-     * @param point point to project
-     * @param planNormal plan normal
-     * @param planD plan D constant
-     * @return projected point
-     */
-    public static double[] projectPointOnPlan(double[] point, double[] planNormal, double planD){
-        double[] va = Vectors.subtract(point, Vectors.scale(planNormal,planD) );
-        double d = Vectors.dot(planNormal, va);
-        return Vectors.subtract(va, Vectors.scale(planNormal, d));
     }
 
     /**

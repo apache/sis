@@ -32,6 +32,7 @@ import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.curve.LinearRing;
 import org.apache.sis.geometries.internal.shared.Curves;
 import org.apache.sis.geometries.internal.shared.DefaultTriangle;
+import org.apache.sis.geometries.operation.Distance;
 import org.apache.sis.geometries.operation.simplify.greedyinsert.WTriangle;
 import org.apache.sis.geometries.operation.triangulate.delaunay.OrientedTriangle;
 import org.apache.sis.maths.DataType;
@@ -208,6 +209,53 @@ public sealed interface Triangle extends Polygon
      */
     default Point interpolate(double[] weights) {
         return getExteriorRing().getDataPoints().viewInterpolatedPoint(new int[] {0, 1, 2}, weights);
+    }
+
+    /**
+     * Returns the point of this triangle nearest to the given position, with the attributes of this triangle
+     * interpolated at that point.
+     *
+     * @param  position  the position for which to find the nearest point.
+     * @return the point of this triangle nearest to the given position, independent of this triangle.
+     *
+     * @see Distance#nearestOnTriangle(Vector, Vector, Vector, Vector)
+     */
+    default Point nearest(Vector<?> position) {
+        final DataPoints corners = getExteriorRing().getDataPoints();
+        return corners.getInterpolatedPoint(new int[] {0, 1, 2}, Distance.nearestOnTriangle(position,
+                corners.getPosition(0), corners.getPosition(1), corners.getPosition(2)));
+    }
+
+    /**
+     * Returns the barycentric weights of the given position relative to the three corners of this triangle.
+     *
+     * <ul>
+     *   <li>Computed in all dimensions of the coordinate system. A position outside the plane
+     *       of this triangle gets the weights of its projection on that plane.</li>
+     *   <li>The weights sum to 1. Some of them are negative if the position is outside this triangle.</li>
+     *   <li>The weights are NaN if this triangle is degenerate.</li>
+     * </ul>
+     *
+     * @param  position  the position for which to compute the weights.
+     * @return barycentric weight of each corner, in the order of the corners.
+     *
+     * @see #interpolate(double[])
+     */
+    default double[] getBarycentricValue(Vector<?> position) {
+        final DataPoints corners = getExteriorRing().getDataPoints();
+        final Vector<?> origin = corners.getPosition(0).copy(DataType.DOUBLE);
+        final Vector<?> edge1  = corners.getPosition(1).copy(DataType.DOUBLE).subtract(origin);
+        final Vector<?> edge2  = corners.getPosition(2).copy(DataType.DOUBLE).subtract(origin);
+        final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(origin);
+        final double d11 = edge1.dot(edge1);
+        final double d12 = edge1.dot(edge2);
+        final double d22 = edge2.dot(edge2);
+        final double p1  = offset.dot(edge1);
+        final double p2  = offset.dot(edge2);
+        final double denominator = d11 * d22 - d12 * d12;
+        final double v = (d22 * p1 - d12 * p2) / denominator;
+        final double w = (d11 * p2 - d12 * p1) / denominator;
+        return new double[] {1 - v - w, v, w};
     }
 
     /**

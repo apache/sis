@@ -16,97 +16,47 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
-import org.apache.sis.geometries.GeometryCollection;
-import org.apache.sis.geometries.GeometryType;
-import org.apache.sis.geometries.Point;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code symDifference} operations of {@link GeometryProcessor}.
+ * Tests the {@code symDifference} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code SymDifferenceTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class SymDifferenceTest extends AbstractD9IMTest {
+public class SymDifferenceTest {
     /**
-     * The inputs and expected result of a single test of {@code symDifference(Geometry, Geometry)}.
+     * Creates a new test case.
+     */
+    public SymDifferenceTest() {
+    }
+
+    /**
+     * Returns the test cases declared in {@code SymDifferenceTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(SymDifferenceTest.class, "SymDifferenceTest.adoc");
     }
 
     /**
-     * All test cases of {@code symDifference(Geometry, Geometry)}.
+     * Tests {@code symDifference(Geometry, Geometry)} on one test case of {@code SymDifferenceTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        // (∅ − A) ∪ (A − ∅) = A: the result is the operand which is not empty.
-        new TestCase(EMPTY_1,   NON_EMPTY,   NON_EMPTY,    null),
-        new TestCase(NON_EMPTY, EMPTY_1,     NON_EMPTY,    null),
-        new TestCase(EMPTY_1,   EMPTY_2,     EMPTY_2,      null),
-        new TestCase(POINT_A,   POINT_A_BIS, EMPTY_RESULT, null)
-    };
-
-    /**
-     * Tests {@code symDifference(Geometry, Geometry)} on all declared test cases.
-     */
-    @Test
-    public void testSymDifference() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().symDifference(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testSymDifference(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final Geometry other = test.geometry("other");
+        test.assertGeometry(() -> new GeometryProcessor().symDifference(input, other));
     }
-
-    /**
-     * Tests {@code symDifference(Geometry, Geometry)} on two points at different positions.
-     * No position belongs to both points, therefore the result shall contain both of them,
-     * in an unspecified order.
-     */
-    @Test
-    public void testDistinctPoints() {
-        final Geometry result = new GeometryProcessor().symDifference(POINT_A, POINT_B);
-        assertInstanceOf(GeometryCollection.class, result, "No position is shared by the two points.");
-        final GeometryCollection<Point> points = (GeometryCollection<Point>) result;
-        assertEquals(GeometryType.POINT, points.getElementType());
-        assertEquals(CRS_2D, points.getCoordinateReferenceSystem());
-        assertEquals(2, points.getNumGeometries());
-        assertPositionsEqual(points, POINT_A, POINT_B);
-    }
-
-    /**
-     * Tests {@code symDifference(Geometry, Geometry)} on two surfaces. The symmetric difference
-     * keeps what belongs to exactly one of the two surfaces, which is their union less what they
-     * have in common.
-     */
-    @Test
-    public void testSymDifferenceOfSurfaces() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertEquals(150, areaOf(processor.symDifference(SQUARE, SQUARE_OVERLAP)), TOLERANCE, "Two squares of area 100 sharing an area of 25: 175 of union less 25 in common.");
-        assertEquals(200, areaOf(processor.symDifference(SQUARE, SQUARE_DISJOINT)), TOLERANCE, "Two disjoint squares belong to exactly one of the two operands.");
-        assertEquals(96, areaOf(processor.symDifference(SQUARE, SQUARE_INNER)), TOLERANCE, "A square less the square of area 4 it contains.");
-        assertTrue(processor.symDifference(SQUARE, SQUARE_BIS).isEmpty(), "Every position of a square belongs to both operands when they are equal.");
-    }
-
 }

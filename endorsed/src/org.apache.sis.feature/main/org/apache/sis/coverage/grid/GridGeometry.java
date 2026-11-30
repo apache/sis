@@ -53,6 +53,7 @@ import org.apache.sis.geometry.AbstractEnvelope;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.geometry.ImmutableEnvelope;
 import org.apache.sis.geometry.ImmutableDirectPosition;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coordinate.DefaultCoordinateMetadata;
 import org.apache.sis.referencing.IdentifiedObjects;
 import org.apache.sis.referencing.crs.AbstractCRS;
@@ -112,7 +113,7 @@ import org.opengis.coordinate.MismatchedDimensionException;
  *       which may be inferred from the grid extent and the georeferenced envelope.</li>
  *   <li>A {@linkplain #getEnvelope() georeferenced envelope}, which can be inferred
  *       from the grid extent and the <i>grid to CRS</i> transform.</li>
- *   <li>An optional {@linkplain #getCoordinateReferenceSystem() Coordinate Reference System} (CRS)
+ *   <li>An optional {@linkplain #getReferenceSystem() Coordinate Reference System} (CRS)
  *       specified as part of the georeferenced envelope.
  *       This CRS is the target of the <i>grid to CRS</i> transform.</li>
  *   <li>An <em>estimation</em> of {@link #getResolution(boolean) grid resolution} along each CRS axes,
@@ -130,12 +131,12 @@ import org.opengis.coordinate.MismatchedDimensionException;
  *
  * <h2>Non-linear referencing</h2>
  * A key property is the {@linkplain #getGridToCRS(PixelInCell) "grid to CRS"} conversion,
- * which defines how to map pixel coordinates to "real world" coordinates such as latitudes and longitudes.
+ * which defines how to map pixel coordinates to real world coordinates such as latitudes and longitudes.
  * This relationship is often linear (an affine transform), but {@linkplain #isConversionLinear not necessarily};
  * {@code GridGeometry} accepts non-linear conversions as well. Non-linear conversions may occur with images
  * using {@linkplain org.apache.sis.referencing.operation.builder.LocalizationGridBuilder localization grids},
  * but non-linear conversions should not be used for expressing map projections (projections should be specified
- * in the {@linkplain #getCoordinateReferenceSystem() Coordinate Reference System} (CRS) instead).
+ * in the {@linkplain #getReferenceSystem() Coordinate Reference System} (CRS) instead).
  *
  * <p>Some applications cannot handle non-linear "grid to CRS" conversions.
  * For example, encoding an image in a GeoTIFF file is much simpler if the "grid to CRS" conversion is linear.
@@ -148,9 +149,10 @@ import org.opengis.coordinate.MismatchedDimensionException;
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Johann Sorel (Geomatys)
  * @version 1.8
+ *
  * @since SIS 1.0
  */
-public class GridGeometry implements LenientComparable, Serializable {
+public class GridGeometry extends Domain implements LenientComparable, Serializable {
     /**
      * Serial number for inter-operability with different versions.
      */
@@ -160,7 +162,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * A bitmask to specify the validity of the Coordinate Reference System property.
      *
      * @see #isDefined(int)
-     * @see #getCoordinateReferenceSystem()
+     * @see #getReferenceSystem()
      */
     public static final int CRS = 1;
 
@@ -189,7 +191,7 @@ public class GridGeometry implements LenientComparable, Serializable {
     public static final int GRID_TO_CRS = 8;
 
     /**
-     * A bitmask to specify the validity of the "real world" coordinates of cell at indices (0, 0, …, 0).
+     * A bitmask to specify the validity of the real world coordinates of cell at indices (0, 0, …, 0).
      *
      * @see #getOrigin()
      * @since SIS 1.5
@@ -238,7 +240,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * The spatiotemporal extent in units of the <abbr>CRS</abbr>, or {@code null} if unknown.
      * If non-null, this envelope is usually the grid {@link #extent} {@linkplain #gridToCRS transformed}
      * to real world coordinates, with the lower coordinates inclusive and the upper coordinates exclusive.
-     * The Coordinate Reference System (CRS) of this envelope defines the "real world" CRS of this grid geometry.
+     * The Coordinate Reference System (CRS) of this envelope defines the real world CRS of this grid geometry.
      *
      * @see #CRS
      * @see #ENVELOPE
@@ -247,7 +249,7 @@ public class GridGeometry implements LenientComparable, Serializable {
     protected final ImmutableEnvelope envelope;
 
     /**
-     * The conversion from grid indices to "real world" coordinates, or {@code null} if unknown.
+     * The conversion from grid indices to real world coordinates, or {@code null} if unknown.
      * If non-null, the conversion shall map {@linkplain PixelInCell#CELL_CENTER cell center}.
      * This conversion is usually, but not necessarily, affine.
      *
@@ -447,14 +449,14 @@ public class GridGeometry implements LenientComparable, Serializable {
      */
 
     /**
-     * Creates a new grid geometry from a grid extent and a mapping from cell coordinates to "real world" coordinates.
+     * Creates a new grid geometry from a grid extent and a mapping from cell coordinates to real world coordinates.
      * At least one of {@code extent}, {@code gridToCRS} or {@code crs} arguments shall be non-null.
      * If {@code gridToCRS} is non-null, then {@code anchor} shall be non-null too with one of the following values:
      *
      * <ul>
-     *   <li>{@link PixelInCell#CELL_CENTER} if conversions of cell indices by {@code gridToCRS} give "real world"
+     *   <li>{@link PixelInCell#CELL_CENTER} if conversions of cell indices by {@code gridToCRS} give real world
      *       coordinates close to the center of each cell.</li>
-     *   <li>{@link PixelInCell#CELL_CORNER} if conversions of cell indices by {@code gridToCRS} give "real world"
+     *   <li>{@link PixelInCell#CELL_CORNER} if conversions of cell indices by {@code gridToCRS} give real world
      *       coordinates at the corner of each cell. The cell corner is the one for which all grid indices have the
      *       smallest values (closest to negative infinity).</li>
      * </ul>
@@ -474,8 +476,8 @@ public class GridGeometry implements LenientComparable, Serializable {
      * @param  extent     the valid extent of grid coordinates, or {@code null} if unknown.
      * @param  anchor     {@linkplain PixelInCell#CELL_CENTER Cell center} for OGC conventions or
      *                    {@linkplain PixelInCell#CELL_CORNER cell corner} for Java2D/JAI conventions.
-     * @param  gridToCRS  the mapping from grid coordinates to "real world" coordinates, or {@code null} if unknown.
-     * @param  crs        the coordinate reference system of the "real world" coordinates, or {@code null} if unknown.
+     * @param  gridToCRS  the mapping from grid coordinates to real world coordinates, or {@code null} if unknown.
+     * @param  crs        the coordinate reference system of the real world coordinates, or {@code null} if unknown.
      * @throws NullPointerException if {@code extent}, {@code gridToCRS} and {@code crs} arguments are all null.
      * @throws MismatchedDimensionException if the math transform and the CRS do not have consistent dimensions.
      * @throws IllegalGridGeometryException if the math transform cannot compute the geospatial envelope or resolution from the grid extent.
@@ -527,7 +529,7 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Creates a new grid geometry from a geospatial envelope and a mapping from cell coordinates to "real world" coordinates.
+     * Creates a new grid geometry from a geospatial envelope and a mapping from cell coordinates to real world coordinates.
      * At least one of {@code gridToCRS} or {@code envelope} arguments shall be non-null.
      * If {@code gridToCRS} is non-null, then {@code anchor} shall be non-null too with one of the values documented in the
      * {@link #GridGeometry(GridExtent, PixelInCell, MathTransform, CoordinateReferenceSystem) constructor expecting a grid
@@ -556,7 +558,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      *
      * @param  anchor     {@linkplain PixelInCell#CELL_CENTER Cell center} for OGC conventions or
      *                    {@linkplain PixelInCell#CELL_CORNER cell corner} for Java2D/JAI conventions.
-     * @param  gridToCRS  the mapping from grid coordinates to "real world" coordinates, or {@code null} if unknown.
+     * @param  gridToCRS  the mapping from grid coordinates to real world coordinates, or {@code null} if unknown.
      * @param  envelope   the geospatial envelope, including its coordinate reference system if available.
      *                    There is no guarantee that the envelope actually stored in the {@code GridGeometry}
      *                    will be equal to this specified envelope.
@@ -650,7 +652,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * but in such case this constructor will derive a new envelope and a new CRS from the given envelope.</p>
      *
      * @param  extent       the valid extent of grid coordinates, or {@code null} if unknown.
-     * @param  envelope     the envelope together with CRS of the "real world" coordinates, or {@code null} if unknown.
+     * @param  envelope     the envelope together with CRS of the real world coordinates, or {@code null} if unknown.
      * @param  orientation  high-level description of desired characteristics of the {@code gridToCRS} transform.
      *                      Ignored (can be null) if {@code envelope} is null.
      * @throws NullPointerException if {@code extent} and {@code envelope} arguments are both null,
@@ -762,7 +764,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * Creates a grid geometry with only an envelope and its coordinate reference system.
      * The grid geometry has no "grid to <abbr>CRS</abbr>" transform.
      *
-     * @param  envelope  the envelope together with CRS of the "real world" coordinates.
+     * @param  envelope  the envelope together with CRS of the real world coordinates.
      * @throws IllegalArgumentException if the envelope has no CRS and only NaN coordinate values.
      *
      * @since SIS 1.4
@@ -875,7 +877,7 @@ public class GridGeometry implements LenientComparable, Serializable {
     /**
      * Returns the number of dimensions of the <em>grid</em>. This is typically the same
      * than the number of {@linkplain #getEnvelope() envelope} dimensions or the number of
-     * {@linkplain #getCoordinateReferenceSystem() coordinate reference system} dimensions,
+     * {@linkplain #getReferenceSystem() coordinate reference system} dimensions,
      * but not necessarily.
      *
      * @return the number of grid dimensions.
@@ -940,7 +942,7 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Returns the conversion from grid coordinates to "real world" coordinates.
+     * Returns the conversion from grid coordinates to real world coordinates.
      * The conversion is often an affine transform, but not necessarily.
      * Conversions from cell indices to geospatial coordinates can be performed for example as below:
      *
@@ -950,7 +952,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      *     DirectPosition aPixelCenter  = gridToCRS.transform(indicesOfCell, null);
      *     }
      *
-     * Callers must specify whether they want the "real world" coordinates of cell center or cell corner.
+     * Callers must specify whether they want the real world coordinates of cell center or cell corner.
      * The cell corner is the one for which all grid indices have the smallest values (closest to negative infinity).
      * As a rule of thumb:
      *
@@ -966,7 +968,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * to always think about wether the desired <i>grid to CRS</i> transform shall map pixel corner or center.</p>
      *
      * @param  anchor  the cell part to map (center or corner).
-     * @return the conversion from grid coordinates to "real world" coordinates (never {@code null}).
+     * @return the conversion from grid coordinates to real world coordinates (never {@code null}).
      * @throws IllegalArgumentException if the given {@code anchor} is not a known code list value.
      * @throws IncompleteGridGeometryException if this grid geometry has no transform —
      *         i.e. <code>{@linkplain #isDefined(int) isDefined}({@linkplain #GRID_TO_CRS})</code> returned {@code false}.
@@ -985,13 +987,13 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Returns a linear approximation of the conversion from grid coordinates to "real world" coordinates.
+     * Returns a linear approximation of the conversion from grid coordinates to real world coordinates.
      * If the value returned by {@link #getGridToCRS(PixelInCell)} is already an instance of {@link LinearTransform},
      * then it is returned as is. Otherwise this method computes the tangent of the transform at the grid extent
      * {@linkplain GridExtent#getPointOfInterest(PixelInCell) point of interest} (usually the center of the grid).
      *
      * @param  anchor  the cell part to map (center or corner).
-     * @return linear approximation of the conversion from grid coordinates to "real world" coordinates.
+     * @return linear approximation of the conversion from grid coordinates to real world coordinates.
      * @throws IllegalArgumentException if the given {@code anchor} is not a known code list value.
      * @throws IncompleteGridGeometryException if this grid geometry has no transform,
      *         or if the transform is non-linear but this grid geometry has no extent.
@@ -1014,8 +1016,8 @@ public class GridGeometry implements LenientComparable, Serializable {
      */
 
     /**
-     * Returns the "real world" coordinate reference system together with the data epoch if any.
-     * This method is preferable to {@link #getCoordinateReferenceSystem()} when the <abbr>CRS</abbr> may be dynamic.
+     * Returns the real world coordinate reference system together with the data epoch if any.
+     * This method is preferable to {@link #getReferenceSystem()} when the <abbr>CRS</abbr> may be dynamic.
      *
      * @return the coordinate reference system (never {@code null}) together with the data epoch if any.
      * @throws IncompleteGridGeometryException if this grid geometry has no <abbr>CRS</abbr> —
@@ -1024,45 +1026,65 @@ public class GridGeometry implements LenientComparable, Serializable {
      * @since SIS 1.6
      */
     public CoordinateMetadata getCoordinateMetadata() {
-        return new DefaultCoordinateMetadata(getCoordinateReferenceSystem(), null);
+        return new DefaultCoordinateMetadata(getReferenceSystem(), null);
     }
 
     /**
      * Returns the coordinate reference system of the given envelope if defined, or {@code null} if none.
-     * Contrary to {@link #getCoordinateReferenceSystem()}, this method does not throw exception.
+     * Contrary to {@link #getReferenceSystem()}, this method does not throw exception.
      */
     private static CoordinateReferenceSystem getCoordinateReferenceSystem(final Envelope envelope) {
         return (envelope != null) ? envelope.getCoordinateReferenceSystem() : null;
     }
 
     /**
-     * Returns the "real world" coordinate reference system.
+     * Returns the real world coordinate reference system.
      * This method assumes that the <abbr>CRS</abbr> is static.
      * If the <abbr>CRS</abbr> may be dynamic, use {@link #getCoordinateMetadata()} instead.
      *
      * @return the coordinate reference system (never {@code null}).
      * @throws IncompleteGridGeometryException if this grid geometry has no <abbr>CRS</abbr> —
      *         i.e. <code>{@linkplain #isDefined isDefined}({@linkplain #CRS})</code> returned {@code false}.
+     *
+     * @since SIS 1.8
      */
-    public CoordinateReferenceSystem getCoordinateReferenceSystem() {
+    @Override
+    public CoordinateReferenceSystem getReferenceSystem() {
         final CoordinateReferenceSystem crs = getCoordinateReferenceSystem(envelope);
         if (crs != null) return crs;
         throw incomplete(CRS, Resources.Keys.UnspecifiedCRS);
     }
 
     /**
-     * Returns the bounding box of "real world" coordinates for this grid geometry.
-     * This envelope is computed from the {@linkplain #getExtent() grid extent}, which is
-     * {@linkplain #getGridToCRS(PixelInCell) transformed} to the "real world" coordinate system.
-     * The initial envelope encompasses all cell surfaces, from the left border of leftmost cell
-     * to the right border of the rightmost cell and similarly along other axes.
-     * If this grid geometry is a {@linkplain GridDerivation#subgrid(Envelope, double...) subgrid}, then the envelope is also
-     * {@linkplain GeneralEnvelope#intersect(Envelope) clipped} to the envelope of the original (non subsampled) grid geometry.
+     * Returns the real world coordinate reference system.
      *
-     * @return the bounding box in "real world" coordinates (never {@code null}).
+     * @return the coordinate reference system (never {@code null}).
+     *
+     * @deprecated Prefer {@link #getCoordinateMetadata()} for taking in account the data epoch.
+     * If coordinate metadata is not applicable, use {@link #getReferenceSystem()} which is the
+     * same as this method but renamed for supporting more generic {@link Domain} such as
+     * Discrete Global Grid Systems (<abbr>DGGS</abbr>).
+     */
+    @Deprecated(since="1.8", forRemoval=true)
+    public CoordinateReferenceSystem getCoordinateReferenceSystem() {
+        return getReferenceSystem();
+    }
+
+    /**
+     * Returns the bounding box of real world coordinates for this grid geometry.
+     * This envelope is computed from the {@linkplain #getExtent() grid extent},
+     * which is {@linkplain #getGridToCRS(PixelInCell) transformed} to the coordinate reference system.
+     * The envelope encompasses all cell surfaces, from the left border of leftmost
+     * cell to the right border of the rightmost cell and similarly along other axes.
+     * If this grid geometry is a {@linkplain GridDerivation#subgrid(Envelope, double...) subgrid},
+     * then the envelope is also {@linkplain GeneralEnvelope#intersect(Envelope) clipped}
+     * to the envelope of the original (non subsampled) grid geometry.
+     *
+     * @return the envelope in real world coordinates (never {@code null}).
      * @throws IncompleteGridGeometryException if this grid geometry has no envelope —
      *         i.e. <code>{@linkplain #isDefined(int) isDefined}({@linkplain #ENVELOPE})</code> returned {@code false}.
      */
+    @Override
     public Envelope getEnvelope() {
         if (!isEnvelopeUndefined()) {
             return envelope;
@@ -1078,12 +1100,12 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Returns the "real world" bounding box of this grid geometry transformed to the given CRS.
+     * Returns the real world bounding box of this grid geometry transformed to the given CRS.
      * This envelope is computed from the {@linkplain #getExtent() grid extent} if available,
      * or from the {@linkplain #getEnvelope() envelope} otherwise.
      *
      * @param  crs  the desired coordinate reference system for the returned envelope.
-     * @return the bounding box in "real world" coordinates (never {@code null}).
+     * @return the bounding box in real world coordinates (never {@code null}).
      * @throws IncompleteGridGeometryException if this grid geometry has no extent and no envelope.
      * @throws TransformException if the envelope cannot be transformed to the specified CRS.
      *
@@ -1140,17 +1162,18 @@ public class GridGeometry implements LenientComparable, Serializable {
 
     /**
      * Returns the approximate latitude and longitude coordinates of the grid.
-     * The prime meridian is Greenwich, but the geodetic reference frame is not necessarily WGS 84.
+     * The prime meridian is Greenwich, but the geodetic reference frame is not necessarily <abbr>WGS</abbr> 1984.
      * This is computed from the {@linkplain #getEnvelope() envelope} if the coordinate reference system
-     * contains an horizontal component such as a geographic or projected CRS.
+     * contains an horizontal component such as a geographic or projected <abbr>CRS</abbr>.
      *
      * <p><b><abbr>API</abbr> note:</b>
      * This method does not throw {@link IncompleteGridGeometryException} because the geographic extent
      * may be absent even with a complete grid geometry. Grid geometries are not required to have a
      * spatial component on Earth surface, since a raster could be a vertical profile for example.</p>
      *
-     * @return the geographic bounding box in "real world" coordinates.
+     * @return the geographic bounding box in real world coordinates.
      */
+    @Override
     public Optional<GeographicBoundingBox> getGeographicExtent() {
         return Optional.ofNullable(geographicBBox());
     }
@@ -1187,14 +1210,15 @@ public class GridGeometry implements LenientComparable, Serializable {
     /**
      * Returns the start time and end time of coordinates of the grid.
      * If the grid has no temporal dimension, then this method returns an empty array.
-     * If only the start time or end time is defined, then returns an array of length 1.
-     * Otherwise this method returns an array of length 2 with the start time (inclusive)
+     * If only the start time or end time is defined, then the array has a length of 1.
+     * Otherwise, this method returns an array of length 2 with the start time (inclusive)
      * in the first element and the end time (exclusive) in the last element.
      *
      * @return time range as an array of length 0 (if none), 1 or 2.
      *
      * @see #instantStream(PixelInCell)
      */
+    @Override
     public Instant[] getTemporalExtent() {
         Instant[] times = timeRange();
         if (times.length != 0) {
@@ -1223,7 +1247,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * All non-constant coordinates are set to NaN. If this method returns a non-empty value,
      * then it is guaranteed to contain at least one non-NaN value.
      *
-     * <p>The <abbr>CRS</abbr> of the returned position may be {@link #getCoordinateReferenceSystem()}.
+     * <p>The <abbr>CRS</abbr> of the returned position may be {@link #getReferenceSystem()}.
      * But it may also be a subset of the <abbr>CRS</abbr> components containing only the components
      * having at least one non-NaN value. For example, if only the time coordinate is constant, then
      * the <abbr>CRS</abbr> of the returned position may contain only the temporal component.</p>
@@ -1291,13 +1315,13 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Returns the "real world" coordinates of the cell at indices (0, 0, … 0).
+     * Returns the real world coordinates of the cell at indices (0, 0, … 0).
      * The returned coordinates map the {@linkplain PixelInCell#CELL_CORNER cell corner}.
      * This method computes the origin from the "grid to CRS" transform if available.
      * If that transform is not available, then the minimal coordinate values of the
      * {@linkplain #getEnvelope() envelope} are returned.
      *
-     * @return the "real world" coordinates of the cell at indices (0, 0, … 0).
+     * @return the real world coordinates of the cell at indices (0, 0, … 0).
      * @throws IncompleteGridGeometryException if this grid geometry has no origin —
      *         i.e. <code>{@linkplain #isDefined(int) isDefined}({@linkplain #ORIGIN})</code> returned {@code false}.
      *
@@ -1430,7 +1454,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * is often non-linear, for example with data at 0, 5, 10, 100 and 1000 metres.
      *
      * @param  targets  indices of CRS axes. This is not necessarily the same as indices of grid axes.
-     * @return {@code true} if the conversion from grid coordinates to "real world" coordinates is linear
+     * @return {@code true} if the conversion from grid coordinates to real world coordinates is linear
      *         for all the given CRS dimension.
      */
     public boolean isConversionLinear(final int... targets) {
@@ -1452,7 +1476,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * This limit us to 64 dimensions, which is assumed more than enough. Note that {@code GridGeometry} can
      * contain more dimensions provided that index of the last non-linear dimension is not greater than 64.</p>
      *
-     * @param  gridToCRS  the transform to "real world" coordinates, or {@code null} if unknown.
+     * @param  gridToCRS  the transform to real world coordinates, or {@code null} if unknown.
      * @return a bitmask of dimensions, or 0 (i.e. conversion assumed fully linear) if the given transform was null.
      */
     private static long findNonLinearTargets(final MathTransform gridToCRS) {
@@ -1590,7 +1614,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      *         corresponding getter methods will not throw {@link IncompleteGridGeometryException}).
      * @throws IllegalArgumentException if the specified bitmask is not a combination of known masks.
      *
-     * @see #getCoordinateReferenceSystem()
+     * @see #getReferenceSystem()
      * @see #getEnvelope()
      * @see #getExtent()
      * @see #getResolution(boolean)
@@ -1701,11 +1725,11 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Translates grid coordinates by the given number of cells without changing "real world" coordinates.
+     * Translates grid coordinates by the given number of cells without changing real world coordinates.
      * The returned grid has the same {@linkplain GridExtent#getSize(int) size} than this grid,
      * i.e. both low and high grid coordinates are displaced by the same number of cells.
      * The "grid to CRS" transforms are adjusted accordingly in order to map to the same
-     * "real world" coordinates.
+     * real world coordinates.
      *
      * <p><b>Number of arguments:</b>
      * The {@code translation} array length should be equal to the {@linkplain #getDimension() number of dimensions}.
@@ -1766,11 +1790,11 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Translates the grid to lower coordinate values of zero without changing the "real world" coordinates.
+     * Translates the grid to lower coordinate values of zero without changing the real world coordinates.
      * The returned grid has the same {@linkplain GridExtent#getSize(int) size} than this grid,
      * i.e. both low and high grid coordinates are displaced by the same number of cells.
      * The "grid to CRS" transforms are adjusted accordingly in order to map to the same
-     * "real world" coordinates.
+     * real world coordinates.
      *
      * @return a grid geometry whose lower coordinates are zeros.
      * @throws ArithmeticException if the translation results in upper coordinates that overflow 64-bits integer.
@@ -1785,9 +1809,9 @@ public class GridGeometry implements LenientComparable, Serializable {
     }
 
     /**
-     * Returns a grid geometry with the given grid extent, which implies a new "real world" envelope.
+     * Returns a grid geometry with the given grid extent, which implies a new real world envelope.
      * The "grid to CRS" transforms and the resolution stay the same as this {@code GridGeometry}.
-     * The "real world" envelope is recomputed for the new grid extent using the "grid to CRS" transforms.
+     * The real world envelope is recomputed for the new grid extent using the "grid to CRS" transforms.
      *
      * <p>The given extent is taken verbatim, this method does no clipping.
      * The given extent does not need to intersect the extent of this grid geometry.</p>
@@ -1907,7 +1931,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * If the cell indices can be related to the real world <abbr>CRS</abbr>
      * by the {@linkplain #getGridToCRS grid to <abbr>CRS</abbr>} transform,
      * then this method creates {@link DerivedCRS} instances derived from the
-     * {@link #getCoordinateReferenceSystem() <abbr>CRS</abbr> of this grid}.
+     * {@linkplain #getReferenceSystem() <abbr>CRS</abbr> of this grid}.
      * This strategy makes possible to use the returned <abbr>CRS</abbr> in a chain of coordinate operations
      * created by (for example) {@link org.apache.sis.referencing.CRS#findOperation CRS.findOperation(…)}.
      * Otherwise (if there is no grid to <abbr>CRS</abbr> transform or no real-world <abbr>CRS</abbr>),
@@ -1957,7 +1981,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      */
     public CoordinateOperation createChangeOfCRS(final CoordinateReferenceSystem target) throws FactoryException {
         ArgumentChecks.ensureNonNull("target", target);
-        return findOperation(getCoordinateReferenceSystem(), target, geographicBBox());
+        return findOperation(getReferenceSystem(), target, geographicBBox());
     }
 
     /**
@@ -2000,7 +2024,7 @@ public class GridGeometry implements LenientComparable, Serializable {
      * If the given <abbr>CRS</abbr> is {@code null}, then it is assumed the same <abbr>CRS</abbr> as this
      * grid geometry — that <abbr>CRS</abbr> does not need to be {@linkplain #isDefined(int) defined}.
      * If the given <abbr>CRS</abbr> contains only a subset of the dimensions of
-     * {@linkplain #getCoordinateReferenceSystem() this grid geometry <abbr>CRS</abbr>},
+     * {@link #getReferenceSystem() this grid geometry <abbr>CRS</abbr>},
      * then the stream will iterate only over the necessary grid dimensions.
      *
      * <p><b>Example:</b> if this grid geometry is multi-dimensional with horizontal, vertical and temporal axes,
@@ -2097,7 +2121,7 @@ public class GridGeometry implements LenientComparable, Serializable {
     public Stream<Instant> instantStream(final PixelInCell anchor) throws FactoryException {
         GridExtent slice = getExtent();     // Cause an exception early if this information is missing.
         MathTransform tr = getGridToCRS(anchor);
-        final CoordinateReferenceSystem crs = getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem crs = getReferenceSystem();
         final TemporalAccessor t = TemporalAccessor.of(crs);
         if (t == null) {
             return Stream.empty();
@@ -2235,7 +2259,7 @@ public class GridGeometry implements LenientComparable, Serializable {
             }
             // Fallback used only if there is no grid extent.
             var source = AbstractEnvelope.castOrCopy(getEnvelope());
-            var target = other.getEnvelope(getCoordinateReferenceSystem());
+            var target = other.getEnvelope(getReferenceSystem());
             return intersects ? source.intersects(target) : source.contains(target);
         } catch (TransformException e) {
             recoverableException(intersects ? "intersects" : "contains", e);

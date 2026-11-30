@@ -1,0 +1,20 @@
+= Transform
+:description: Test cases of GeometryProcessor.transform(Geometry, CoordinateReferenceSystem, MathTransform).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+The target `crs` is given by its authority code. No math transform is given: the operation finds it.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-unsupported
+
+Transforming the empty set is not supported.
+
+input:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+crs:: `EPSG:4978`
+error:: `UnsupportedOperationException`

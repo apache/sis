@@ -1971,7 +1971,7 @@ public class MetadataBuilder {
             setGeoreferencingAvailability(grid.isDefined(GridGeometry.GRID_TO_CRS), false, false);
             CoordinateSystem cs = null;
             if (grid.isDefined(GridGeometry.CRS)) {
-                final CoordinateReferenceSystem crs = grid.getCoordinateReferenceSystem();
+                final CoordinateReferenceSystem crs = grid.getReferenceSystem();
                 cs = crs.getCoordinateSystem();
                 addReferenceSystem(crs);
             }

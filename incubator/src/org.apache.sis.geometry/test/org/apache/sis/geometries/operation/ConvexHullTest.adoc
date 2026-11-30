@@ -1,0 +1,83 @@
+= Convex hull
+:description: Test cases of GeometryProcessor.convexHull(Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+A geometry result is compared with the `result` geometry by their Well-Known Text 3,
+unless a `compare` value says otherwise: `normalized` compares them after `Geometry.normalized()`,
+ignoring the first vertex of the rings and the order of the parts, and `emptiness` only checks
+that the result is empty.
+
+include::RelationShapes.adoc[]
+
+// ─── Degenerate inputs ─────────────────────────────────────────────────────────
+
+== empty
+
+The convex hull of the empty set is the empty set.
+
+input:: `G_GEOMETRY EMPTY`
+result:: `G_GEOMETRY EMPTY`
+
+== point
+
+A point is its own convex hull.
+
+input:: `G_POINT [10 5]`
+result:: `G_POINT [10 5]`
+
+== points-same
+
+Two points at the same position have that point as convex hull.
+
+input:: `G_COLLECTION POINT [1 1, 1 1]`
+result:: `G_POINT [1 1]`
+
+== points-aligned
+
+The convex hull of two distinct points is the segment joining them.
+
+input:: `G_COLLECTION POINT [5 5, 20 20]`
+result:: `G_LINESTRING [5 5, 20 20]`
+
+// ─── Polygonal hulls ───────────────────────────────────────────────────────────
+
+== line-self-crossing
+
+The convex hull of a curve visiting the four corners of a square is that square, counter-clockwise from its first vertex.
+
+input:: `G_LINESTRING [0 0, 10 10, 10 0, 0 10]`
+result:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+
+== attributes
+
+The vertices of the hull keep their attributes, and the inner vertex is dropped with its attribute.
+
+input:: `G_LINESTRING <P:2, TEST:1> [0 0, 2 1, 4 0, 2 4] [1, 2, 3, 4]`
+result:: `G_POLYGON <P:2, TEST:1> ([0 0, 4 0, 2 4, 0 0] [1, 3, 4, 1])`
+
+== square
+
+A square is convex, so it is its own hull.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+compare:: `normalized`
+
+== square-hole
+
+The hull of a square with a hole is the square, the hole filled.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [4 4, 4 6, 6 6, 6 4, 4 4])`
+result:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+compare:: `normalized`
+
+== squares-diagonal
+
+The hull of two squares placed along a diagonal is a hexagon, its exterior ring counter-clockwise.
+
+input:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0]), G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20]))`
+result:: `G_POLYGON ([0 0, 10 0, 30 20, 30 30, 20 30, 0 10, 0 0])`
+compare:: `normalized`

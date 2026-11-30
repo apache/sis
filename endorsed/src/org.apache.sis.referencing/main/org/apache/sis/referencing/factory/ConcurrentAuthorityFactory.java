@@ -344,7 +344,7 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
          *      that this ConcurrentAuthorityFactory is no longer in use.
          *
          *   2) Closes the Data Access Objects at JVM shutdown time if the application is standalone,
-         *      or when the bundle is uninstalled if running inside an OSGi or Servlet container.
+         *      or when the bundle is uninstalled if running inside a container such as Jakarta.
          */
         final var closer = new ShutdownHook<>(availableDAOs);
         Cleaners.SHARED.register(this, closer);
@@ -2207,7 +2207,7 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
 
     /**
      * A hook to be executed either when the {@link ConcurrentAuthorityFactory} is collected by the garbage collector,
-     * when the Java Virtual Machine is shutdown, or when the module is uninstalled by the OSGi or Servlet container.
+     * when the Java Virtual Machine is shutdown, or when the module is uninstalled by a container such as Jakarta.
      *
      * <p><strong>Do not keep reference to the enclosing factory</strong> - in particular,
      * this class must be static - otherwise the factory would never been garbage collected.</p>
@@ -2244,7 +2244,7 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
         }
 
         /**
-         * Invoked at JVM shutdown time, or when the container (OSGi or Servlet) uninstall the bundle containing SIS.
+         * Invoked when the <abbr>JVM</abbr> is shutting down or when the module is removed from a container.
          */
         @Override
         public Object call() throws Exception {

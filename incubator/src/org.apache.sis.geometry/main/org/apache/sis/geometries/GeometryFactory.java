@@ -16,6 +16,7 @@
  */
 package org.apache.sis.geometries;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -355,6 +356,72 @@ public final class GeometryFactory {
      */
     public Circle createCircle(DataPoints points, Array controlPoints, List<Vector> radius) {
         return new DefaultCircle(points, controlPoints, radius);
+    }
+
+    /**
+     * Creates a circle of the given center and radius, in the plane of the two given unit vectors.
+     * The circle starts in the direction of {@code u} and turns toward {@code w}. It is made of four quarter arcs,
+     * since a single arc of a circle shall stay below a half turn.
+     *
+     * @param  crs     reference system of the circle.
+     * @param  center  center of the circle.
+     * @param  radius  radius of the circle.
+     * @param  u       unit vector toward the first point of the circle.
+     * @param  w       unit vector perpendicular to {@code u}, toward the second quarter of the circle.
+     * @return the circle.
+     */
+    public Circle createCircle(CoordinateReferenceSystem crs, Vector<?> center, double radius, Vector<?> u, Vector<?> w) {
+        final SampleSystem system = SampleSystem.of(crs);
+        final List<Vector<?>> points  = new ArrayList<>(5);
+        final List<Vector<?>> centers = new ArrayList<>(4);
+        for (final Vector<?> direction : new Vector<?>[] {u, w, u.scale(-1), w.scale(-1), u}) {
+            points.add(center.copy(DataType.DOUBLE).add(direction.scale(radius)));
+        }
+        for (int i = 0; i < 4; i++) {
+            centers.add(center.copy(DataType.DOUBLE));
+        }
+        return createCircle(createDataPoints(NDArrays.of(points, system, DataType.DOUBLE)),
+                            NDArrays.of(centers, system, DataType.DOUBLE), null);
+    }
+
+    /**
+     * Creates a disk: the surface bounded by a {@linkplain #createCircle(CoordinateReferenceSystem, Vector, double,
+     * Vector, Vector) circle} of the given center and radius, in the plane of the two given unit vectors.
+     * The disk is counterclockwise when seen from the side of <var>u</var> × <var>w</var>.
+     *
+     * @param  crs     reference system of the disk.
+     * @param  center  center of the disk.
+     * @param  radius  radius of the disk.
+     * @param  u       unit vector in the plane of the disk.
+     * @param  w       unit vector in the plane of the disk, perpendicular to {@code u}.
+     * @return the disk.
+     */
+    public CurvePolygon createDisk(CoordinateReferenceSystem crs, Vector<?> center, double radius, Vector<?> u, Vector<?> w) {
+        return createCurvePolygon(createCircle(crs, center, radius, u, w), List.of());
+    }
+
+    /**
+     * Creates a quadrilateral centered on the given position, whose sides are parallel to the two given half axes.
+     * The corners are <var>center</var> − <var>u</var> − <var>w</var>, then + <var>u</var> − <var>w</var>,
+     * + <var>u</var> + <var>w</var> and − <var>u</var> + <var>w</var>: the quadrilateral is counterclockwise
+     * when seen from the side of <var>u</var> × <var>w</var>.
+     *
+     * @param  crs     reference system of the quadrilateral.
+     * @param  center  center of the quadrilateral.
+     * @param  u       half of the first side, from the center to the middle of the second side.
+     * @param  w       half of the second side, from the center to the middle of the third side.
+     * @return the quadrilateral.
+     */
+    public Polygon createQuad(CoordinateReferenceSystem crs, Vector<?> center, Vector<?> u, Vector<?> w) {
+        final Vector<?> c = center.copy(DataType.DOUBLE);
+        final List<Vector<?>> corners = List.of(
+                c.combine(1, u, -1).combine(1, w, -1),
+                c.combine(1, u,  1).combine(1, w, -1),
+                c.combine(1, u,  1).combine(1, w,  1),
+                c.combine(1, u, -1).combine(1, w,  1));
+        final List<Vector<?>> ring = new ArrayList<>(corners);
+        ring.add(corners.get(0));
+        return createPolygon(createLinearRing(createDataPoints(NDArrays.of(ring, SampleSystem.of(crs), DataType.DOUBLE))), List.of());
     }
 
     /**

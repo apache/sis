@@ -111,7 +111,7 @@ public final class ReducedCodedResource extends AbstractResource implements Code
             if (gridToRS instanceof CodeTransforms.Grid g) {
                 final GridGeometry grid = g.getGrid();
                 gridToRS = CodeTransforms.toTransform(new GridGeometry(cell, PixelInCell.CELL_CENTER,
-                        grid.getGridToCRS(PixelInCell.CELL_CENTER), grid.getCoordinateReferenceSystem()));
+                        grid.getGridToCRS(PixelInCell.CELL_CENTER), grid.getReferenceSystem()));
             }
             hiddenSlices[idx] = new CodedGeometry(component, cell, gridToRS, null);
         }

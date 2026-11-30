@@ -1,0 +1,79 @@
+= Distance
+:description: Test cases of GeometryProcessor.distance(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+The `result` is a quantity: a number followed by a unit symbol, or `inf` for a dimensionless infinity.
+The distance is expressed in the unit of the axes of the coordinate reference system.
+
+include::RelationShapes.adoc[]
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+Two points at the same position are at a distance of zero.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+result:: `0 deg`
+
+== point-one-degree
+
+Two points one degree apart along the second axis.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_POINT {P:crs='EPSG:4326'} [10 6]`
+result:: `1 deg`
+
+== point-one-degree-reversed
+
+The distance is symmetric.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 6]`
+other:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+result:: `1 deg`
+
+== point-3d-vertical
+
+Two points differing only by their height are at a horizontal distance of zero.
+
+input:: `G_POINT <P:3> {P:crs='EPSG:4979'} [10 5 0]`
+other:: `G_POINT <P:3> {P:crs='EPSG:4979'} [10 5 100]`
+result:: `0 deg`
+
+== crs-mismatch
+
+The distance between geometries in different reference systems is not computed.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [0 0]`
+other:: `G_POINT {P:crs='CRS:84'} [0 0]`
+error:: `OperationException`
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-point
+
+The empty set is at an infinite distance from anything, with no unit to report.
+
+input:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+other:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+result:: `inf`
+
+== point-empty
+
+Anything is at an infinite distance from the empty set.
+
+input:: `G_POINT {P:crs='EPSG:4326'} [10 5]`
+other:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+result:: `inf`
+
+== empty-empty
+
+Two empty sets are at an infinite distance from each other.
+
+input:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+other:: `G_GEOMETRY {P:crs='EPSG:4326'} EMPTY`
+result:: `inf`

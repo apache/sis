@@ -112,7 +112,7 @@ final class GridSliceLocator {
             }
         }
         if (!aoi.equals(aoi = aoi.reshape(low, high, true))) {
-            var crs = domain.isDefined(GridGeometry.CRS) ? domain.getCoordinateReferenceSystem() : null;
+            var crs = domain.isDefined(GridGeometry.CRS) ? domain.getReferenceSystem() : null;
             domain = new GridGeometry(aoi, GridSlice.CELL_ANCHOR, domain.getGridToCRS(GridSlice.CELL_ANCHOR), crs);
         }
         gridGeometry = domain;

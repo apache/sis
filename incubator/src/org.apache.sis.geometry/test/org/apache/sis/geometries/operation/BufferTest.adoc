@@ -1,0 +1,61 @@
+= Buffer
+:description: Test cases of GeometryProcessor.buffer(Geometry, Quantity).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+A geometry result is compared with the `result` geometry by their Well-Known Text 3,
+unless a `compare` value says otherwise: `normalized` compares them after `Geometry.normalized()`,
+ignoring the first vertex of the rings and the order of the parts, and `emptiness` only checks
+that the result is empty.
+
+The `radius` is a quantity: a number followed by a unit symbol, or a plain number for a dimensionless radius,
+which is interpreted in the units of the coordinate system.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-positive-radius
+
+There is no position to grow a buffer around, so the buffer of the empty set is the empty set.
+
+input:: `G_GEOMETRY EMPTY`
+radius:: `10 m`
+result:: `G_GEOMETRY EMPTY`
+
+== empty-zero-radius
+
+The buffer of the empty set with a radius of zero is the empty set.
+
+input:: `G_GEOMETRY EMPTY`
+radius:: `0 m`
+result:: `G_GEOMETRY EMPTY`
+
+== empty-negative-radius
+
+A negative radius shrinks a geometry: the empty set stays empty.
+
+input:: `G_GEOMETRY EMPTY`
+radius:: `-10 m`
+result:: `G_GEOMETRY EMPTY`
+
+== empty-dimensionless-radius
+
+A dimensionless radius is in the units of the coordinate system: the empty set stays empty.
+
+input:: `G_GEOMETRY EMPTY`
+radius:: `10`
+result:: `G_GEOMETRY EMPTY`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-zero-radius
+
+The buffer of a point with a radius of zero is empty.
+
+input:: `G_POINT [10 5]`
+radius:: `0 m`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`

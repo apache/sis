@@ -17,8 +17,8 @@
 package org.apache.sis.geometries.spherical;
 
 import org.apache.sis.geometries.internal.shared.DefaultSphere;
+import org.apache.sis.maths.Array;
 import org.apache.sis.maths.Vector;
-import org.apache.sis.maths.Vector3D;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,9 +38,9 @@ public class SphericalTriangleTest {
      * Triangle covering the octant of the sphere where x,y,z are all positive.
      * Corners are given in CCW order viewed from outside the sphere.
      */
-    private final Vector<?> a = new Vector3D.Double(1, 0, 0);
-    private final Vector<?> b = new Vector3D.Double(0, 1, 0);
-    private final Vector<?> c = new Vector3D.Double(0, 0, 1);
+    private final Vector<?> a = Vector.of(1.0, 0.0, 0.0);
+    private final Vector<?> b = Vector.of(0.0, 1.0, 0.0);
+    private final Vector<?> c = Vector.of(0.0, 0.0, 1.0);
 
     /**
      * Constructor and corner accessors test.
@@ -76,6 +76,24 @@ public class SphericalTriangleTest {
     }
 
     /**
+     * Spherical excess of small triangles, where summing the three angles and subtracting PI loses
+     * most digits. A right triangle at the pole with two legs of angle s has an excess E with
+     * tan(E/2) = tan²(s/2). The excess is positive whatever the winding of the corners.
+     */
+    @Test
+    public void getSphericalExcessSmallTest() {
+        for (final double s : new double[] {1e-2, 1e-4, 1e-6}) {
+            final Vector<?> pole = Vector.of(0.0, 0.0, 1.0);
+            final Vector<?> east = Vector.of(Math.sin(s), 0.0, Math.cos(s));
+            final Vector<?> north = Vector.of(0.0, Math.sin(s), Math.cos(s));
+            final double t = Math.tan(s / 2);
+            final double expected = 2 * Math.atan(t * t);
+            assertEquals(expected, new SphericalTriangle(new DefaultSphere(3), pole, east, north).getSphericalExcess(), expected * 1e-9);
+            assertEquals(expected, new SphericalTriangle(new DefaultSphere(3), pole, north, east).getSphericalExcess(), expected * 1e-9);
+        }
+    }
+
+    /**
      * Area test.
      * The octant triangle covers 1/8th of the sphere surface (4*PI*r^2),
      * so its area is PI/2 * r^2.
@@ -99,9 +117,9 @@ public class SphericalTriangleTest {
         assertTrue(triangle.contains(triangle.getB()));
         assertTrue(triangle.contains(triangle.getC()));
         assertTrue(triangle.contains(triangle.getCentroidVector()));
-        assertFalse(triangle.contains(new Vector3D.Double(-1, 0, 0)));
-        assertFalse(triangle.contains(new Vector3D.Double(0, -1, 0)));
-        assertFalse(triangle.contains(new Vector3D.Double(0, 0, -1)));
+        assertFalse(triangle.contains(Vector.of(-1.0, 0.0, 0.0)));
+        assertFalse(triangle.contains(Vector.of(0.0, -1.0, 0.0)));
+        assertFalse(triangle.contains(Vector.of(0.0, 0.0, -1.0)));
     }
 
     /**
@@ -209,5 +227,41 @@ public class SphericalTriangleTest {
         final SphericalTriangle triangle = new SphericalTriangle(new DefaultSphere(3), a, b, c);
         assertThrows(IllegalArgumentException.class, () -> triangle.subdivide(0));
         assertThrows(IllegalArgumentException.class, () -> triangle.subdivide(-1));
+    }
+
+    /**
+     * The margin is positive inside, zero on a corner and negative outside.
+     */
+    @Test
+    public void marginTest() {
+        final SphericalTriangle triangle = new SphericalTriangle(new DefaultSphere(3), a, b, c);
+        assertTrue(triangle.margin(triangle.getCentroidVector()) > 0);
+        assertEquals(0, triangle.margin(a), 1e-15);
+        assertTrue(triangle.margin(Vector.of(-1.0, -1.0, -1.0).normalize()) < 0);
+    }
+
+    /**
+     * Densified boundary : the corners, then the points at thirds of each edge, closed ring.
+     */
+    @Test
+    public void getBoundaryTest() {
+        final SphericalTriangle triangle = new SphericalTriangle(new DefaultSphere(3), a, b, c);
+        final Array boundary = triangle.getBoundary(3);
+        assertEquals(10, boundary.getLength());
+        assertArrayEquals(a.toArrayDouble(), boundary.get(0).toArrayDouble(), TOLERANCE);
+        final double third = Math.PI / 6;
+        assertArrayEquals(new double[] {Math.cos(third), Math.sin(third), 0}, boundary.get(1).toArrayDouble(), TOLERANCE);
+        assertArrayEquals(b.toArrayDouble(), boundary.get(3).toArrayDouble(), TOLERANCE);
+        assertArrayEquals(c.toArrayDouble(), boundary.get(6).toArrayDouble(), TOLERANCE);
+        assertArrayEquals(a.toArrayDouble(), boundary.get(9).toArrayDouble(), TOLERANCE);
+    }
+
+    /**
+     * The signed excess is negative for clockwise corners.
+     */
+    @Test
+    public void signedExcessTest() {
+        assertEquals(Math.PI / 2, SphericalTriangle.signedExcess(a, b, c), TOLERANCE);
+        assertEquals(-Math.PI / 2, SphericalTriangle.signedExcess(a, c, b), TOLERANCE);
     }
 }

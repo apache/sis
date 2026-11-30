@@ -300,7 +300,7 @@ final class ImagePyramid extends AbstractMap<GenericName, ImageTileMatrix>
         synchronized (matrices) {
             tm = getOrCreateLevel(0);   // Really 0, not `lowerMatrixIndex`.
         }
-        return tm.getTilingScheme().getCoordinateReferenceSystem();
+        return tm.getTilingScheme().getReferenceSystem();
     }
 
     /**

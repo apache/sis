@@ -73,7 +73,6 @@ import org.apache.sis.referencing.internal.shared.Formulas;
 import org.apache.sis.metadata.iso.citation.Citations;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.system.Semaphores;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.OptionalCandidate;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.ComparisonMode;
@@ -438,7 +437,7 @@ public enum CommonCRS {
      * This will clear the cache, since the EPSG database may have changed.
      */
     static {
-        SystemListener.add(new SystemListener(Modules.REFERENCING) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 for (final CommonCRS e : values()) {
                     e.clear();
@@ -1395,7 +1394,7 @@ public enum CommonCRS {
          * This will clear the cache, since the factories may have changed.
          */
         static {
-            SystemListener.add(new SystemListener(Modules.REFERENCING) {
+            SystemListener.add(new SystemListener() {
                 @Override protected void classpathChanged() {
                     for (final Vertical e : values()) {
                         e.clear();
@@ -1706,7 +1705,7 @@ public enum CommonCRS {
          * This will clear the cache, since the factories may have changed.
          */
         static {
-            SystemListener.add(new SystemListener(Modules.REFERENCING) {
+            SystemListener.add(new SystemListener() {
                 @Override protected void classpathChanged() {
                     for (final Temporal e : values()) {
                         e.clear();

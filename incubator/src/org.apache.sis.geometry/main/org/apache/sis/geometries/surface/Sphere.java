@@ -16,22 +16,36 @@
  */
 package org.apache.sis.geometries.surface;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.measure.Quantity;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.GeometryType;
+import org.apache.sis.geometries.Point;
+import org.apache.sis.geometries.Representation;
 import org.apache.sis.geometries.SurfaceInterpolation;
 import org.apache.sis.geometries.internal.shared.DefaultSphere;
+import org.apache.sis.geometries.mesh.MeshPrimitive;
+import org.apache.sis.geometries.solid.polyhedron.Icosahedron;
+import org.apache.sis.geometries.spherical.GreatCircleArc;
+import org.apache.sis.maths.DataType;
+import org.apache.sis.maths.Maths;
+import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.NDRange;
+import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.measure.Quantities;
+import org.apache.sis.util.ArgumentChecks;
 
 
 /**
@@ -70,6 +84,17 @@ public sealed interface Sphere extends ParametricCurveSurface
     @Override
     default GeometryType getGeometryType() {
         return GeometryType.SPHERE;
+    }
+
+    /**
+     * Returns {@link Representation#ANALYTIC}: a sphere is defined by its center and its radius,
+     * even though it can be traversed as a parametric curve surface.
+     *
+     * @see Geometry#parametrize()
+     */
+    @Override
+    default Representation getRepresentation() {
+        return Representation.ANALYTIC;
     }
 
     /**
@@ -123,16 +148,127 @@ public sealed interface Sphere extends ParametricCurveSurface
     @Override
     default Quantity<?> getArea() {
         final int n = getDimension();
-        /*
-         * Measure of the unit (n−1)-sphere, from S(1) = 2 and S(2) = 2π with the recurrence
-         * S(n+2) = 2π⋅S(n)/n, which avoids computing the Gamma function.
-         */
-        int k = (n % 2 == 0) ? 2 : 1;
-        double measure = (k == 2) ? 2*Math.PI : 2;
-        for (; k + 2 <= n; k += 2) {
-            measure *= 2*Math.PI / k;
-        }
+        final double measure = n * Maths.unitBallVolume(n);     // Measure of the unit (n−1)-sphere.
         return Quantities.create(measure * Math.pow(getRadius(), n - 1), Geometries.getLinearUnit(this).pow(n - 1));
+    }
+
+    /**
+     * Returns the volume of the ball bounded by this sphere, which is 4πr³∕3 in a 3-dimensional space.
+     *
+     * <ul>
+     *   <li>Not in ISO 19107, which defines volumes on solids only.</li>
+     *   <li>In an <var>n</var>-dimensional space, this is the volume of the <var>n</var>-ball
+     *       expressed in the linear unit raised to the power <var>n</var>.
+     *       In a 2-dimensional space, it is therefore the area πr² of the disk.</li>
+     * </ul>
+     *
+     * @return volume enclosed by this sphere.
+     *
+     * @see Maths#unitBallVolume(int)
+     */
+    default Quantity<?> getEnclosedVolume() {
+        final int n = getDimension();
+        return Quantities.create(Maths.unitBallVolume(n) * Math.pow(getRadius(), n), Geometries.getLinearUnit(this).pow(n));
+    }
+
+    /**
+     * Returns the signed distance from the ball bounded by this sphere to the given position:
+     * positive outside the ball, negative inside.
+     *
+     * @param  position  the position to measure, of the dimension of this sphere.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    default double signedDistance(final Vector<?> position) {
+        return position.distance(getCenter()) - getRadius();
+    }
+
+    /**
+     * Returns a triangle mesh of this sphere made by subdividing an icosahedron, with the normals of the vertices.
+     * Each subdivision splits every triangle in four, its new corners being moved on the sphere.
+     * The mesh has 20⋅4<sup><var>n</var></sup> triangles for <var>n</var> subdivisions.
+     *
+     * <ul>
+     *   <li>The triangles are counterclockwise when seen from outside the sphere.</li>
+     *   <li>The vertices are shared by the triangles, contrarily to the {@linkplain #tessellate tessellation}
+     *       of the parametric form which has more vertices near the poles.</li>
+     * </ul>
+     *
+     * @param  subdivisions  number of subdivisions, 0 for the icosahedron.
+     * @return the triangles of the icosphere.
+     * @throws UnsupportedOperationException if this sphere is not 3-dimensional.
+     *
+     * @see Icosahedron
+     */
+    default MeshPrimitive.Triangles toIcosphere(final int subdivisions) {
+        ArgumentChecks.ensurePositive("subdivisions", subdivisions);
+        if (getDimension() != 3) {
+            throw new UnsupportedOperationException("The icosphere is computed in 3 dimensions only.");
+        }
+        // Unit vectors of the vertices, and indices of the triangle corners.
+        final List<Vector<?>> vertices = new ArrayList<>();
+        List<int[]> triangles = new ArrayList<>();
+        final Icosahedron icosahedron = new Icosahedron();
+        for (int f = 0; f < icosahedron.getFaceCount(); f++) {
+            final DataPoints corners = icosahedron.getFace(f).getExteriorRing().getDataPoints();
+            final int[] triangle = new int[3];
+            for (int k = 0; k < 3; k++) {
+                final Vector<?> corner = corners.getPosition(k);
+                int index = vertices.indexOf(corner);
+                if (index < 0) {
+                    index = vertices.size();
+                    vertices.add(corner);
+                }
+                triangle[k] = index;
+            }
+            triangles.add(triangle);
+        }
+        for (int level = 0; level < subdivisions; level++) {
+            // Middle of each edge, shared by the two triangles of the edge.
+            final Map<Long, Integer> middles = new HashMap<>();
+            final List<int[]> split = new ArrayList<>(triangles.size() * 4);
+            for (final int[] t : triangles) {
+                final int[] m = new int[3];
+                for (int k = 0; k < 3; k++) {
+                    final int a = t[k], b = t[(k + 1) % 3];
+                    m[k] = middles.computeIfAbsent(Math.min(a, b) * (long) Integer.MAX_VALUE + Math.max(a, b), (key) -> {
+                        vertices.add(GreatCircleArc.interpolate(vertices.get(a), vertices.get(b), 0.5));
+                        return vertices.size() - 1;
+                    });
+                }
+                split.add(new int[] {t[0], m[0], m[2]});
+                split.add(new int[] {t[1], m[1], m[0]});
+                split.add(new int[] {t[2], m[2], m[1]});
+                split.add(m);
+            }
+            triangles = split;
+        }
+        final Vector<?> center = getCenter();
+        final double radius = getRadius();
+        final List<Vector<?>> positions = new ArrayList<>(vertices.size());
+        for (final Vector<?> vertex : vertices) {
+            positions.add(center.copy(DataType.DOUBLE).combine(1, vertex, radius));
+        }
+        final List<Integer> index = new ArrayList<>(triangles.size() * 3);
+        for (final int[] t : triangles) {
+            for (final int corner : t) {
+                index.add(corner);
+            }
+        }
+        final MeshPrimitive.Triangles mesh = new MeshPrimitive.Triangles();
+        mesh.setPositions(NDArrays.of(positions, SampleSystem.of(getCoordinateReferenceSystem()), DataType.DOUBLE));
+        mesh.setNormals(NDArrays.of(vertices, SampleSystem.ofSize(3), DataType.FLOAT));
+        mesh.setIndex(NDArrays.ofUnsigned(1, index));
+        return mesh;
+    }
+
+    /**
+     * Returns the {@linkplain #getCenter() center} of this sphere, with the attributes of its data point.
+     *
+     * @see "ISO 19107:2019 section 6.4.4.8"
+     */
+    @Override
+    default Point getCentroid() {
+        return getDataPoints().getInterpolatedPoint(new int[] {0}, new double[] {1});
     }
 
     /**

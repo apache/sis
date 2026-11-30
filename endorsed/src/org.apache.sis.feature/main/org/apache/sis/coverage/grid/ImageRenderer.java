@@ -431,7 +431,7 @@ public class ImageRenderer {
      *
      * <ul>
      *   <li>The {@linkplain GridGeometry#getDimension() number of grid dimensions} is always 2.</li>
-     *   <li>The number of {@linkplain GridGeometry#getCoordinateReferenceSystem() CRS} dimensions
+     *   <li>The number of {@linkplain GridGeometry#getReferenceSystem() CRS} dimensions
      *       is specified by {@code dimCRS} (usually 2).</li>
      *   <li>The {@linkplain GridGeometry#getEnvelope() envelope} may be a sub-region of the coverage envelope.</li>
      *   <li>The {@linkplain GridGeometry#getExtent() grid extent} is the {@linkplain #getBounds() image bounds}.</li>
@@ -772,7 +772,7 @@ public class ImageRenderer {
         final var colorizer = new ColorScaleBuilder(colors, null, false);
         final ColorModel cm;
         final SampleModel sm = raster.getSampleModel();
-        if (colorizer.initialize(sm, bands[visibleBand]) || colorizer.initialize(sm, visibleBand)) {
+        if (colorizer.initialize(sm, bands[visibleBand]) || colorizer.initialize(null, sm, visibleBand)) {
             DataType type = DataType.forDataBufferType(buffer.getDataType());
             cm = colorizer.createColorModel(type, bands.length, visibleBand);
         } else {

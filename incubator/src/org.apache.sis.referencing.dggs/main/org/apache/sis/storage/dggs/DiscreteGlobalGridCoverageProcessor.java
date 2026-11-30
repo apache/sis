@@ -40,7 +40,6 @@ import org.opengis.feature.PropertyType;
 import org.opengis.filter.FilterFactory;
 import org.opengis.geometry.DirectPosition;
 import org.opengis.geometry.Envelope;
-import org.opengis.metadata.spatial.DimensionNameType;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.cs.AxisDirection;
@@ -56,6 +55,7 @@ import org.apache.sis.coverage.grid.GridCoverageBuilder;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridOrientation;
+import org.apache.sis.coverage.grid.PixelInCell;
 import org.apache.sis.feature.Features;
 import org.apache.sis.feature.internal.shared.AttributeConvention;
 import org.apache.sis.filter.DefaultFilterFactory;
@@ -64,7 +64,6 @@ import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.NDArrays;
 import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector1D;
-import org.apache.sis.geometry.DirectPosition1D;
 import org.apache.sis.geometry.GeneralDirectPosition;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.geometry.wrapper.jts.JTS;
@@ -74,6 +73,7 @@ import org.apache.sis.referencing.dggs.DiscreteGlobalGrid;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridHierarchy;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
 import org.apache.sis.referencing.dggs.Zone;
+import org.apache.sis.referencing.operation.transform.TransformSeparator;
 import org.apache.sis.referencing.rs.Code;
 import org.apache.sis.referencing.rs.CodeOperation;
 import org.apache.sis.referencing.rs.ReferenceSystems;
@@ -91,6 +91,7 @@ import org.apache.sis.storage.rs.CodedGeometry;
 import org.apache.sis.storage.rs.WritableCodeIterator;
 import org.apache.sis.storage.rs.internal.shared.AddDimCodedCoverage;
 import org.apache.sis.storage.rs.internal.shared.ArrayCodedCoverage;
+import org.apache.sis.storage.rs.internal.shared.CodedResources;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.iso.Names;
@@ -214,14 +215,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
      */
     public CodedCoverage resample(GridCoverageResource source, DiscreteGlobalGridGeometry gridGeometry, int ... range) throws DataStoreException, TransformException {
         final List<Object> zones = gridGeometry.getZoneIds();
-        List<SampleDimension> sampleDimensions = source.getSampleDimensions();
-        if (range != null && range.length != 0) {
-            final List<SampleDimension> selected = new ArrayList<>();
-            for (int i = 0; i < range.length; i++) {
-                selected.add(sampleDimensions.get(range[i]));
-            }
-            sampleDimensions = selected;
-        }
+        final List<SampleDimension> sampleDimensions = CodedResources.selectBands(source.getSampleDimensions(), range);
 
         final List<Array> samples = new ArrayList<>();
         final double[] nans = new double[sampleDimensions.size()];
@@ -340,7 +334,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
         final FilterFactory<Feature, Object, Object> ff = DefaultFilterFactory.forFeatures();
         // todo FIX SIS !!!!!!
         projections.add(new FeatureQuery.NamedExpression(ff.property(AttributeConvention.GEOMETRY), AttributeConvention.GEOMETRY));
-        //projections.add(new FeatureQuery.NamedExpression(ff.function("ST_Transform", ff.property(AttributeConvention.GEOMETRY), ff.literal(dggrs.getGridSystem().getCrs())), AttributeConvention.GEOMETRY_PROPERTY));
+        //projections.add(new FeatureQuery.NamedExpression(ff.function("ST_Transform", ff.property(AttributeConvention.GEOMETRY), ff.literal(dggrs.getGridSystem().getCoordinateReferenceSystem())), AttributeConvention.GEOMETRY_PROPERTY));
         sampleDimensions.forEach((n) -> projections.add(new FeatureQuery.NamedExpression(ff.property(n.getName().toString()), n.getName())));
         final FeatureQuery query = new FeatureQuery();
         query.setSelection(env);
@@ -358,7 +352,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
         MathTransform trs;
         try { //todo remove when SIS bug is fixed
             final CoordinateReferenceSystem srcCrs = FeatureExt.getCRS(featureSet.getType());
-            final CoordinateReferenceSystem targetCrs = dggrs.getGridSystem().getCrs();
+            final CoordinateReferenceSystem targetCrs = dggrs.getGridSystem().getCoordinateReferenceSystem();
             if (!Utilities.equalsIgnoreMetadata(srcCrs, targetCrs)) {
                 trs = CRS.findOperation(srcCrs, targetCrs, null).getMathTransform();
             } else {
@@ -506,7 +500,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
                 if (counters[i][k] != null) {
                     Entry<Object,AtomicLong> mostNumerous = null;
                     for (Entry<Object,AtomicLong> entry : counters[i][k].entrySet()) {
-                        if (mostNumerous == null || mostNumerous.getValue().get() > entry.getValue().get()) {
+                        if (mostNumerous == null || mostNumerous.getValue().get() < entry.getValue().get()) {
                             mostNumerous = entry;
                         }
                     }
@@ -533,15 +527,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
      */
     public CodedCoverage resampleZonalCoverage(GridCoverageResource source, DiscreteGlobalGridGeometry gridGeometry, int... range) throws DataStoreException, TransformException {
         final List<Object> zones = gridGeometry.getZoneIds();
-
-        List<SampleDimension> sampleDimensions = source.getSampleDimensions();
-        if (range != null && range.length != 0) {
-            final List<SampleDimension> selected = new ArrayList<>();
-            for (int i = 0; i < range.length; i++) {
-                selected.add(sampleDimensions.get(range[i]));
-            }
-            sampleDimensions = selected;
-        }
+        final List<SampleDimension> sampleDimensions = CodedResources.selectBands(source.getSampleDimensions(), range);
 
         final List<Array> samples = new ArrayList<>();
         final double[] nans = new double[sampleDimensions.size()];
@@ -560,19 +546,16 @@ public final class DiscreteGlobalGridCoverageProcessor {
 
         try (final WritableCodeIterator iterator = target.createWritableIterator()) {
 
-            CoordinateReferenceSystem crs = source.getGridGeometry().getCoordinateReferenceSystem();
-            CoordinateSystem cs = crs.getCoordinateSystem();
-            int dimension = cs.getDimension();
+            final GridGeometry sourceGrid = source.getGridGeometry();
+            final CoordinateSystem cs = sourceGrid.getReferenceSystem().getCoordinateSystem();
 
             int cellDimensionId = -1;
-            for (int dimIdx = 0; dimIdx < dimension; dimIdx++) {
-                CoordinateSystemAxis csa = cs.getAxis(dimIdx);
-                AxisDirection axisDirection = csa.getDirection();
-                String abbreviation = csa.getAbbreviation().toLowerCase();
-                DimensionNameType axisType = source.getGridGeometry().getExtent().getAxisType(dimIdx).orElse(null);
-
-                if (cellDimensionId == -1 && (axisDirection == AxisDirection.COLUMN_POSITIVE || Arrays.asList(CELLS_RESOURCES_NAMES).contains(abbreviation))) {
+            for (int dimIdx = 0; dimIdx < cs.getDimension(); dimIdx++) {
+                final CoordinateSystemAxis csa = cs.getAxis(dimIdx);
+                final String abbreviation = csa.getAbbreviation().toLowerCase();
+                if (csa.getDirection() == AxisDirection.COLUMN_POSITIVE || Arrays.asList(CELLS_RESOURCES_NAMES).contains(abbreviation)) {
                     cellDimensionId = dimIdx;
+                    break;
                 }
             }
 
@@ -580,15 +563,22 @@ public final class DiscreteGlobalGridCoverageProcessor {
                 throw new DataStoreException("No cell dimension found in the source raster resource.");
             }
 
-            final Envelope env = source.getGridGeometry().getEnvelope();
-            GeneralEnvelope env2 = new GeneralEnvelope(env);
-            env2.setRange(0, env.getMinimum(0), env.getMinimum(0));
-            final GridExtent extent = new GridExtent(source.getGridGeometry().getExtent().getHigh(0), 1L);
-            final GridGeometry grid = new GridGeometry(extent, env2, GridOrientation.REFLECTION_Y);
+            //keep all cells, read only the first slice of the other dimensions
+            final GridGeometry grid;
+            try {
+                final TransformSeparator separator = new TransformSeparator(sourceGrid.getGridToCRS(PixelInCell.CELL_CENTER));
+                separator.addTargetDimensions(cellDimensionId);
+                separator.separate();
+                grid = sourceGrid.derive().sliceByRatio(0, separator.getSourceDimensions()).build();
+            } catch (FactoryException ex) {
+                throw new DataStoreException(ex.getMessage(), ex);
+            }
+            //the cell coordinate is replaced for each zone, the other coordinates are on the slice
+            final GeneralDirectPosition dp = new GeneralDirectPosition(GeneralEnvelope.castOrCopy(grid.getEnvelope()).getMedian());
 
             try {
                 source.setLoadingStrategy(RasterLoadingStrategy.AT_GET_TILE_TIME);
-                final GridCoverage coverage = source.read(grid);
+                final GridCoverage coverage = source.read(grid, range);
                 final GridCoverage.Evaluator evaluator = coverage.evaluator();
                 evaluator.setNullIfOutside(true);
 
@@ -597,16 +587,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
                     final Code code = gridToRS.toCode(position);
                     final Object zid = code.getOrdinate(0);
                     final Zone zone = coder.decode(zid);
-                    final long cellId = zone.getLongIdentifier();
-
-                    DirectPosition dp = new DirectPosition1D(cellId);
-
-//                    DirectPosition dp;
-//                    if (timeDimensionId != -1) {
-//                        dp = new DirectPosition2D(coverage.getCoordinateReferenceSystem(), source.getEnvelope().orElseThrow().getMinimum(0), cellId);
-//                    } else {
-//                        dp = new DirectPosition1D(cellId);
-//                    }
+                    dp.setCoordinate(cellDimensionId, zone.getLongIdentifier());
 
                     double[] values = evaluator.apply(dp);
                     if (values == null) {
@@ -645,12 +626,12 @@ public final class DiscreteGlobalGridCoverageProcessor {
             }
 
             final DiscreteGlobalGridReferenceSystem dggrs = dggGrid.getReferenceSystem();
-            final DiscreteGlobalGridHierarchy dggh = dggrs.getGridSystem().getHierarchy();
-            final List<SampleDimension> sampleDimensions = coverage.getSampleDimensions();
+            final List<SampleDimension> sampleDimensions = CodedResources.selectBands(coverage.getSampleDimensions(), range);
 
             final CodeOperation op = ReferenceSystems.findOperation(dggrs, coverage.getGeometry().getReferenceSystem(), null);
             final CodeTransform toCode = dggGrid.getGridToRS();
             final CodedCoverage.CodeEvaluator eva = coverage.codeEvaluator();
+            eva.setNullIfOutside(true);
 
             final ArrayDiscreteGlobalGridCoverage target = new ArrayDiscreteGlobalGridCoverage(Names.createLocalName(null, null, "Resampled"), dggGrid, sampleDimensions.toArray(SampleDimension[]::new));
             Code tcode = null;
@@ -658,13 +639,10 @@ public final class DiscreteGlobalGridCoverageProcessor {
                 while (iterator.next()) {
                     final int[] gridPosition = iterator.getPosition();
                     final Code code = toCode.toCode(gridPosition);
-                    if (!(code.getOrdinate(0) instanceof CharSequence)) {
-                        code.setOrdinate(0, dggh.toTextIdentifier(code.getOrdinate(0)));
-                    }
                     tcode = op.transform(code, tcode);
-                    double[] values = eva.apply(tcode);
+                    final double[] values = eva.apply(tcode);
                     if (values != null) {
-                        iterator.setCell(values);
+                        iterator.setCell(selectValues(values, range));
                     }
                 }
             }
@@ -674,12 +652,13 @@ public final class DiscreteGlobalGridCoverageProcessor {
 
         //general case
         final ReferenceSystem dggrs = query.getReferenceSystem();
-        final List<SampleDimension> sampleDimensions = coverage.getSampleDimensions();
+        final List<SampleDimension> sampleDimensions = CodedResources.selectBands(coverage.getSampleDimensions(), range);
         final CodedCoverage target = new ArrayCodedCoverage(Names.createLocalName(null, null, "Resampled"), query, sampleDimensions.toArray(SampleDimension[]::new));
 
         final CodeOperation op = ReferenceSystems.findOperation(dggrs, coverage.getGeometry().getReferenceSystem(), null);
         final CodeTransform toCode = query.getGridToRS();
         final CodedCoverage.CodeEvaluator eva = coverage.codeEvaluator();
+        eva.setNullIfOutside(true);
 
         Code tcode = null;
         try (final WritableCodeIterator iterator = target.createWritableIterator()) {
@@ -687,13 +666,29 @@ public final class DiscreteGlobalGridCoverageProcessor {
                 final int[] gridPosition = iterator.getPosition();
                 final Code code = toCode.toCode(gridPosition);
                 tcode = op.transform(code, tcode);
-                double[] values = eva.apply(tcode);
+                final double[] values = eva.apply(tcode);
                 if (values != null) {
-                    iterator.setCell(values);
+                    iterator.setCell(selectValues(values, range));
                 }
             }
         }
 
         return target;
+    }
+
+    /**
+     * Returns the values at the given indices.
+     *
+     * @param  range  indices of the bands to keep, or {@code null} or empty for all bands.
+     */
+    private static double[] selectValues(final double[] values, final int[] range) {
+        if (range == null || range.length == 0) {
+            return values;
+        }
+        final double[] selected = new double[range.length];
+        for (int i = 0; i < range.length; i++) {
+            selected[i] = values[range[i]];
+        }
+        return selected;
     }
 }

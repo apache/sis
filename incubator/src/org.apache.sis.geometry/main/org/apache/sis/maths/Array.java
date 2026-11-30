@@ -174,6 +174,14 @@ public interface Array extends NDArray {
     }
 
     /**
+     * @return this array tuples as an interleaved array cast to longs.
+     *         Example : [x1,x2,x3, y1,y2,y3, ... z1, z2,z3]
+     */
+    default long[] toArrayLong() {
+        return toArrayLong(0, Math.toIntExact(getLength()));
+    }
+
+    /**
      * @return this array tuples as an interleaved array cast to floats.
      *         Example : [x1,x2,x3, y1,y2,y3, ... z1, z2,z3]
      */
@@ -239,6 +247,24 @@ public interface Array extends NDArray {
         for (int i = 0; i < nbTuple; i++, k++) {
             cursor.moveTo(k);
             cursor.getSamples().toArrayInt(array, i*dimension);
+        }
+        return array;
+    }
+
+    /**
+     * The default implementation casts the {@code double} values, which is exact for all data types
+     * except 64 bits integers whose magnitude exceeds 2<sup>53</sup>.
+     *
+     * @param offset index of the first tuple to copy
+     * @param nbTuple number of tuples to copy
+     * @return this array tuples as an interleaved array cast to longs.
+     *         Example : [x1,x2,x3, y1,y2,y3, ... z1, z2,z3]
+     */
+    default long[] toArrayLong(long offset, int nbTuple) {
+        final double[] values = toArrayDouble(offset, nbTuple);
+        final long[] array = new long[values.length];
+        for (int i = 0; i < values.length; i++) {
+            array[i] = (long) values[i];
         }
         return array;
     }

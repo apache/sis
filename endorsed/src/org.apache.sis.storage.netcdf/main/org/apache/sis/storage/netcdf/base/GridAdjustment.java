@@ -197,6 +197,6 @@ public final class GridAdjustment {
         final LinearTransform scale = MathTransforms.scale(dataToGridIndices);
         gridToCRS = MathTransforms.concatenate(scale, gridToCRS);
         return new GridGeometry(extent, anchor, gridToCRS,
-                geometry.isDefined(GridGeometry.CRS) ? geometry.getCoordinateReferenceSystem() : null);
+                geometry.isDefined(GridGeometry.CRS) ? geometry.getReferenceSystem() : null);
     }
 }

@@ -16,106 +16,62 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
+import org.apache.sis.geometries.Plane;
+import org.apache.sis.maths.Vector;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
  * Tests the {@code intersects} operations of {@link GeometryProcessor}.
+ * The test cases are declared in {@code IntersectsTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class IntersectsTest extends AbstractD9IMTest {
+public class IntersectsTest {
     /**
-     * The inputs and expected result of a single test of {@code intersects(Geometry, Geometry)}.
-     *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * Creates a new test case.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Boolean expected,
-                            Class<? extends Exception> error)
-    {
+    public IntersectsTest() {
     }
 
     /**
-     * All test cases of {@code intersects(Geometry, Geometry)}.
+     * Returns the test cases declared in {@code IntersectsTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
+     *
+     * @return the test cases.
      */
-    private static final TestCase[] ENTRIES = {
-        // Negation of `disjoint(Geometry, Geometry)`.
-        new TestCase(EMPTY_1,            NON_EMPTY,        false, null),
-        new TestCase(NON_EMPTY,          EMPTY_1,          false, null),
-        new TestCase(EMPTY_1,            EMPTY_1,          false, null),
-        new TestCase(EMPTY_1,            EMPTY_2,          false, null),
-        //points
-        new TestCase(POINT_A,            POINT_A_BIS,      true,  null),
-        new TestCase(POINT_A,            POINT_B,          false, null),
-        new TestCase(POINT_B,            POINT_A,          false, null),
-        /*
-         * A position and a surface. A position on the boundary of a surface meets it, and the
-         * center of a surface with a hole does not, that position being in the hole.
-         */
-        new TestCase(POINT_CENTER,       SQUARE,           true,  null),
-        new TestCase(POINT_ON_EDGE,      SQUARE,           true,  null),
-        new TestCase(POINT_OUTSIDE,      SQUARE,           false, null),
-        new TestCase(POINT_CENTER,       SQUARE_WITH_HOLE, false, null),
-        /*
-         * A position and a curve, the position being interior to the curve, an end of it,
-         * or on neither.
-         */
-        new TestCase(POINT_ON_EDGE,      LINE_BOTTOM,      true,  null),
-        new TestCase(POINT_CORNER,       LINE_BOTTOM,      true,  null),
-        new TestCase(POINT_OUTSIDE,      LINE_BOTTOM,      false, null),
-        /*
-         * Two curves crossing each other, sharing only an end position, or sharing nothing.
-         */
-        new TestCase(LINE_BOTTOM,        LINE_CROSSING,    true,  null),
-        new TestCase(LINE_BOTTOM,        LINE_DIAGONAL,    true,  null),
-        new TestCase(LINE_BOTTOM,        LINE_FAR,         false, null),
-        /*
-         * A curve and a surface, the curve passing through it, lying on its boundary, or
-         * staying away from it.
-         */
-        new TestCase(LINE_CROSSING,      SQUARE,           true,  null),
-        new TestCase(LINE_BOTTOM,        SQUARE,           true,  null),
-        new TestCase(LINE_FAR,           SQUARE,           false, null),
-        /*
-         * Two surfaces overlapping, sharing only an edge, or sharing nothing.
-         */
-        new TestCase(SQUARE,             SQUARE_OVERLAP,   true,  null),
-        new TestCase(SQUARE,             SQUARE_TOUCHING,  true,  null),
-        new TestCase(SQUARE,             SQUARE_DISJOINT,  false, null),
-        /*
-         * Sets of geometries. A set meets another geometry as soon as one of its elements does.
-         */
-        new TestCase(MULTI_POINT_SPREAD, SQUARE,           true,  null),
-        new TestCase(MULTI_LINE,         SQUARE,           true,  null),
-        new TestCase(MULTI_POLYGON,      SQUARE_INNER,     true,  null),
-        new TestCase(COLLECTION,         SQUARE,           true,  null)
-    };
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(IntersectsTest.class, "IntersectsTest.adoc");
+    }
 
     /**
-     * Tests {@code intersects(Geometry, Geometry)} on all declared test cases.
+     * Tests {@code intersects(Geometry, Geometry)} on one test case.
+     *
+     * @param test  the test case.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testIntersects(final AsciiDocTestCase test) {
+        test.assertRelation(new GeometryProcessor()::intersects);
+    }
+
+    /**
+     * Tests {@code intersects(Geometry, Geometry)} between a ray and a plane of finite size, which is not supported.
+     * This case is not in {@code IntersectsTest.adoc} because Well-Known Text 3 cannot hold a bounded plane.
      */
     @Test
-    public void testIntersects() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final boolean result = new GeometryProcessor().intersects(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    public void testBoundedPlane() {
+        final Plane quad = new Plane(AbstractD9IMTest.CRS_3D, Vector.of(0.0, 0.0, 5.0), Vector.of(0.0, 0.0, 1.0));
+        quad.setSizeX(2);
+        quad.setSizeZ(2);
+        final Geometry ray = AbstractD9IMTest.ray(1, 2, 0, 0, 0, 1);
+        assertThrows(OperationException.class, () -> new GeometryProcessor().intersects(ray, quad));
     }
 }

@@ -175,7 +175,7 @@ final class DimensionReducer {
         if (extent != null && gridIndices != null) {
             extent = extent.selectDimensions(gridIndices);
         }
-        reducedCRS = CRS.selectDimensions(target.getCoordinateReferenceSystem(), dimensions);
+        reducedCRS = CRS.selectDimensions(target.getReferenceSystem(), dimensions);
         final Envelope envelope = apply(target.envelope);
         final double[] resolution = apply(target.resolution);
         long nonLinears = 0;

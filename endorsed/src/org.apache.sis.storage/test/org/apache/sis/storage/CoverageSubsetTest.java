@@ -114,7 +114,7 @@ public final class CoverageSubsetTest extends TestCase {
     {
         final GridGeometry domain = reduced.getGridGeometry();
         assertEquals(dimension, domain.getDimension());
-        assertEquivalent(crs, domain.getCoordinateReferenceSystem());
+        assertEquivalent(crs, domain.getReferenceSystem());
 
         final GridCoverage loaded = reduced.read(null);
         assertEquals(domain, loaded.getGridGeometry());

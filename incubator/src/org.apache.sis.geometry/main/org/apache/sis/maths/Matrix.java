@@ -16,6 +16,9 @@
  */
 package org.apache.sis.maths;
 
+import java.util.Comparator;
+import java.util.stream.IntStream;
+
 
 /**
  *
@@ -152,5 +155,101 @@ public interface Matrix<T extends Matrix<T>> extends ReadOnly.Matrix<T>, org.ope
     @Override
     default org.opengis.referencing.operation.Matrix clone() {
         return copy();
+    }
+
+    /**
+     * Eigenvalues and eigenvectors of a symmetric matrix.
+     *
+     * @param values   the eigenvalues, in increasing order.
+     * @param vectors  the unit eigenvector of each eigenvalue, in the same order.
+     *
+     * @see #symmetricEigen()
+     */
+    record Eigen(double[] values, Vector<?>[] vectors) {
+    }
+
+    /**
+     * Computes the eigenvalues and eigenvectors of this matrix, which shall be symmetric.
+     * For example, the eigenvector of the smallest eigenvalue of a covariance matrix
+     * is the normal of the plane best fitting the positions.
+     *
+     * <ul>
+     *   <li>Computed with the cyclic Jacobi algorithm, which is accurate for symmetric matrices.</li>
+     *   <li>Only symmetric matrices are supported: the result is meaningless for other matrices.</li>
+     * </ul>
+     *
+     * @return the eigenvalues in increasing order and their eigenvectors.
+     * @throws IllegalStateException if this matrix is not square.
+     *
+     * @see "https://en.wikipedia.org/wiki/Jacobi_eigenvalue_algorithm"
+     */
+    default Eigen symmetricEigen() {
+        if (!isSquare()) {
+            throw new IllegalStateException("The eigenvalues are computed on square matrices only.");
+        }
+        final int n = getNumRow();
+        final double[][] a = toArray2Double(ROW_ORDER);
+        final double[][] v = new double[n][n];
+        double norm = 0;
+        for (int i = 0; i < n; i++) {
+            v[i][i] = 1;
+            for (int j = 0; j < n; j++) {
+                norm += a[i][j] * a[i][j];
+            }
+        }
+        final double threshold = norm * Math.ulp(1.0) * Math.ulp(1.0);
+        for (int sweep = 0; sweep < 50; sweep++) {
+            double off = 0;
+            for (int p = 0; p < n; p++) {
+                for (int q = p + 1; q < n; q++) {
+                    off += a[p][q] * a[p][q];
+                }
+            }
+            if (off <= threshold) {
+                break;
+            }
+            for (int p = 0; p < n; p++) {
+                for (int q = p + 1; q < n; q++) {
+                    if (a[p][q] == 0) {
+                        continue;
+                    }
+                    // Rotation in the (p,q) plane cancelling a[p][q].
+                    final double theta = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+                    final double t = (theta == 0) ? 1 : Math.signum(theta) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+                    final double c = 1 / Math.sqrt(t * t + 1);
+                    final double s = t * c;
+                    for (int k = 0; k < n; k++) {
+                        final double kp = a[k][p], kq = a[k][q];
+                        a[k][p] = c * kp - s * kq;
+                        a[k][q] = s * kp + c * kq;
+                    }
+                    for (int k = 0; k < n; k++) {
+                        final double pk = a[p][k], qk = a[q][k];
+                        a[p][k] = c * pk - s * qk;
+                        a[q][k] = s * pk + c * qk;
+                    }
+                    for (int k = 0; k < n; k++) {
+                        final double kp = v[k][p], kq = v[k][q];
+                        v[k][p] = c * kp - s * kq;
+                        v[k][q] = s * kp + c * kq;
+                    }
+                }
+            }
+        }
+        final int[] order = IntStream.range(0, n).boxed()
+                .sorted(Comparator.comparingDouble((Integer i) -> a[i][i]))
+                .mapToInt(Integer::intValue).toArray();
+        final double[] values = new double[n];
+        final Vector<?>[] vectors = new Vector<?>[n];
+        for (int i = 0; i < n; i++) {
+            final int column = order[i];
+            values[i] = a[column][column];
+            final double[] vector = new double[n];
+            for (int k = 0; k < n; k++) {
+                vector[k] = v[k][column];
+            }
+            vectors[i] = Vector.of(vector);
+        }
+        return new Eigen(values, vectors);
     }
 }

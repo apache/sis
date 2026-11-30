@@ -16,63 +16,48 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
-import org.apache.sis.geometries.DataPointsType;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code locateAlong} operations of {@link GeometryProcessor}.
+ * Tests the {@code locateAlong} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code LocateAlongTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class LocateAlongTest extends AbstractD9IMTest {
+public class LocateAlongTest {
     /**
-     * The inputs and expected result of a single test of {@code locateAlong(Geometry, double)}.
-     *
-     * @param input    the geometry on which the operation is invoked.
-     * @param mValue   the measure value to locate.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * Creates a new test case.
      */
-    private record TestCase(Geometry input,
-                            String attName,
-                            double mValue,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public LocateAlongTest() {
     }
 
     /**
-     * All test cases of {@code locateAlong(Geometry, double)}.
+     * Returns the test cases declared in {@code LocateAlongTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
+     *
+     * @return the test cases.
      */
-    private static final TestCase[] ENTRIES = {
-        /*
-         * TODO
-         */
-        new TestCase(EMPTY_1, DataPointsType.ATT_M, 1, null, UnsupportedOperationException.class),
-        new TestCase(POINT_A, DataPointsType.ATT_M, 1, null, UnsupportedOperationException.class)
-    };
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(LocateAlongTest.class, "LocateAlongTest.adoc");
+    }
 
     /**
-     * Tests {@code locateAlong(Geometry, double)} on all declared test cases.
+     * Tests {@code locateAlong(Geometry, String, Number)} on one test case of {@code LocateAlongTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    @Test
-    public void testLocateAlong() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().locateAlong(entry.input(), entry.attName(), entry.mValue());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testLocateAlong(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final String attribute = test.value("attribute");
+        final double measure = test.number("measure");
+        test.assertGeometry(() -> new GeometryProcessor().locateAlong(input, attribute, measure));
     }
 }

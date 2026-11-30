@@ -77,7 +77,7 @@ public interface CodedResource extends BandedCoverageResource {
 
 
         //cut domain in single crs grid geometries
-        final CoordinateReferenceSystem queryCrs = domain.getCoordinateReferenceSystem();
+        final CoordinateReferenceSystem queryCrs = domain.getReferenceSystem();
         final List<SingleCRS> queryCrss = CRS.getSingleComponents(queryCrs);
         final List<CodedGeometry> domainSlices = new ArrayList<>();
         for (SingleCRS scrs : queryCrss) {
@@ -160,7 +160,7 @@ public interface CodedResource extends BandedCoverageResource {
         final DiscreteGlobalGrid grid = hierarchy.getGrid(coverageResolution);
 
         final List<Object> zoneIds;
-        try (Stream<Zone> zones = grid.getZones(domain.getEnvelope(dggrs.getGridSystem().getCrs()))) {
+        try (Stream<Zone> zones = grid.getZones(domain.getEnvelope(dggrs.getGridSystem().getCoordinateReferenceSystem()))) {
             zoneIds = zones.map(Zone::getIdentifier).toList();
         }
         return DiscreteGlobalGridGeometry.unstructured(dggrs, zoneIds, null);

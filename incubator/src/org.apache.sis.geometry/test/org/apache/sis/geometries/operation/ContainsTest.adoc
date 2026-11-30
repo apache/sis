@@ -1,0 +1,185 @@
+= Contains
+:description: Test cases of GeometryProcessor.contains(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+`input` contains `other` when no position of `other` is in the exterior of `input`,
+and at least one position of the interior of `other` is in the interior of `input`.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-empty
+
+The empty set is a superset of itself: two empty geometries contain each other.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+result:: `true`
+
+== empty-point
+
+The empty set has no position, so it does not contain a point.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+result:: `false`
+
+== point-empty
+
+Every geometry contains the empty set.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+result:: `true`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+A point contains another point at the same position: the result depends on the positions, not on the instances.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+result:: `true`
+
+== point-other-position
+
+A point does not contain a point at another position.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+result:: `false`
+
+== point-other-position-reversed
+
+Neither point contains the other, whatever the operand order.
+
+input:: `G_POINT [20 15]`
+other:: `G_POINT [10 5]`
+result:: `false`
+
+// ─── A surface and a position ──────────────────────────────────────────────────
+
+== square-point-inside
+
+The square contains a point strictly inside it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POINT [5 5]`
+result:: `true`
+
+== square-point-outside
+
+The square does not contain a point outside it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POINT [20 20]`
+result:: `false`
+
+== hole-point-in-hole
+
+The center of the square with hole is in the hole, so the polygon does not contain it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [4 4, 6 4, 6 6, 4 6, 4 4])`
+other:: `G_POINT [5 5]`
+result:: `false`
+
+// ─── A curve and a position ────────────────────────────────────────────────────
+
+== line-point-interior
+
+A line contains a point interior to it.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_POINT [5 0]`
+result:: `true`
+
+== line-point-end
+
+An end point is on the boundary of the line, and none of its positions is interior to the line.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_POINT [0 0]`
+result:: `false`
+
+// ─── A surface and a curve ─────────────────────────────────────────────────────
+
+== square-line-inside
+
+The square contains a line strictly inside it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_LINESTRING [2 5, 8 5]`
+result:: `true`
+
+== square-line-on-edge
+
+A line lying on the edge of the square has no position interior to the square.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_LINESTRING [0 0, 10 0]`
+result:: `false`
+
+== square-line-crossing
+
+A line passing through the square goes outside it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_LINESTRING [5 -5, 5 15]`
+result:: `false`
+
+// ─── Two surfaces ──────────────────────────────────────────────────────────────
+
+== square-inner
+
+The square contains a smaller square strictly inside it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+result:: `true`
+
+== square-overlap
+
+The square does not contain a square extending beyond it.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])`
+result:: `false`
+
+== square-same-position
+
+Two squares at the same position contain each other.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+// ─── Sets of geometries ────────────────────────────────────────────────────────
+
+== square-points-inside
+
+A set of points is contained when all its points are.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_COLLECTION POINT [2 2, 5 5]`
+result:: `true`
+
+== square-points-spread
+
+A set with one point outside the square is not contained.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_COLLECTION POINT [5 5, 20 20]`
+result:: `false`
+
+== polygons-square
+
+A set of polygons contains a square equal to one of its polygons.
+
+input:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0]), G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20]))`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`

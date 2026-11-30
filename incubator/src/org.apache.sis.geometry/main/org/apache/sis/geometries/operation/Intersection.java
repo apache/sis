@@ -22,15 +22,27 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
+import java.util.function.DoubleFunction;
 import java.util.stream.Stream;
+import org.opengis.geometry.Envelope;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.geometries.BBox;
+import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.Geometries;
+import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryFactory;
+import org.apache.sis.geometries.GeometryType;
+import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.OBBox;
+import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.GeometryCollection;
+import org.apache.sis.geometries.curve.Line;
 import org.apache.sis.geometries.curve.LineString;
-import org.apache.sis.geometries.internal.shared.ArrayDataPoints;
+import org.apache.sis.geometries.curve.Ray;
 import org.apache.sis.geometries.internal.shared.DefaultDataPoints;
 import org.apache.sis.geometries.internal.shared.DefaultNurbCurve;
 import org.apache.sis.geometries.internal.shared.DefaultNurbSurface;
@@ -41,9 +53,11 @@ import org.apache.sis.geometries.surface.PreparedTIN;
 import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.maths.Array;
 import org.apache.sis.maths.Cursor;
+import org.apache.sis.maths.DataType;
 import org.apache.sis.maths.Maths;
 import org.apache.sis.maths.Matrices;
 import org.apache.sis.maths.NDArrays;
+import org.apache.sis.maths.NDRange;
 import org.apache.sis.maths.Vector;
 import org.apache.sis.maths.Vectors;
 import static org.apache.sis.maths.Maths.clamp;
@@ -55,16 +69,17 @@ import static org.apache.sis.maths.Maths.clamp;
  */
 public final class Intersection {
 
+    /**
+     * Tolerance of the ray operations on geometries, relative to the largest absolute coordinate of the operands.
+     */
+    private static final double RAY_TOLERANCE = 1E-10;
+
+    /**
+     * The cube from −1 to 1, which is an oriented box in its own coordinates.
+     */
+    private static final NDRange UNIT_CUBE = new NDRange(Vector.of(-1.0, -1.0, -1.0), Vector.of(1.0, 1.0, 1.0));
+
     private Intersection(){}
-
-
-    static Vector<?> subtract(final Vector<?> a, final Vector<?> b) {
-        return a.subtract(b);
-    }
-
-    static Vector<?> scale(final Vector<?> a, final double s) {
-        return a.scale(s);
-    }
 
     /**
      * Inherit attributes from TIN.
@@ -207,7 +222,7 @@ public final class Intersection {
         }
 
         final GeometryCollection<LineString> mline = GeometryFactory.DEFAULT.createMultiLineString(segments.toArray(LineString[]::new));
-        final MeshPrimitive intersection = (MeshPrimitive) new GeometryProcessor().toPrimitive(mline, null, null);
+        final MeshPrimitive intersection = (MeshPrimitive) new GeometryProcessor().tessellate(mline, null, null);
         return intersection;
     }
 
@@ -758,6 +773,666 @@ public final class Intersection {
     }
 
     /**
+     * Part of a ray touching another geometry, as positions along the ray.
+     * The position <var>t</var> ≥ 0 is the point <var>origin</var> + <var>t</var>⋅<var>direction</var>.
+     *
+     * @param start  smallest position along the ray, or NaN if the ray touches nothing.
+     * @param end    largest position along the ray, equal to {@code start} for a single point,
+     *               or infinite for a ray lying in a plane.
+     *
+     * @see #rayPlane(Vector, Vector, Vector, Vector, double)
+     * @see #rayTriangle(Vector, Vector, Vector, Vector, Vector, double)
+     * @see #raySegment(Vector, Vector, Vector, Vector, double)
+     */
+    public record RayInterval(double start, double end) {
+        /**
+         * The interval of a ray which touches nothing.
+         */
+        public static final RayInterval NONE = new RayInterval(Double.NaN, Double.NaN);
+
+        static RayInterval point(final double t) {
+            return new RayInterval(t, t);
+        }
+
+        /**
+         * Returns whether the ray touches nothing.
+         *
+         * @return whether this interval is empty.
+         */
+        public boolean isEmpty() {
+            return Double.isNaN(start);
+        }
+
+        /**
+         * Returns whether the ray touches a single point.
+         *
+         * @return whether this interval is a single position.
+         */
+        public boolean isPoint() {
+            return start == end;
+        }
+    }
+
+    /**
+     * Computes where a ray crosses a hyperplane, in any number of dimensions.
+     *
+     * <ul>
+     *   <li>A ray starting within the tolerance of the hyperplane touches it at its origin,
+     *       or lies in it if the direction is parallel to the hyperplane.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  point      a position of the hyperplane.
+     * @param  normal     normal of the hyperplane, not zero.
+     * @param  tolerance  largest distance to the hyperplane for considering the origin on it.
+     * @return the crossing point, the whole ray if it lies in the hyperplane, or nothing.
+     * @throws IllegalArgumentException if the direction or the normal is zero.
+     */
+    public static RayInterval rayPlane(Vector<?> origin, Vector<?> direction, Vector<?> point, Vector<?> normal, double tolerance) {
+        ensureNonZero(direction, "direction");
+        ensureNonZero(normal, "normal");
+        final double a = normal.dot(origin.copy(DataType.DOUBLE).subtract(point));
+        final double b = normal.dot(direction);
+        if (Math.abs(a) <= tolerance * normal.length()) {
+            return (b == 0) ? new RayInterval(0, Double.POSITIVE_INFINITY) : RayInterval.point(0);
+        }
+        return (b != 0 && -a / b >= 0) ? RayInterval.point(-a / b) : RayInterval.NONE;
+    }
+
+    /**
+     * Computes where a ray touches a triangle, in 3 dimensions. The ray is cut to a segment going beyond
+     * the triangle, which is given to {@link #segmentTriangle segmentTriangle(…)} for robust side tests.
+     *
+     * <ul>
+     *   <li>A ray in the plane of the triangle gives the part of the ray inside the triangle.</li>
+     *   <li>A degenerate triangle, whose corners are aligned, is never touched.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  a          first corner of the triangle.
+     * @param  b          second corner of the triangle.
+     * @param  c          third corner of the triangle.
+     * @param  tolerance  largest distance to the plane of the triangle for considering a position on it.
+     * @return the part of the ray touching the triangle.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval rayTriangle(Vector<?> origin, Vector<?> direction, Vector<?> a, Vector<?> b, Vector<?> c, double tolerance) {
+        final double length = reach(origin, direction, a, b, c);
+        final double[] s0 = origin.toArrayDouble();
+        final double[] s1 = along(origin, direction, length).toArrayDouble();
+        final double[] pa = a.toArrayDouble(), pb = b.toArrayDouble(), pc = c.toArrayDouble();
+        final SegmentTriangle hit = segmentTriangle(s0, s1, pa, pb, pc, tolerance);
+        return switch (hit.type()) {
+            case NONE -> RayInterval.NONE;
+            case COPLANAR -> {
+                final double[] normal = normal(pa, pb, pc);
+                if (Vectors.lengthSquare(normal) == 0) {
+                    yield RayInterval.NONE;
+                }
+                final List<SegmentTriangle> ends = segmentInTriangle2D(s0, s1, pa, pb, pc, Maths.projectionAxes(normal));
+                yield ends.isEmpty() ? RayInterval.NONE
+                        : new RayInterval(ends.getFirst().ratio() * length, ends.getLast().ratio() * length);
+            }
+            default -> RayInterval.point(hit.ratio() * length);
+        };
+    }
+
+    /**
+     * Computes where a ray touches a line segment, in any number of dimensions.
+     *
+     * <ul>
+     *   <li>The ray touches the segment where their distance is within the tolerance.</li>
+     *   <li>A segment whose two ends are within the tolerance of the line of the ray
+     *       gives the part of the ray along the segment.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  start      start of the segment.
+     * @param  end        end of the segment.
+     * @param  tolerance  largest distance between the ray and the segment for considering that they touch.
+     * @return the part of the ray touching the segment.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval raySegment(Vector<?> origin, Vector<?> direction, Vector<?> start, Vector<?> end, double tolerance) {
+        final double squaredLength = ensureNonZero(direction, "direction");
+        final double t0 = direction.dot(start.copy(DataType.DOUBLE).subtract(origin)) / squaredLength;
+        final double t1 = direction.dot(end  .copy(DataType.DOUBLE).subtract(origin)) / squaredLength;
+        final double high = Math.max(t0, t1);
+        if (high > 0 && along(origin, direction, t0).distance(start) <= tolerance
+                     && along(origin, direction, t1).distance(end)   <= tolerance)
+        {
+            return new RayInterval(Math.max(Math.min(t0, t1), 0), high);
+        }
+        /*
+         * The point of the ray nearest to the segment is not farther than the projections of the segment ends,
+         * so a part of the ray longer than those projections is enough for computing the distance.
+         */
+        final double length = 2 * Math.max(high, 0) + 1;
+        final int dimension = origin.getDimension();
+        final double[] ratios = new double[2];
+        final double distance = Distance.distanceSquare(
+                origin.toArrayDouble(), along(origin, direction, length).toArrayDouble(), new double[dimension],
+                start.toArrayDouble(), end.toArrayDouble(), new double[dimension], ratios, 0);
+        return (distance <= tolerance * tolerance) ? RayInterval.point(ratios[0] * length) : RayInterval.NONE;
+    }
+
+    /**
+     * Computes the part of a ray inside a box, in any number of dimensions, with the slab method.
+     *
+     * <ul>
+     *   <li>The boundary of the box belongs to the box: a ray touching only an edge or a corner gives a single point.</li>
+     *   <li>A ray starting inside the box gives an interval starting at 0.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  box        the box, of the dimension of the ray.
+     * @return the part of the ray inside the box.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval rayBox(Vector<?> origin, Vector<?> direction, Envelope box) {
+        ensureNonZero(direction, "direction");
+        double start = 0, end = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < box.getDimension(); i++) {
+            final double o = origin.get(i);
+            final double d = direction.get(i);
+            final double min = box.getMinimum(i);
+            final double max = box.getMaximum(i);
+            if (d == 0) {
+                if (!(o >= min && o <= max)) {
+                    return RayInterval.NONE;
+                }
+            } else {
+                final double t0 = (min - o) / d;
+                final double t1 = (max - o) / d;
+                start = Math.max(start, Math.min(t0, t1));
+                end   = Math.min(end,   Math.max(t0, t1));
+                if (!(start <= end)) {
+                    return RayInterval.NONE;
+                }
+            }
+        }
+        return new RayInterval(start, end);
+    }
+
+    /**
+     * Computes the part of a ray inside an oriented box, in 3 dimensions.
+     * The ray is expressed in the coordinates of the box, where the box is the cube from −1 to 1,
+     * then intersected with that cube by {@link #rayBox(Vector, Vector, Envelope)}.
+     *
+     * <ul>
+     *   <li>The axes of the box need not be orthogonal: the box is then a parallelepiped.</li>
+     *   <li>A degenerate box, whose axes are coplanar, is never touched.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  box        the oriented box.
+     * @return the part of the ray inside the box.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval rayBox(Vector<?> origin, Vector<?> direction, OBBox box) {
+        final Vector<?>[] axes = {box.getXAxis(), box.getYAxis(), box.getZAxis()};
+        final Vector<?> offset = origin.copy(DataType.DOUBLE).subtract(box.getCenter());
+        final double[] localOrigin = new double[3];
+        final double[] localDirection = new double[3];
+        for (int i = 0; i < 3; i++) {
+            // Normal of the faces crossing axis i, which contain the two other axes.
+            final Vector<?> normal = axes[(i + 1) % 3].cross(axes[(i + 2) % 3]);
+            final double scale = normal.dot(axes[i]);
+            if (scale == 0) {
+                return RayInterval.NONE;
+            }
+            localOrigin[i]    = normal.dot(offset)    / scale;
+            localDirection[i] = normal.dot(direction) / scale;
+        }
+        return rayBox(Vector.of(localOrigin), Vector.of(localDirection), UNIT_CUBE);
+    }
+
+    /**
+     * Line where two planes meet, in 3 dimensions.
+     *
+     * @param type       whether the planes meet along a line, are parallel or are the same plane.
+     * @param position   for a line, its position nearest to the origin. Otherwise {@code null}.
+     * @param direction  for a line, its direction, which is the cross product of the plane normals. Otherwise {@code null}.
+     *
+     * @see #planePlane(Vector, Vector, Vector, Vector, double)
+     */
+    public record PlanePlane(Type type, Vector<?> position, Vector<?> direction) {
+        /**
+         * How two planes meet.
+         */
+        public enum Type {
+            /** The planes are parallel and distinct. */
+            NONE,
+            /** The planes meet along a line. */
+            LINE,
+            /** The planes are the same plane. */
+            COINCIDENT
+        }
+    }
+
+    /**
+     * Computes the line where two planes meet, in 3 dimensions.
+     *
+     * @param  point1     a position of the first plane.
+     * @param  normal1    normal of the first plane, not zero.
+     * @param  point2     a position of the second plane.
+     * @param  normal2    normal of the second plane, not zero.
+     * @param  tolerance  largest distance between parallel planes for considering them as the same plane.
+     * @return the line where the planes meet, or whether they are parallel or the same plane.
+     */
+    public static PlanePlane planePlane(Vector<?> point1, Vector<?> normal1, Vector<?> point2, Vector<?> normal2, double tolerance) {
+        final Vector<?> direction = normal1.cross(normal2);
+        final double det = direction.lengthSquare();
+        if (det == 0) {
+            final double distance = Math.abs(normal1.dot(point2.copy(DataType.DOUBLE).subtract(point1))) / normal1.length();
+            return new PlanePlane((distance <= tolerance) ? PlanePlane.Type.COINCIDENT : PlanePlane.Type.NONE, null, null);
+        }
+        // The point of the line nearest to the origin is a combination of the two normals.
+        final double h1  = normal1.dot(point1);
+        final double h2  = normal2.dot(point2);
+        final double n11 = normal1.lengthSquare();
+        final double n22 = normal2.lengthSquare();
+        final double n12 = normal1.dot(normal2);
+        final double c1  = (h1 * n22 - h2 * n12) / det;
+        final double c2  = (h2 * n11 - h1 * n12) / det;
+        return new PlanePlane(PlanePlane.Type.LINE, normal1.copy(DataType.DOUBLE).combine(c1, normal2, c2), direction);
+    }
+
+    /**
+     * Part of a triangle on a plane.
+     *
+     * @param type   whether the plane cuts the triangle along a segment, touches a corner, contains the triangle or misses it.
+     * @param start  first end of the segment, or the touched corner. {@code null} if there is no point.
+     * @param end    second end of the segment, or the same as {@code start} for a single point.
+     *
+     * @see #trianglePlane(Vector, Vector, Vector, Vector, Vector, double)
+     */
+    public record TrianglePlane(Type type, Vector<?> start, Vector<?> end) {
+        /**
+         * How a plane meets a triangle.
+         */
+        public enum Type {
+            /** The plane misses the triangle. */
+            NONE,
+            /** The plane touches a corner of the triangle. */
+            POINT,
+            /** The plane cuts the triangle, or contains one of its edges. */
+            SEGMENT,
+            /** The plane contains the triangle. */
+            COPLANAR
+        }
+    }
+
+    /**
+     * Computes the part of a triangle on a plane, in any number of dimensions.
+     * A corner within the tolerance of the plane is on the plane.
+     *
+     * @param  a          first corner of the triangle.
+     * @param  b          second corner of the triangle.
+     * @param  c          third corner of the triangle.
+     * @param  point      a position of the plane.
+     * @param  normal     normal of the plane, not zero.
+     * @param  tolerance  largest distance to the plane for considering a corner on it.
+     * @return the part of the triangle on the plane.
+     */
+    public static TrianglePlane trianglePlane(Vector<?> a, Vector<?> b, Vector<?> c, Vector<?> point, Vector<?> normal, double tolerance) {
+        final Vector<?>[] corners = {a, b, c};
+        final double length = normal.length();
+        final double[] distances = new double[3];
+        for (int i = 0; i < 3; i++) {
+            final double d = normal.dot(corners[i].copy(DataType.DOUBLE).subtract(point)) / length;
+            distances[i] = (Math.abs(d) <= tolerance) ? 0 : d;
+        }
+        if (distances[0] == 0 && distances[1] == 0 && distances[2] == 0) {
+            return new TrianglePlane(TrianglePlane.Type.COPLANAR, null, null);
+        }
+        // The corners on the plane, and the points where the edges cross the plane.
+        final List<Vector<?>> points = new ArrayList<>(2);
+        for (int i = 0; i < 3; i++) {
+            final int j = (i + 1) % 3;
+            if (distances[i] == 0) {
+                points.add(corners[i].copy(DataType.DOUBLE));
+            } else if (distances[i] * distances[j] < 0) {
+                points.add(corners[i].copy(DataType.DOUBLE).lerp(corners[j], distances[i] / (distances[i] - distances[j])));
+            }
+        }
+        return switch (points.size()) {
+            case 0  -> new TrianglePlane(TrianglePlane.Type.NONE, null, null);
+            case 1  -> new TrianglePlane(TrianglePlane.Type.POINT, points.get(0), points.get(0));
+            default -> new TrianglePlane(TrianglePlane.Type.SEGMENT, points.get(0), points.get(1));
+        };
+    }
+
+    /**
+     * Computes the part of a triangle on a hyperplane or a plane which is not a quad. The result is a point or
+     * a line string whose attributes are interpolated between the corners of the triangle, or the triangle itself
+     * if it is in the plane. The tolerance is {@value #RAY_TOLERANCE} times the largest absolute coordinate.
+     *
+     * @param  triangle  the triangle, in 3 dimensions.
+     * @param  plane     a {@link HyperPlane} or a {@link Plane}.
+     * @return the part of the triangle on the plane.
+     * @throws OperationException if the geometries are not in the same reference system,
+     *         or if the plane is a quad.
+     */
+    static Geometry trianglePlaneIntersection(final Triangle triangle, final Geometry plane) throws OperationException {
+        ProcessorUtils.ensureSameCRS(triangle, plane);
+        final Vector<?> point, normal;
+        switch (plane) {
+            case HyperPlane cdt -> {point = cdt.getPosition(); normal = cdt.getNormal();}
+            case Plane cdt when !cdt.isQuad() -> {point = cdt.getPosition(); normal = cdt.getNormal();}
+            case Plane cdt -> throw new OperationException("The intersection with a plane of finite size is not supported.");
+            default -> throw new IllegalArgumentException("Not a plane: " + plane.getGeometryType());
+        }
+        final DataPoints corners = triangle.getExteriorRing().getDataPoints();
+        final Vector<?> a = corners.getPosition(0);
+        final Vector<?> b = corners.getPosition(1);
+        final Vector<?> c = corners.getPosition(2);
+        final TrianglePlane hit = trianglePlane(a, b, c, point, normal, rayTolerance(a, b, c, point));
+        final int[] indices = {0, 1, 2};
+        return switch (hit.type()) {
+            case NONE     -> GeometryFactory.DEFAULT.createEmpty(triangle.getCoordinateReferenceSystem());
+            case COPLANAR -> triangle;
+            case POINT    -> corners.getInterpolatedPoint(indices, triangle.getBarycentricValue(hit.start()));
+            case SEGMENT  -> line(corners.getInterpolatedPoint(indices, triangle.getBarycentricValue(hit.start())),
+                                  corners.getInterpolatedPoint(indices, triangle.getBarycentricValue(hit.end())));
+        };
+    }
+
+    /**
+     * Returns whether a triangle and a box overlap, in 3 dimensions, with the separating axis theorem.
+     * The shapes are apart if their projections on one of 13 axes are disjoint: the 3 axes of the box,
+     * the normal of the triangle, and the cross products of the edges of the triangle with the axes of the box.
+     *
+     * <ul>
+     *   <li>The boundaries belong to the shapes: a triangle touching the box overlaps it.</li>
+     * </ul>
+     *
+     * @param  a    first corner of the triangle.
+     * @param  b    second corner of the triangle.
+     * @param  c    third corner of the triangle.
+     * @param  box  the box, in 3 dimensions.
+     * @return whether the triangle and the box overlap.
+     *
+     * @see "Tomas Akenine-Möller, Fast 3D Triangle-Box Overlap Testing, Journal of Graphics Tools, 2001"
+     */
+    public static boolean triangleBox(Vector<?> a, Vector<?> b, Vector<?> c, Envelope box) {
+        // The triangle is expressed relatively to the center of the box.
+        final Vector<?> center = Vector.of(box.getMedian(0), box.getMedian(1), box.getMedian(2));
+        final double[] half = {box.getSpan(0) / 2, box.getSpan(1) / 2, box.getSpan(2) / 2};
+        final Vector<?>[] corners = {
+            a.copy(DataType.DOUBLE).subtract(center),
+            b.copy(DataType.DOUBLE).subtract(center),
+            c.copy(DataType.DOUBLE).subtract(center)
+        };
+        final Vector<?>[] boxAxes = {Vector.of(1.0, 0.0, 0.0), Vector.of(0.0, 1.0, 0.0), Vector.of(0.0, 0.0, 1.0)};
+        final List<Vector<?>> axes = new ArrayList<>(13);
+        axes.addAll(Arrays.asList(boxAxes));
+        axes.add(corners[1].subtract(corners[0]).cross(corners[2].subtract(corners[0])));
+        for (int i = 0; i < 3; i++) {
+            final Vector<?> edge = corners[(i + 1) % 3].subtract(corners[i]);
+            for (final Vector<?> axis : boxAxes) {
+                axes.add(edge.cross(axis));
+            }
+        }
+        for (final Vector<?> axis : axes) {
+            double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
+            for (final Vector<?> corner : corners) {
+                final double p = axis.dot(corner);
+                min = Math.min(min, p);
+                max = Math.max(max, p);
+            }
+            // Half of the projection of the box on the axis.
+            final double radius = half[0] * Math.abs(axis.get(0)) + half[1] * Math.abs(axis.get(1)) + half[2] * Math.abs(axis.get(2));
+            if (min > radius || max < -radius) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns whether a triangle and a box overlap, in 3 dimensions.
+     *
+     * @throws OperationException if the geometries are not in the same reference system or not in 3 dimensions.
+     */
+    static boolean triangleBoxIntersects(final Triangle triangle, final BBox box) throws OperationException {
+        ProcessorUtils.ensureSameCRS(triangle, box);
+        if (box.getDimension() != 3) {
+            throw new OperationException("The intersection of a triangle with a box is computed in 3 dimensions only.");
+        }
+        final DataPoints corners = triangle.getExteriorRing().getDataPoints();
+        return triangleBox(corners.getPosition(0), corners.getPosition(1), corners.getPosition(2), box);
+    }
+
+    /**
+     * Returns the squared length of the given vector.
+     *
+     * @throws IllegalArgumentException if the vector is zero.
+     */
+    private static double ensureNonZero(final Vector<?> vector, final String name) {
+        final double squaredLength = vector.lengthSquare();
+        if (!(squaredLength > 0)) {
+            throw new IllegalArgumentException("The " + name + " is zero.");
+        }
+        return squaredLength;
+    }
+
+    /**
+     * Returns a position along the ray beyond the projections of all the given positions on the ray.
+     */
+    private static double reach(final Vector<?> origin, final Vector<?> direction, final Vector<?>... positions) {
+        final double squaredLength = ensureNonZero(direction, "direction");
+        double reach = 0;
+        for (final Vector<?> position : positions) {
+            reach = Math.max(reach, direction.dot(position.copy(DataType.DOUBLE).subtract(origin)) / squaredLength);
+        }
+        return 2 * reach + 1;
+    }
+
+    /**
+     * Returns the point at the given position along the ray, in double precision.
+     */
+    private static Vector<?> along(final Vector<?> origin, final Vector<?> direction, final double t) {
+        return origin.copy(DataType.DOUBLE).combine(1, direction, t);
+    }
+
+    /**
+     * A part of a geometry touched by a ray, with its positions along the ray.
+     */
+    private record RayHit(double start, double end, Geometry geometry) {
+        /**
+         * Returns the point or the line string touched by the ray, as built by the given function from positions
+         * along the ray, or an empty list if the ray touches nothing.
+         */
+        static List<RayHit> of(final RayInterval interval, final DoubleFunction<Point> pointAt) {
+            if (interval.isEmpty()) {
+                return List.of();
+            }
+            final Point start = pointAt.apply(interval.start());
+            final Geometry geometry = interval.isPoint() ? start : line(start, pointAt.apply(interval.end()));
+            return List.of(new RayHit(interval.start(), interval.end(), geometry));
+        }
+    }
+
+    /**
+     * Computes the intersection of a ray with a hyperplane, a plane which is not a quad, a triangle, a line string
+     * or a box. The intersection with a triangle or a line string gets the attributes of that geometry,
+     * interpolated where the ray touches it. The tolerance is {@value #RAY_TOLERANCE} times the largest
+     * absolute coordinate of the operands.
+     *
+     * @param  ray    the ray.
+     * @param  other  the geometry to intersect with the ray.
+     * @return the intersection.
+     * @throws OperationException if the geometries are not in the same reference system,
+     *         or if the intersection with that geometry cannot be computed.
+     * @throws UnsupportedOperationException if the type of the other geometry is not supported.
+     */
+    static Geometry rayIntersection(final Ray ray, final Geometry other) throws OperationException {
+        final List<RayHit> hits;
+        switch (other) {
+            case HyperPlane plane  -> hits = planeHits(ray, plane, plane.getPosition(), plane.getNormal());
+            case Plane plane when !plane.isQuad() -> hits = planeHits(ray, plane, plane.getPosition(), plane.getNormal());
+            case Plane plane       -> throw new OperationException("The intersection of a ray with a plane of finite size is not supported.");
+            case Triangle triangle -> hits = triangleHits(ray, triangle);
+            case Line line         -> hits = polylineHits(ray, line, line.getDataPoints());
+            case LineString line   -> hits = polylineHits(ray, line, line.getDataPoints());
+            case BBox box          -> hits = boxHits(ray, box, (origin, direction) -> rayBox(origin, direction, box));
+            case OBBox box         -> hits = boxHits(ray, box, (origin, direction) -> rayBox(origin, direction, box));
+            default -> throw new UnsupportedOperationException(
+                    "The intersection of a ray with a " + other.getGeometryType() + " is not supported.");
+        }
+        final CoordinateReferenceSystem crs = ray.getCoordinateReferenceSystem();
+        final GeometryFactory factory = GeometryFactory.DEFAULT;
+        if (hits.isEmpty()) {
+            return factory.createEmpty(crs);
+        }
+        if (hits.size() == 1) {
+            return hits.getFirst().geometry();
+        }
+        final Geometry[] parts = hits.stream().sorted(Comparator.comparingDouble(RayHit::start))
+                                     .map(RayHit::geometry).toArray(Geometry[]::new);
+        if (Arrays.stream(parts).allMatch(Point.class::isInstance)) {
+            return factory.createMultiPoint(crs, Arrays.copyOf(parts, parts.length, Point[].class));
+        }
+        return factory.createGeometryCollection(GeometryType.GEOMETRY, crs, parts);
+    }
+
+    /**
+     * Intersection of a ray with a hyperplane: a point without attribute other than its position, or a copy of the ray.
+     */
+    private static List<RayHit> planeHits(final Ray ray, final Geometry plane, final Vector<?> point, final Vector<?> normal) {
+        ProcessorUtils.ensureSameCRS(ray, plane);
+        final Vector<?> origin = ray.getPosition();
+        final Vector<?> direction = ray.getDirection();
+        final RayInterval hit = rayPlane(origin, direction, point, normal, rayTolerance(origin, point));
+        if (hit.isEmpty()) {
+            return List.of();
+        }
+        final CoordinateReferenceSystem crs = ray.getCoordinateReferenceSystem();
+        final Geometry geometry = hit.isPoint()
+                ? GeometryFactory.DEFAULT.createPoint(crs, along(origin, direction, hit.start()).toArrayDouble())
+                : GeometryFactory.DEFAULT.createRay(crs, origin, direction);
+        return List.of(new RayHit(hit.start(), hit.end(), geometry));
+    }
+
+    /**
+     * Intersection of a ray with a box: a point or a line string without attribute other than the positions.
+     *
+     * @param  intersection  the function computing the part of the ray inside the box, from the ray origin and direction.
+     */
+    private static List<RayHit> boxHits(final Ray ray, final Geometry box,
+                                        final BiFunction<Vector<?>, Vector<?>, RayInterval> intersection)
+    {
+        ProcessorUtils.ensureSameCRS(ray, box);
+        final Vector<?> origin = ray.getPosition();
+        final Vector<?> direction = ray.getDirection();
+        final CoordinateReferenceSystem crs = ray.getCoordinateReferenceSystem();
+        return RayHit.of(intersection.apply(origin, direction),
+                (t) -> GeometryFactory.DEFAULT.createPoint(crs, along(origin, direction, t).toArrayDouble()));
+    }
+
+    /**
+     * Intersection of a ray with a triangle: a point or a line string, with attributes interpolated between the corners.
+     */
+    private static List<RayHit> triangleHits(final Ray ray, final Triangle triangle) {
+        ProcessorUtils.ensureSameCRS(ray, triangle);
+        final DataPoints corners = triangle.getExteriorRing().getDataPoints();
+        if (corners.getDimension() != 3) {
+            throw new OperationException("The intersection of a ray with a triangle is computed in 3 dimensions only.");
+        }
+        final Vector<?> origin = ray.getPosition();
+        final Vector<?> direction = ray.getDirection();
+        final Vector<?> a = corners.getPosition(0);
+        final Vector<?> b = corners.getPosition(1);
+        final Vector<?> c = corners.getPosition(2);
+        final RayInterval hit = rayTriangle(origin, direction, a, b, c, rayTolerance(origin, a, b, c));
+        return RayHit.of(hit, (t) -> corners.getInterpolatedPoint(new int[] {0, 1, 2},
+                triangle.getBarycentricValue(along(origin, direction, t))));
+    }
+
+    /**
+     * Intersection of a ray with each segment of a polyline, with attributes interpolated along the segments.
+     * A ray crossing a vertex touches the two segments sharing it, and a ray along a segment touches the ends
+     * of the adjacent segments: the points already in another part of the intersection are removed.
+     */
+    private static List<RayHit> polylineHits(final Ray ray, final Geometry line, final DataPoints points) {
+        ProcessorUtils.ensureSameCRS(ray, line);
+        final Vector<?> origin = ray.getPosition();
+        final Vector<?> direction = ray.getDirection();
+        final int count = points.size();
+        final Vector<?>[] positions = new Vector<?>[count + 1];
+        for (int i = 0; i < count; i++) {
+            positions[i] = points.getPosition(i);
+        }
+        positions[count] = origin;
+        final double tolerance = rayTolerance(positions);
+        final List<RayHit> hits = new ArrayList<>();
+        for (int i = 1; i < count; i++) {
+            final int end = i;
+            final RayInterval hit = raySegment(origin, direction, positions[i - 1], positions[i], tolerance);
+            hits.addAll(RayHit.of(hit, (t) -> pointOnSegment(points, end, along(origin, direction, t))));
+        }
+        final double margin = tolerance / direction.length();
+        final List<RayHit> kept = new ArrayList<>();
+        for (final RayHit hit : hits) {
+            if (!(hit.geometry() instanceof Point)) {
+                kept.add(hit);
+            }
+        }
+        for (final RayHit hit : hits) {
+            if (hit.geometry() instanceof Point && kept.stream().noneMatch(
+                    (other) -> hit.start() >= other.start() - margin && hit.start() <= other.end() + margin))
+            {
+                kept.add(hit);
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * Returns the point of the segment ending at the given index which is nearest to the given position,
+     * with the attributes of the polyline interpolated at that point.
+     */
+    private static Point pointOnSegment(final DataPoints points, final int end, final Vector<?> position) {
+        final Vector<?> start = points.getPosition(end - 1).copy(DataType.DOUBLE);
+        final Vector<?> segment = points.getPosition(end).copy(DataType.DOUBLE).subtract(start);
+        final double squaredLength = segment.lengthSquare();
+        final double ratio = (squaredLength > 0) ? clamp(segment.dot(position.subtract(start)) / squaredLength, 0, 1) : 0;
+        return points.getInterpolatedPoint(end - 1, end, ratio);
+    }
+
+    /**
+     * Returns a line string between the two given points, with their attributes.
+     */
+    private static LineString line(final Point start, final Point end) {
+        final DataPointsType type = start.getDataPointsType();
+        final DataPoints points = GeometryFactory.DEFAULT.createDataPoints(type, 2);
+        for (final String name : type.getAttributeNames()) {
+            points.setAttribute(0, name, start.getAttribute(name));
+            points.setAttribute(1, name, end.getAttribute(name));
+        }
+        return GeometryFactory.DEFAULT.createLineString(points);
+    }
+
+    /**
+     * Returns the tolerance of the ray operations on geometries, relative to the largest absolute coordinate.
+     */
+    private static double rayTolerance(final Vector<?>... positions) {
+        double scale = 0;
+        for (final Vector<?> position : positions) {
+            for (int i = 0; i < position.getDimension(); i++) {
+                scale = Math.max(scale, Math.abs(position.get(i)));
+            }
+        }
+        return scale * RAY_TOLERANCE;
+    }
+
+    /**
      * Intersection operations on BSpline curves and surfaces.
      */
     public static interface BSpline {
@@ -825,10 +1500,10 @@ public final class Intersection {
 
             for (int iter = 0; iter < 10; iter++) {
                 final Vector<?> c1u = c1.evaluate(u1), c2u = c2.evaluate(u2);
-                final Vector<?> f = subtract(c1u, c2u);
+                final Vector<?> f = c1u.subtract(c2u);
 
                 final Vector<?> d1 = numericDerivative(c1, u1);
-                final Vector<?> d2 = scale(numericDerivative(c2, u2), -1);
+                final Vector<?> d2 = numericDerivative(c2, u2).scale(-1);
 
                 final double a = d1.dot(d1), b = d1.dot(d2), cc = d2.dot(d2);
                 final double rhs0 = -d1.dot(f), rhs1 = -d2.dot(f);
@@ -845,7 +1520,7 @@ public final class Intersection {
             }
 
             final Vector<?> p1 = c1.evaluate(u1), p2 = c2.evaluate(u2);
-            final double dist = subtract(p1, p2).length();
+            final double dist = p1.subtract(p2).length();
             if (dist > Math.max(tol, 1e-6)) {
                 return;
             }
@@ -867,9 +1542,9 @@ public final class Intersection {
             final double uPlus = Math.min(u + h, hi), uMinus = Math.max(u - h, lo);
             final double denom = uPlus - uMinus;
             if (denom == 0) {
-                return scale(curve.evaluate(u), 0);
+                return curve.evaluate(u).scale(0);
             }
-            return scale(subtract(curve.evaluate(uPlus), curve.evaluate(uMinus)), 1.0 / denom);
+            return curve.evaluate(uPlus).subtract(curve.evaluate(uMinus)).scale(1.0 / denom);
         }
 
 
@@ -955,12 +1630,12 @@ public final class Intersection {
 
             final double lambda = 1e-8; // Tikhonov regularization (under-determined system)
             for (int iter = 0; iter < 15; iter++) {
-                final Vector<?> f = subtract(s1.evaluate(u1, v1), s2.evaluate(u2, v2));
+                final Vector<?> f = s1.evaluate(u1, v1).subtract(s2.evaluate(u2, v2));
 
                 final Vector<?> dU1 = numericDerivativeU(s1, u1, v1);
                 final Vector<?> dV1 = numericDerivativeV(s1, u1, v1);
-                final Vector<?> dU2 = scale(numericDerivativeU(s2, u2, v2), -1);
-                final Vector<?> dV2 = scale(numericDerivativeV(s2, u2, v2), -1);
+                final Vector<?> dU2 = numericDerivativeU(s2, u2, v2).negate();
+                final Vector<?> dV2 = numericDerivativeV(s2, u2, v2).negate();
                 final Vector<?>[] cols = {dU1, dV1, dU2, dV2};
 
                 final double[][] JtJ = new double[4][4];
@@ -984,14 +1659,14 @@ public final class Intersection {
             }
 
             final Vector<?> p1 = s1.evaluate(u1, v1), p2 = s2.evaluate(u2, v2);
-            final double dist = subtract(p1, p2).length();
+            final double dist = p1.subtract(p2).length();
             if (dist > Math.max(tol, 1e-6)) {
                 return;
             }
 
             final double mergeTol = Math.max(tol * 5, 1e-4);
             final boolean duplicate = results.stream().anyMatch(r
-                    -> subtract(r.point, p1).length() < mergeTol);
+                    -> r.point.subtract(p1).length() < mergeTol);
             if (!duplicate) {
                 results.add(new SurfaceIntersectionPoint(u1, v1, u2, v2, p1));
             }
@@ -1006,9 +1681,9 @@ public final class Intersection {
             final double uPlus = Math.min(u + h, hi), uMinus = Math.max(u - h, lo);
             final double denom = uPlus - uMinus;
             if (denom == 0) {
-                return scale(s.evaluate(u, v), 0);
+                return s.evaluate(u, v).scale(0);
             }
-            return scale(subtract(s.evaluate(uPlus, v), s.evaluate(uMinus, v)), 1.0 / denom);
+            return s.evaluate(uPlus, v).subtract(s.evaluate(uMinus, v)).scale(1.0 / denom);
         }
 
         /**
@@ -1020,9 +1695,9 @@ public final class Intersection {
             final double vPlus = Math.min(v + h, hi), vMinus = Math.max(v - h, lo);
             final double denom = vPlus - vMinus;
             if (denom == 0) {
-                return scale(s.evaluate(u, v), 0);
+                return s.evaluate(u, v).scale(0);
             }
-            return scale(subtract(s.evaluate(u, vPlus), s.evaluate(u, vMinus)), 1.0 / denom);
+            return s.evaluate(u, vPlus).subtract(s.evaluate(u, vMinus)).scale(1.0 / denom);
         }
 
         /**

@@ -1,0 +1,52 @@
+// Shapes shared by the test cases of the spatial relationships,
+// included by the AsciiDoc test files of this directory.
+
+The geometries have no coordinate reference system.
+The two-dimensional shapes are laid out on the grid below, so that every expected result can be checked by hand.
+
+....
+y=30                            ┌────────────┐
+                                │   square   │
+                                │  disjoint  │
+y=20  ├── line far ┤            ●────────────┘
+y=10  ┌────────────┬────────────┐
+      │   square   │   square   │
+      │  ● (5 5)   │  touching  │
+y=0   └────────────┴────────────┘
+      x=0          x=10         x=20         x=30
+
+line bottom: from (0 0) to (10 0), on the bottom edge of the square.
+● (20 20):   the bottom-left corner of the square disjoint.
+....
+
+[%header,cols="2,5,4"]
+|===
+|Name |Well-Known Text 3 |Notes
+|point A |`G_POINT [10 5]` |also the arbitrary non-empty geometry
+|point B |`G_POINT [20 15]` |
+|point center |`G_POINT [5 5]` |inside the square, in the hole of the square with hole
+|point on edge |`G_POINT [5 0]` |on the bottom edge of the square, interior to line bottom
+|point corner |`G_POINT [0 0]` |corner of the square, end point of line bottom
+|point outside |`G_POINT [20 20]` |corner of the square disjoint
+|line bottom |`G_LINESTRING [0 0, 10 0]` |on the bottom edge of the square
+|line diagonal |`G_LINESTRING [0 0, 10 10]` |shares only an end point with line bottom
+|line crossing |`G_LINESTRING [5 -5, 5 15]` |passes through the square
+|line inside |`G_LINESTRING [2 5, 8 5]` |strictly inside the square
+|line collinear |`G_LINESTRING [5 0, 15 0]` |overlaps half of line bottom
+|line far |`G_LINESTRING [0 20, 10 20]` |at a distance of 10 above the square
+|square |`G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])` |
+|square with hole |`G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [4 4, 6 4, 6 6, 4 6, 4 4])` |a hole of 2 × 2 at the center
+|square inner |`G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])` |strictly inside the square
+|square overlap |`G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])` |covers a quarter of the square
+|square touching |`G_POLYGON ([10 0, 20 0, 20 10, 10 10, 10 0])` |shares an edge with the square
+|square disjoint |`G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20])` |
+|points inside |`G_COLLECTION POINT [2 2, 5 5]` |both inside the square
+|points spread |`G_COLLECTION POINT [5 5, 20 20]` |one inside the square, one outside
+|lines |`G_COLLECTION LINESTRING (...)` |line bottom and line far
+|polygons |`G_COLLECTION POLYGON (...)` |the square and the square disjoint
+|collection |`G_COLLECTION (G_POINT [5 5], G_LINESTRING [0 0, 10 0])` |point center and line bottom
+|triangle 3D |`G_TRIANGLE <P:3, TEST:1> (...)` |corners (0 0 5), (4 0 5), (0 4 5), with attribute values
+|ring 3D |`G_LINESTRING <P:3, TEST:1> (...)` |closed square of side 4 in the plane z = 1
+|plane z5 |`G_HYPERPLANE <P:3 ; NORMAL:3> [0 0 5] [0 0 1]` |the plane z = 5
+|box 3D |`G_BBOX <P:3> [0 0 0, 2 2 2]` |
+|===

@@ -16,79 +16,47 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code difference} operations of {@link GeometryProcessor}.
+ * Tests the {@code difference} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code DifferenceTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class DifferenceTest extends AbstractD9IMTest {
+public class DifferenceTest {
     /**
-     * The inputs and expected result of a single test of {@code difference(Geometry, Geometry)}.
+     * Creates a new test case.
+     */
+    public DifferenceTest() {
+    }
+
+    /**
+     * Returns the test cases declared in {@code DifferenceTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(DifferenceTest.class, "DifferenceTest.adoc");
     }
 
     /**
-     * All test cases of {@code difference(Geometry, Geometry)}.
+     * Tests {@code difference(Geometry, Geometry)} on one test case of {@code DifferenceTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        // ∅ − A = ∅ and A − ∅ = A, which are both the first operand.
-        new TestCase(EMPTY_1,   NON_EMPTY,   EMPTY_1,      null),
-        new TestCase(NON_EMPTY, EMPTY_1,     NON_EMPTY,    null),
-        new TestCase(EMPTY_1,   EMPTY_2,     EMPTY_1,      null),
-        // points
-        new TestCase(POINT_A,   POINT_B,     POINT_A,      null),
-        new TestCase(POINT_A,   POINT_A_BIS, EMPTY_RESULT, null)
-    };
-
-    /**
-     * Tests {@code difference(Geometry, Geometry)} on all declared test cases.
-     */
-    @Test
-    public void testDifference() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().difference(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testDifference(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        final Geometry other = test.geometry("other");
+        test.assertGeometry(() -> new GeometryProcessor().difference(input, other));
     }
-
-    /**
-     * Tests {@code difference(Geometry, Geometry)} on two surfaces. Removing a surface from
-     * another one leaves the part of the first one which the second does not cover.
-     */
-    @Test
-    public void testDifferenceOfSurfaces() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertEquals(75, areaOf(processor.difference(SQUARE, SQUARE_OVERLAP)), TOLERANCE, "A square of area 100 less the area of 25 it shares with another one.");
-        assertEquals(96, areaOf(processor.difference(SQUARE, SQUARE_INNER)), TOLERANCE, "A square of area 100 less an inner square of area 4, which digs a hole.");
-        assertEquals(100, areaOf(processor.difference(SQUARE, SQUARE_DISJOINT)), TOLERANCE, "Removing a disjoint surface changes nothing.");
-        assertEquals(100, areaOf(processor.difference(SQUARE, SQUARE_TOUCHING)), TOLERANCE, "Removing a surface sharing only an edge changes no area.");
-        assertTrue(processor.difference(SQUARE, SQUARE_BIS).isEmpty(), "Removing a square from itself leaves nothing.");
-    }
-
 }

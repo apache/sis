@@ -18,10 +18,13 @@ package org.apache.sis.maths;
 
 import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.RecursiveAction;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.util.FactoryException;
@@ -308,7 +311,7 @@ public final class NDArrays {
     public static Array group(Array ... arrays) throws FactoryException {
         ArgumentChecks.ensureNonEmpty("arrays", arrays);
         final long length = arrays[0].getLength();
-        if (length == 1) return arrays[0].copy();
+        if (arrays.length == 1) return arrays[0].copy();
         final DataType dataType = arrays[0].getDataType();
         final CoordinateReferenceSystem[] crs = new CoordinateReferenceSystem[arrays.length];
         final List<SampleDimension> allDims = new ArrayList<>();
@@ -385,6 +388,149 @@ public final class NDArrays {
                 return size;
             }
         };
+    }
+
+    /**
+     * Splits the tuples of the given array in groups of close values, with the median cut algorithm.
+     * The group having the largest span on an axis is split at the median of that axis,
+     * until there is the requested number of groups. This is typically used to build a color palette.
+     *
+     * <ul>
+     *   <li>Identical tuples are always in the same group, so fewer groups are returned
+     *       if there are not enough distinct tuples.</li>
+     *   <li>The groups are {@linkplain #subset(Array, long...) views} of the given array.
+     *       Their ranges are given by {@link #computeRange(Array)}.</li>
+     * </ul>
+     *
+     * @param  array  the tuples to split.
+     * @param  count  the number of groups wanted.
+     * @return the groups, at most {@code count}.
+     *
+     * @see "https://en.wikipedia.org/wiki/Median_cut"
+     */
+    public static List<Array> medianCut(final Array array, final int count) {
+        ArgumentChecks.ensureStrictlyPositive("count", count);
+        final List<long[]> groups = new ArrayList<>(count);
+        final List<NDRange> ranges = new ArrayList<>(count);
+        if (!array.isEmpty()) {
+            groups.add(LongStream.range(0, array.getLength()).toArray());
+            ranges.add(computeRange(array));
+        }
+        while (groups.size() < count) {
+            int largest = -1, axis = -1;
+            double span = 0;
+            for (int g = 0; g < groups.size(); g++) {
+                final NDRange range = ranges.get(g);
+                for (int i = 0; i < range.getDimension(); i++) {
+                    if (range.getSpan(i) > span) {
+                        span = range.getSpan(i);
+                        largest = g;
+                        axis = i;
+                    }
+                }
+            }
+            if (largest < 0) {
+                break;      // Every group holds identical tuples.
+            }
+            final long[][] halves = splitAtMedian(array, groups.get(largest), axis);
+            groups.set(largest, halves[0]);
+            ranges.set(largest, computeRange(subset(array, halves[0])));
+            groups.add(halves[1]);
+            ranges.add(computeRange(subset(array, halves[1])));
+        }
+        return groups.stream().map((indices) -> subset(array, indices)).toList();
+    }
+
+    /**
+     * Groups the tuples of the given array in clusters with the k-means algorithm, and returns the cluster means.
+     * Each tuple belongs to the cluster of the nearest mean, and each mean is the average of the tuples of its cluster.
+     *
+     * <ul>
+     *   <li>The initial means are the means of the {@linkplain #medianCut(Array, int) median cut} groups,
+     *       so the result is the same for the same input.</li>
+     *   <li>Fewer means are returned if there are not enough distinct tuples.</li>
+     *   <li>The iterations stop early when no tuple changes of cluster.</li>
+     * </ul>
+     *
+     * @param  array          the tuples to cluster.
+     * @param  count          the number of clusters wanted.
+     * @param  maxIterations  the maximal number of iterations.
+     * @return the means of the clusters, in double precision.
+     *
+     * @see "https://en.wikipedia.org/wiki/K-means_clustering"
+     */
+    public static Array kMeans(final Array array, final int count, final int maxIterations) {
+        final Vector<?>[] means = medianCut(array, count).stream().map(NDArrays::mean).toArray(Vector<?>[]::new);
+        final int[] clusters = new int[Math.toIntExact(array.getLength())];
+        Arrays.fill(clusters, -1);
+        for (int iteration = 0; iteration < maxIterations; iteration++) {
+            final Vector<?>[] sums = new Vector<?>[means.length];
+            final long[] sizes = new long[means.length];
+            boolean changed = false;
+            final Cursor cursor = array.cursor();
+            while (cursor.next()) {
+                final Vector<?> tuple = cursor.getSamples();
+                int nearest = 0;
+                for (int m = 1; m < means.length; m++) {
+                    if (tuple.distanceSquare(means[m]) < tuple.distanceSquare(means[nearest])) {
+                        nearest = m;
+                    }
+                }
+                final int index = Math.toIntExact(cursor.coordinate());
+                changed |= (clusters[index] != nearest);
+                clusters[index] = nearest;
+                sums[nearest] = (sums[nearest] == null) ? tuple.copy(DataType.DOUBLE) : sums[nearest].add(tuple);
+                sizes[nearest]++;
+            }
+            if (!changed) {
+                break;
+            }
+            for (int m = 0; m < means.length; m++) {
+                if (sizes[m] != 0) {
+                    means[m] = sums[m].scale(1.0 / sizes[m]);
+                }
+            }
+        }
+        return of(Arrays.asList(means), array.getSampleSystem(), DataType.DOUBLE);
+    }
+
+    /**
+     * Returns the average of the tuples of the given array, which shall not be empty.
+     */
+    private static Vector<?> mean(final Array array) {
+        Vector<?> sum = null;
+        final Cursor cursor = array.cursor();
+        while (cursor.next()) {
+            final Vector<?> tuple = cursor.getSamples();
+            sum = (sum == null) ? tuple.copy(DataType.DOUBLE) : sum.add(tuple);
+        }
+        return sum.scale(1.0 / array.getLength());
+    }
+
+    /**
+     * Sorts the given tuple indices by their value on the given axis and splits them at the median.
+     * Equal values are kept on the same side. The values shall not be all equal.
+     */
+    private static long[][] splitAtMedian(final Array array, final long[] indices, final int axis) {
+        final double[] values = new double[indices.length];
+        for (int i = 0; i < indices.length; i++) {
+            values[i] = array.get(indices[i]).get(axis);
+        }
+        final long[] sorted = IntStream.range(0, indices.length).boxed()
+                .sorted(Comparator.comparingDouble((Integer i) -> values[i]))
+                .mapToLong((i) -> indices[i]).toArray();
+        Arrays.sort(values);
+        int split = values.length / 2;
+        while (split < values.length && values[split] == values[split - 1]) {
+            split++;
+        }
+        if (split == values.length) {
+            split = values.length / 2;
+            while (values[split] == values[split - 1]) {
+                split--;
+            }
+        }
+        return new long[][] {Arrays.copyOfRange(sorted, 0, split), Arrays.copyOfRange(sorted, split, sorted.length)};
     }
 
     /**

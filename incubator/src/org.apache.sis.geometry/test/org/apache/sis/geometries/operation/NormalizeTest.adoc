@@ -1,0 +1,153 @@
+= Normalize
+:description: Test cases of GeometryProcessor.normalize(Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the input and the expected result
+in Well-Known Text 3.
+
+The normal form puts the parts which have no intrinsic order in a canonical order:
+closed rings start at their smallest vertex, and holes, patches, faces, shells and collection
+members are sorted by geometry type, then by vertices. Directions are never changed.
+
+// ─── Geometries with nothing to reorder ──────────────────────────────────────
+
+== point
+
+A point has nothing to reorder.
+
+input:: `G_POINT [1 2]`
+result:: `G_POINT [1 2]`
+
+== empty
+
+An empty geometry has nothing to reorder.
+
+input:: `G_GEOMETRY EMPTY`
+result:: `G_GEOMETRY EMPTY`
+
+== linestring-direction-kept
+
+An open line string keeps its direction, even when it ends at a smaller vertex than it starts.
+
+input:: `G_LINESTRING [10 0, 0 0]`
+result:: `G_LINESTRING [10 0, 0 0]`
+
+== compoundcurve-order-kept
+
+The curves of a compound curve are joined end to end, so they keep their order.
+
+input:: `G_COMPOUNDCURVE (G_CIRCULARSTRING [0 0, 1 1, 2 0], G_LINESTRING [2 0, 3 1])`
+result:: `G_COMPOUNDCURVE (G_CIRCULARSTRING [0 0, 1 1, 2 0], G_LINESTRING [2 0, 3 1])`
+
+== mesh-unchanged
+
+Mesh primitives are returned as is.
+
+input:: `G_TRIANGLES [1 1, 0 0, 1 0]`
+result:: `G_TRIANGLES [1 1, 0 0, 1 0]`
+
+// ─── Rings ───────────────────────────────────────────────────────────────────
+
+== ring-rotated
+
+A closed ring starts at its smallest vertex, keeping its direction.
+
+input:: `G_LINEARRING [10 10, 0 10, 0 0, 10 0, 10 10]`
+result:: `G_LINEARRING [0 0, 10 0, 10 10, 0 10, 0 0]`
+
+== ring-attributes
+
+The attributes of the vertices move with them when a ring is rotated.
+
+input:: `G_LINEARRING <P:2, M:1> [10 10, 0 10, 0 0, 10 0, 10 10] [1, 2, 3, 4, 1]`
+result:: `G_LINEARRING <P:2, M:1> [0 0, 10 0, 10 10, 0 10, 0 0] [3, 4, 1, 2, 3]`
+
+== ring-not-closed
+
+A ring which is not closed is left unchanged, since rotating it would change its shape.
+
+input:: `G_LINEARRING [1 1, 0 0, 2 0]`
+result:: `G_LINEARRING [1 1, 0 0, 2 0]`
+
+// ─── Surfaces ────────────────────────────────────────────────────────────────
+
+== polygon-direction-kept
+
+A clockwise exterior ring stays clockwise: only its first vertex changes.
+
+input:: `G_POLYGON ([0 10, 10 10, 10 0, 0 0, 0 10])`
+result:: `G_POLYGON ([0 0, 0 10, 10 10, 10 0, 0 0])`
+
+== polygon-holes-sorted
+
+Each ring of a polygon starts at its smallest vertex, and the holes are sorted by vertices.
+
+input:: `G_POLYGON ([10 10, 0 10, 0 0, 10 0, 10 10], [8 8, 8 6, 6 6, 6 8, 8 8], [2 4, 4 4, 4 2, 2 2, 2 4])`
+result:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0], [2 2, 2 4, 4 4, 4 2, 2 2], [6 6, 6 8, 8 8, 8 6, 6 6])`
+
+== triangle-rotated
+
+The ring of a triangle starts at its smallest vertex.
+
+input:: `G_TRIANGLE ([4 0, 0 4, 0 0, 4 0])`
+result:: `G_TRIANGLE ([0 0, 4 0, 0 4, 0 0])`
+
+== curvepolygon-ring-rotated
+
+A line string ring of a curve polygon starts at its smallest vertex, and a circular string ring is kept.
+
+input:: `G_CURVEPOLYGON (G_CIRCULARSTRING [-2 0, -1 -1, 0 0, 1 -1, 2 0, 0 2, -2 0], G_LINESTRING [1 0, 0 1, -1 0, 0 0.5, 1 0])`
+result:: `G_CURVEPOLYGON (G_CIRCULARSTRING [-2 0, -1 -1, 0 0, 1 -1, 2 0, 0 2, -2 0], G_LINESTRING [-1 0, 0 0.5, 1 0, 0 1, -1 0])`
+
+== tin-patches-sorted
+
+The triangles of a TIN start at their smallest vertex and are sorted by vertices.
+
+input:: `G_TIN <P:3> (([1 1 0, 0 1 0, 1 0 0, 1 1 0]), ([0 1 0, 0 0 0, 1 0 0, 0 1 0]))`
+result:: `G_TIN <P:3> (([0 0 0, 1 0 0, 0 1 0, 0 0 0]), ([0 1 0, 1 0 0, 1 1 0, 0 1 0]))`
+
+// ─── Solids ──────────────────────────────────────────────────────────────────
+
+== polyhedron-faces-sorted
+
+The faces of a polyhedron shell start at their smallest vertex and are sorted by vertices.
+
+input:: `G_POLYHEDRON <P:3> ((([1 0 0, 0 0 1, 0 0 0, 1 0 0]), ([0 0 0, 0 1 0, 1 0 0, 0 0 0])))`
+result:: `G_POLYHEDRON <P:3> ((([0 0 0, 0 1 0, 1 0 0, 0 0 0]), ([0 0 0, 1 0 0, 0 0 1, 0 0 0])))`
+
+== solid-shells-sorted
+
+The shells of a solid are normalized and sorted by vertices.
+
+input:: `G_SOLID (G_TIN <P:3> (([6 5 5, 5 6 5, 5 5 5, 6 5 5])), G_TIN <P:3> (([0 0 0, 1 0 0, 0 1 0, 0 0 0])))`
+result:: `G_SOLID (G_TIN <P:3> (([0 0 0, 1 0 0, 0 1 0, 0 0 0])), G_TIN <P:3> (([5 5 5, 6 5 5, 5 6 5, 5 5 5])))`
+
+== prism-base-normalized
+
+The base geometry of a prism is normalized.
+
+input:: `G_PRISM <;RANGE:2> (G_POLYGON ([10 10, 0 10, 0 0, 10 0, 10 10])) [0 12]`
+result:: `G_PRISM <;RANGE:2> (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])) [0 12]`
+
+// ─── Collections ─────────────────────────────────────────────────────────────
+
+== collection-sorted
+
+The members of a collection are sorted by geometry type, then by vertices.
+
+input:: `G_COLLECTION (G_LINESTRING [0 0, 1 1], G_POINT [5 5], G_POINT [1 2])`
+result:: `G_COLLECTION (G_POINT [1 2], G_POINT [5 5], G_LINESTRING [0 0, 1 1])`
+
+== multipoint-sorted
+
+The points of a collection of points are sorted, with their attributes.
+
+input:: `G_COLLECTION POINT <P:2, M:1> [5 5, 1 2, 1 1] [10, 20, 30]`
+result:: `G_COLLECTION POINT <P:2, M:1> [1 1, 1 2, 5 5] [30, 20, 10]`
+
+== multipolygon-sorted
+
+The polygons of a collection are normalized, then sorted by vertices.
+
+input:: `G_COLLECTION POLYGON (G_POLYGON ([30 30, 20 30, 20 20, 30 20, 30 30]), G_POLYGON ([10 10, 0 10, 0 0, 10 0, 10 10]))`
+result:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0]), G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20]))`

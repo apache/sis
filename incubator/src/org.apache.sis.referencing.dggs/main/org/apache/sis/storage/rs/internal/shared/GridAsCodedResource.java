@@ -82,7 +82,7 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
 
         //create matching reference grid geometry replacing the horizontal crs
         final GridGeometry sourceGridGeometry = resource.getGridGeometry();
-        final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(sourceGridGeometry.getCoordinateReferenceSystem(), true);
+        final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(sourceGridGeometry.getReferenceSystem(), true);
         final List<CodedGeometry> parts = new ArrayList<>();
 
         for (int i = 0, n = singles.size(); i < n ; i++) {
@@ -249,7 +249,7 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
     private static CodedGeometry expend(CodedGeometry base, GridGeometry toAppend) throws FactoryException {
 
         final Set<ReferenceSystem> all = new LinkedHashSet();
-        all.addAll(ReferenceSystems.getSingleComponents(toAppend.getCoordinateReferenceSystem(), true));
+        all.addAll(ReferenceSystems.getSingleComponents(toAppend.getReferenceSystem(), true));
 
         final List<CodedGeometry> parts = new ArrayList<>();
         for (ReferenceSystem rs : all) {
@@ -279,13 +279,13 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
 
     private static GridGeometry smartIntersect(GridGeometry base, GridGeometry query) throws FactoryException {
 
-        final List<ReferenceSystem> queryCrs = ReferenceSystems.getSingleComponents(query.getCoordinateReferenceSystem(), true);
+        final List<ReferenceSystem> queryCrs = ReferenceSystems.getSingleComponents(query.getReferenceSystem(), true);
         final CodedGeometry basergg = new CodedGeometry(base);
         final CodedGeometry queryrgg = new CodedGeometry(query);
 
         GridGeometry result = null;
 
-        for (ReferenceSystem rs : ReferenceSystems.getSingleComponents(base.getCoordinateReferenceSystem(), true)) {
+        for (ReferenceSystem rs : ReferenceSystems.getSingleComponents(base.getReferenceSystem(), true)) {
             final CoordinateReferenceSystem baseSliceCrs = (CoordinateReferenceSystem) rs;
             GridGeometry slice = basergg.slice(baseSliceCrs).get().isRegularGrid().get();
 

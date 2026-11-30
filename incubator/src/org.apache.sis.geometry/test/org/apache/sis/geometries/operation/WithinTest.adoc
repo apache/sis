@@ -1,0 +1,176 @@
+= Within
+:description: Test cases of GeometryProcessor.within(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+`input` is within `other` when `other` contains `input`: this is the converse of `contains`.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-point
+
+The empty set is within every geometry.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+result:: `true`
+
+== empty-empty
+
+The empty set is within itself.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+result:: `true`
+
+== point-empty
+
+A point is not within the empty set.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+result:: `false`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+A point is within another point at the same position.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+result:: `true`
+
+== point-other-position
+
+A point is not within a point at another position.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+result:: `false`
+
+== point-other-position-reversed
+
+Neither point is within the other, whatever the operand order.
+
+input:: `G_POINT [20 15]`
+other:: `G_POINT [10 5]`
+result:: `false`
+
+// ─── A position and a surface ──────────────────────────────────────────────────
+
+== point-inside-square
+
+A point inside the square is within it.
+
+input:: `G_POINT [5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== point-on-edge-square
+
+A point on the boundary of the square is not within it: it shares no interior position.
+
+input:: `G_POINT [5 0]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+== point-outside-square
+
+A point outside the square is not within it.
+
+input:: `G_POINT [20 20]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+// ─── A position and a curve ────────────────────────────────────────────────────
+
+== point-on-line
+
+A point interior to the line is within it.
+
+input:: `G_POINT [5 0]`
+other:: `G_LINESTRING [0 0, 10 0]`
+result:: `true`
+
+== point-line-end
+
+An end point of the line is on its boundary, so it is not within it.
+
+input:: `G_POINT [0 0]`
+other:: `G_LINESTRING [0 0, 10 0]`
+result:: `false`
+
+// ─── A curve and a surface ─────────────────────────────────────────────────────
+
+== line-inside-square
+
+A line strictly inside the square is within it.
+
+input:: `G_LINESTRING [2 5, 8 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== line-on-edge
+
+A line lying on the edge of the square is not within it.
+
+input:: `G_LINESTRING [0 0, 10 0]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+// ─── Two surfaces ──────────────────────────────────────────────────────────────
+
+== square-inner
+
+A square strictly inside the square is within it.
+
+input:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== square-overlap
+
+A square extending beyond the square is not within it.
+
+input:: `G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+== square-same-position
+
+Two squares at the same position are within each other.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+// ─── Sets of geometries ────────────────────────────────────────────────────────
+
+== points-inside
+
+A set of points inside the square is within it.
+
+input:: `G_COLLECTION POINT [2 2, 5 5]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `true`
+
+== points-spread
+
+A set with one point outside the square is not within it.
+
+input:: `G_COLLECTION POINT [5 5, 20 20]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+result:: `false`
+
+== square-in-polygons
+
+The square is within a set of polygons holding an equal polygon.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_COLLECTION POLYGON (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0]), G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20]))`
+result:: `true`

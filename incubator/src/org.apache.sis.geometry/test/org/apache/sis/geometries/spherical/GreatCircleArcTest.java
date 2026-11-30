@@ -18,7 +18,6 @@ package org.apache.sis.geometries.spherical;
 
 import org.apache.sis.geometries.internal.shared.DefaultSphere;
 import org.apache.sis.maths.Vector;
-import org.apache.sis.maths.Vector3D;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,8 +33,8 @@ public class GreatCircleArcTest {
 
     private static final double TOLERANCE = 1e-12;
 
-    private final Vector<?> a = new Vector3D.Double(1, 0, 0);
-    private final Vector<?> b = new Vector3D.Double(0, 1, 0);
+    private final Vector<?> a = Vector.of(1.0, 0.0, 0.0);
+    private final Vector<?> b = Vector.of(0.0, 1.0, 0.0);
 
     /**
      * Length test.
@@ -51,12 +50,26 @@ public class GreatCircleArcTest {
         assertEquals(Math.PI, biggerArc.getLength(), TOLERANCE);
 
         // arc between antipodal points spans half a great circle
-        final GreatCircleArc halfArc = new GreatCircleArc(new DefaultSphere(3), a, new Vector3D.Double(-1, 0, 0));
+        final GreatCircleArc halfArc = new GreatCircleArc(new DefaultSphere(3), a, Vector.of(-1.0, 0.0, 0.0));
         assertEquals(Math.PI, halfArc.getLength(), TOLERANCE);
 
         // arc between a point and itself has no length
         final GreatCircleArc emptyArc = new GreatCircleArc(new DefaultSphere(3), a, a);
         assertEquals(0, emptyArc.getLength(), TOLERANCE);
+    }
+
+    /**
+     * Length of short arcs on the Earth, where the arc cosine of the dot product loses most digits.
+     */
+    @Test
+    public void getLengthShortTest() {
+        final double radius = 6371007.2;
+        for (final double length : new double[] {1000, 10, 0.1}) {
+            final double angle = length / radius;
+            final GreatCircleArc arc = new GreatCircleArc(new DefaultSphere(3, radius), a,
+                    Vector.of(Math.cos(angle), Math.sin(angle), 0.0));
+            assertEquals(length, arc.getLength(), length * 1e-12);
+        }
     }
 
     /**
@@ -103,10 +116,28 @@ public class GreatCircleArcTest {
         assertArrayEquals(a.toArrayDouble(), coincident.pointAt(0.5).toArrayDouble(), TOLERANCE);
         assertArrayEquals(a.toArrayDouble(), coincident.pointAt(1.0).toArrayDouble(), TOLERANCE);
 
-        final GreatCircleArc antipodal = new GreatCircleArc(new DefaultSphere(3), a, new Vector3D.Double(-1, 0, 0));
+        final GreatCircleArc antipodal = new GreatCircleArc(new DefaultSphere(3), a, Vector.of(-1.0, 0.0, 0.0));
         //the ends themselves are still well defined
         assertArrayEquals(a.toArrayDouble(), antipodal.pointAt(0.0).toArrayDouble(), TOLERANCE);
         assertThrows(IllegalArgumentException.class, () -> antipodal.pointAt(0.5));
         assertThrows(IllegalArgumentException.class, () -> antipodal.pointAt(0.25));
+    }
+
+    /**
+     * Sampling returns the interior points at regular fractions of the arc, at most the spacing apart.
+     */
+    @Test
+    public void sampleTest() {
+        final GreatCircleArc arc = new GreatCircleArc(new DefaultSphere(3), a, b);
+        final Vector<?>[] samples = arc.sample(Math.PI / 8);
+        assertEquals(3, samples.length);
+        for (int i = 0; i < samples.length; i++) {
+            final double angle = (i + 1) * Math.PI / 8;
+            assertArrayEquals(new double[] {Math.cos(angle), Math.sin(angle), 0}, samples[i].toArrayDouble(), TOLERANCE);
+        }
+        // a spacing longer than the arc gives no interior point
+        assertEquals(0, arc.sample(Math.PI).length);
+        // the spacing is in the units of the sphere radius
+        assertEquals(3, new GreatCircleArc(new DefaultSphere(3, 2), a, b).sample(Math.PI / 4).length);
     }
 }

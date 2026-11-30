@@ -47,7 +47,6 @@ import jakarta.xml.bind.JAXBException;
 import org.apache.sis.util.Version;
 import org.apache.sis.util.Workaround;
 import org.apache.sis.util.resources.Errors;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.xml.internal.shared.URISource;
 import org.apache.sis.xml.bind.TypeRegistration;
@@ -384,7 +383,7 @@ public final class XML {
      * The field name uses the uppercase convention because this field is almost constant:
      * this field is initially null, then created by {@link #getPool()} when first needed.
      * Once created the field value usually doesn't change. However, the field may be reset
-     * to {@code null} when modules are loaded or unloaded by a container such as OSGi,
+     * to {@code null} when modules are loaded or unloaded by a container such as Jakarta,
      * because the set of classes returned by {@link TypeRegistration#load(boolean)} may have changed.
      *
      * @see #getPool()
@@ -396,7 +395,7 @@ public final class XML {
      * be created because the {@code JAXBContext} may be different.
      */
     static {
-        SystemListener.add(new SystemListener(Modules.UTILITIES) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 POOL = null;
             }

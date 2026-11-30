@@ -121,4 +121,60 @@ public class VectorTest {
         assertArrayEquals(new double[] {0.5, 0.5, 0.5, 4.5, 5.0},
                 Vector.of(0.0, 0.0, 0.0, 4.0, 5.0).lerp(Vector.of(1.0, 1.0, 1.0, 5.0, 5.0), 0.5).toArrayDouble(), 0.0);
     }
+
+    /**
+     * The length of a float vector is computed in double precision: 4097² = 16785409 has no float representation.
+     */
+    @Test
+    public void testFloatLength() {
+        assertEquals(16785409.0, Vector.of(4097f).lengthSquare(), TOLERANCE);
+        assertEquals(4097.0,     Vector.of(4097f).length(), TOLERANCE);
+        assertEquals(16785409.0, Vector.of(0f, 4097f).lengthSquare(), TOLERANCE);
+        assertEquals(4097.0,     Vector.of(0f, 4097f).length(), TOLERANCE);
+        assertEquals(16785409.0, Vector.of(0f, 0f, 4097f).lengthSquare(), TOLERANCE);
+        assertEquals(4097.0,     Vector.of(0f, 0f, 4097f).length(), TOLERANCE);
+        assertEquals(16785409.0, Vector.of(0f, 0f, 0f, 4097f).lengthSquare(), TOLERANCE);
+        assertEquals(4097.0,     Vector.of(0f, 0f, 0f, 4097f).length(), TOLERANCE);
+    }
+
+    /**
+     * Float and double vectors report a dimension mismatch with the same message as the other vectors.
+     */
+    @Test
+    public void testDimensionMismatch() {
+        final Vector<?> wrong = Vector.of(1.0, 2.0);
+        final Vector3D.Double d = Vector.of(1.0, 2.0, 3.0);
+        final Vector3D.Float  f = Vector.of(1f, 2f, 3f);
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> d.dot(wrong)).getMessage());
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> d.dotAccurate(wrong)).getMessage());
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> d.distanceSquare(wrong)).getMessage());
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> d.cross(wrong)).getMessage());
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> d.crossAccurate(wrong)).getMessage());
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> f.dot(wrong)).getMessage());
+        assertEquals("Vector dimension must be 3", assertThrows(IllegalArgumentException.class, () -> f.distanceSquare(wrong)).getMessage());
+        assertEquals("Vector dimension must be 1", assertThrows(IllegalArgumentException.class, () -> Vector.of(1.0).dot(wrong)).getMessage());
+        assertEquals("Vector dimension must be 4", assertThrows(IllegalArgumentException.class, () -> Vector.of(1f, 2f, 3f, 4f).dotAccurate(wrong)).getMessage());
+    }
+
+    /**
+     * Unsigned int and long values which do not fit in the target type keep their low bits, in all dimensions.
+     * The values are 3000000001 = 0xB2D05E01 and 5000000001 = 0x12A05F201.
+     */
+    @Test
+    public void testLowBitsConversions() {
+        for (int dim = 1; dim <= 5; dim++) {
+            final double[] values = new double[dim];
+            values[0] = 3000000001.0;
+            final Vector<?> unsigned = Vector.of(DataType.UINT, values);
+            assertEquals(-1294967295, unsigned.toArrayInt()[0], unsigned.getClass().getName());
+            assertEquals((short) 24065, unsigned.toArrayShort()[0], unsigned.getClass().getName());
+            assertEquals((byte) 1, unsigned.toArrayByte()[0], unsigned.getClass().getName());
+
+            values[0] = 5000000001.0;
+            final Vector<?> signed = Vector.of(DataType.LONG, values);
+            assertEquals(705032705, signed.toArrayInt()[0], signed.getClass().getName());
+            assertEquals((short) -3583, signed.toArrayShort()[0], signed.getClass().getName());
+            assertEquals((byte) 1, signed.toArrayByte()[0], signed.getClass().getName());
+        }
+    }
 }

@@ -207,7 +207,7 @@ public class DimensionalityReduction implements UnaryOperator<GridCoverage>, Ser
             crsAxes.flip(0, targetDim);
             crsAxesToRemove = toArray(crsAxes);
             if (source.isDefined(GridGeometry.CRS)) {
-                componentsOfCRS = filterCRS(source.getCoordinateReferenceSystem(), crsAxes);
+                componentsOfCRS = filterCRS(source.getReferenceSystem(), crsAxes);
             } else {
                 componentsOfCRS = null;
             }
@@ -614,7 +614,7 @@ public class DimensionalityReduction implements UnaryOperator<GridCoverage>, Ser
      */
     private static boolean assertSameCRS(final GridGeometry expected, final CoordinateReferenceSystem actual) {
         if (actual != null && expected.isDefined(GridGeometry.CRS)) {
-            final var crs = expected.getCoordinateReferenceSystem();
+            final var crs = expected.getReferenceSystem();
             if (crs != null) {
                 return Utilities.deepEquals(crs, actual, ComparisonMode.DEBUG);
             }
@@ -825,9 +825,9 @@ public class DimensionalityReduction implements UnaryOperator<GridCoverage>, Ser
          */
         CoordinateReferenceSystem crs = null;
         if (reduced.isDefined(GridGeometry.CRS) && sourceGeometry.isDefined(GridGeometry.CRS)) {
-            final CoordinateReferenceSystem reducedCRS = reduced.getCoordinateReferenceSystem();
-            if (CRS.equivalent(reducedGeometry.getCoordinateReferenceSystem(), reducedCRS)) {
-                crs = sourceGeometry.getCoordinateReferenceSystem();
+            final CoordinateReferenceSystem reducedCRS = reduced.getReferenceSystem();
+            if (CRS.equivalent(reducedGeometry.getReferenceSystem(), reducedCRS)) {
+                crs = sourceGeometry.getReferenceSystem();
             } else {
                 FactoryException cause = null;
                 try {

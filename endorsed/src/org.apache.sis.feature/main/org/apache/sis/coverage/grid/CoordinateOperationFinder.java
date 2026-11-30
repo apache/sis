@@ -241,7 +241,7 @@ final class CoordinateOperationFinder extends CoordinateOperationContext {
      */
     final void verifyPresenceOfCRS(final boolean rs) {
         if ((rs ? target : source).isDefined(GridGeometry.CRS)) {
-            if ((rs ? source : target).getCoordinateReferenceSystem() == null) {
+            if ((rs ? source : target).getReferenceSystem() == null) {
                 throw new IncompleteGridGeometryException();
             }
         }
@@ -318,7 +318,7 @@ final class CoordinateOperationFinder extends CoordinateOperationContext {
      */
     final CoordinateReferenceSystem getTargetCRS() {
         return (changeOfCRS != null) ? changeOfCRS.getTargetCRS() :
-                source.isDefined(GridGeometry.CRS) ? source.getCoordinateReferenceSystem() : null;
+                source.isDefined(GridGeometry.CRS) ? source.getReferenceSystem() : null;
     }
 
     /**

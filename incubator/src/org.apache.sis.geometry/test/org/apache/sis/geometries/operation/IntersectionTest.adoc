@@ -1,0 +1,160 @@
+= Intersection
+:description: Test cases of GeometryProcessor.intersection(Geometry, Geometry).
+
+Each level-2 section is one test. Its title is the test id, the paragraph below it
+describes the case, and the labeled list gives the operands in Well-Known Text 3
+and the expected result or error.
+
+A geometry result is compared with the `result` geometry by their Well-Known Text 3,
+unless a `compare` value says otherwise: `normalized` compares them after `Geometry.normalized()`,
+ignoring the first vertex of the rings and the order of the parts, and `emptiness` only checks
+that the result is empty.
+
+include::RelationShapes.adoc[]
+
+// ─── The empty set ─────────────────────────────────────────────────────────────
+
+== empty-point
+
+The intersection with the empty set is the empty set.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_POINT [10 5]`
+result:: `G_GEOMETRY EMPTY`
+
+== point-empty
+
+The intersection with the empty set is the empty set, whatever the operand order.
+
+input:: `G_POINT [10 5]`
+other:: `G_GEOMETRY EMPTY`
+result:: `G_GEOMETRY EMPTY`
+
+== empty-empty
+
+The intersection of two empty sets is the empty set.
+
+input:: `G_GEOMETRY EMPTY`
+other:: `G_GEOMETRY EMPTY`
+result:: `G_GEOMETRY EMPTY`
+
+// ─── Points ────────────────────────────────────────────────────────────────────
+
+== point-same-position
+
+Two points at the same position intersect at that point.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [10 5]`
+result:: `G_POINT [10 5]`
+
+== point-other-position
+
+Two points at different positions have nothing in common.
+
+input:: `G_POINT [10 5]`
+other:: `G_POINT [20 15]`
+result:: `G_GEOMETRY EMPTY`
+
+// ─── Surfaces ──────────────────────────────────────────────────────────────────
+
+== square-disjoint
+
+Two disjoint squares have nothing in common.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([20 20, 30 20, 30 30, 20 30, 20 20])`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+== square-overlap
+
+Two squares offset by 5 along both axes have in common a square of 5 × 5, its exterior ring counter-clockwise.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([5 5, 15 5, 15 15, 5 15, 5 5])`
+result:: `G_POLYGON ([5 5, 10 5, 10 10, 5 10, 5 5])`
+compare:: `normalized`
+
+== square-inner
+
+What a square has in common with a square it contains is the contained square.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+result:: `G_POLYGON ([2 2, 4 2, 4 4, 2 4, 2 2])`
+compare:: `normalized`
+
+== square-touching
+
+Two squares sharing only an edge have that edge in common: a curve, of a lower dimension than the operands.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_POLYGON ([10 0, 20 0, 20 10, 10 10, 10 0])`
+result:: `G_LINESTRING [10 0, 10 10]`
+compare:: `normalized`
+
+// ─── Three-dimensional geometries ──────────────────────────────────────────────
+
+== ray-box-beside
+
+A horizontal ray passing beside the box has nothing in common with it.
+
+input:: `G_RAY <P:3 ; DIRECTION:3> [-1 3 1] [1 0 0]`
+other:: `G_BBOX <P:3> [0 0 0, 2 2 2]`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+== ray-triangle-outside
+
+A vertical ray passing outside the triangle has nothing in common with it.
+
+input:: `G_RAY <P:3 ; DIRECTION:3> [3 3 0] [0 0 1]`
+other:: `G_TRIANGLE <P:3, TEST:1> ([0 0 5, 4 0 5, 0 4 5, 0 0 5] [10, 20, 30, 10])`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+== triangle-plane-beside
+
+The plane x = 9 is beside the triangle.
+
+input:: `G_TRIANGLE <P:3, TEST:1> ([0 0 5, 4 0 5, 0 4 5, 0 0 5] [10, 20, 30, 10])`
+other:: `G_PLANE <P:3 ; NORMAL:3> [9 0 0] [1 0 0]`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+== ray-plane-away
+
+A ray going down never reaches the plane z = 5.
+
+input:: `G_RAY <P:3 ; DIRECTION:3> [1 2 0] [0 0 -1]`
+other:: `G_HYPERPLANE <P:3 ; NORMAL:3> [0 0 5] [0 0 1]`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+== ray-ring-above
+
+A horizontal ray above the plane of the 3D ring misses it.
+
+input:: `G_RAY <P:3 ; DIRECTION:3> [-1 2 2] [1 0 0]`
+other:: `G_LINESTRING <P:3, TEST:1> [0 0 1, 4 0 1, 4 4 1, 0 4 1, 0 0 1] [0, 10, 20, 40, 0]`
+result:: `G_GEOMETRY EMPTY`
+compare:: `emptiness`
+
+// ─── Unsupported operands ──────────────────────────────────────────────────────
+
+== ray-square-unsupported
+
+The intersection of a 3D ray with a 2D polygon is not supported.
+
+input:: `G_RAY <P:3 ; DIRECTION:3> [1 2 0] [0 0 1]`
+other:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+error:: `UnsupportedOperationException`
+
+== square-ray-unsupported
+
+The intersection of a 2D polygon with a 3D ray is not supported.
+
+input:: `G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])`
+other:: `G_RAY <P:3 ; DIRECTION:3> [1 2 0] [0 0 1]`
+error:: `UnsupportedOperationException`

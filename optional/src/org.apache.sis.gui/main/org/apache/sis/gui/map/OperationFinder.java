@@ -134,11 +134,11 @@ abstract class OperationFinder extends Task<MathTransform> {
         if (dataGeometry != null && dataGeometry.isDefined(GridGeometry.CRS | GridGeometry.GRID_TO_CRS)) {
             if (sourceIsGrid = isGridCRS(source)) {
                 before = dataGeometry.getGridToCRS(PixelInCell.CELL_CENTER);
-                source = dataGeometry.getCoordinateReferenceSystem();
+                source = dataGeometry.getReferenceSystem();
             }
             if (targetIsGrid = isGridCRS(target)) {
                 after  = dataGeometry.getGridToCRS(PixelInCell.CELL_CENTER).inverse();
-                target = dataGeometry.getCoordinateReferenceSystem();
+                target = dataGeometry.getReferenceSystem();
             }
         }
         operation = CRS.findOperation(source, target, bbox);
@@ -161,7 +161,7 @@ abstract class OperationFinder extends Task<MathTransform> {
         if (isGridCRS(crs)) {
             final GridGeometry dataGeometry = dataGeometry(canvas);
             if (dataGeometry != null && dataGeometry.isDefined(GridGeometry.CRS)) {
-                crs = dataGeometry.getCoordinateReferenceSystem();
+                crs = dataGeometry.getReferenceSystem();
             }
         }
         return crs;

@@ -16,78 +16,44 @@
  */
 package org.apache.sis.geometries.operation;
 
-import org.apache.sis.geometries.Geometry;
+import java.util.stream.Stream;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
  * Tests the {@code disjoint} operations of {@link GeometryProcessor}.
+ * The test cases are declared in {@code DisjointTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class DisjointTest extends AbstractD9IMTest {
+public class DisjointTest {
     /**
-     * The inputs and expected result of a single test of {@code disjoint(Geometry, Geometry)}.
-     *
-     * @param input    the geometry on which the operation is invoked.
-     * @param other    the other operand.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * Creates a new test case.
      */
-    private record TestCase(Geometry input,
-                            Geometry other,
-                            Boolean expected,
-                            Class<? extends Exception> error)
-    {
+    public DisjointTest() {
     }
 
     /**
-     * All test cases of {@code disjoint(Geometry, Geometry)}.
+     * Returns the test cases declared in {@code DisjointTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
+     *
+     * @return the test cases.
      */
-    private static final TestCase[] ENTRIES = {
-        // The empty set has no position in common with any geometry.
-        new TestCase(EMPTY_1,       NON_EMPTY,        true,  null),
-        new TestCase(NON_EMPTY,     EMPTY_1,          true,  null),
-        new TestCase(EMPTY_1,       EMPTY_1,          true,  null),
-        new TestCase(EMPTY_1,       EMPTY_2,          true,  null),
-        // points
-        new TestCase(POINT_A,       POINT_A_BIS,      false, null),
-        new TestCase(POINT_A,       POINT_B,          true,  null),
-        new TestCase(POINT_B,       POINT_A,          true,  null),
-        /*
-         * Disjunction is the negation of intersection, and is verified here on the same pairs.
-         */
-        new TestCase(POINT_OUTSIDE, SQUARE,           true,  null),
-        new TestCase(POINT_CENTER,  SQUARE,           false, null),
-        new TestCase(POINT_CENTER,  SQUARE_WITH_HOLE, true,  null),
-        new TestCase(POINT_OUTSIDE, LINE_BOTTOM,      true,  null),
-        new TestCase(LINE_BOTTOM,   LINE_FAR,         true,  null),
-        new TestCase(LINE_BOTTOM,   LINE_DIAGONAL,    false, null),
-        new TestCase(LINE_FAR,      SQUARE,           true,  null),
-        new TestCase(SQUARE,        SQUARE_DISJOINT,  true,  null),
-        new TestCase(SQUARE,        SQUARE_TOUCHING,  false, null),
-        new TestCase(MULTI_POLYGON, LINE_INSIDE,      false, null)
-    };
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(DisjointTest.class, "DisjointTest.adoc");
+    }
 
     /**
-     * Tests {@code disjoint(Geometry, Geometry)} on all declared test cases.
+     * Tests {@code disjoint(Geometry, Geometry)} on one test case.
+     *
+     * @param test  the test case.
      */
-    @Test
-    public void testDisjoint() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final boolean result = new GeometryProcessor().disjoint(entry.input(), entry.other());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testDisjoint(final AsciiDocTestCase test) {
+        test.assertRelation(new GeometryProcessor()::disjoint);
     }
 }

@@ -16,81 +16,46 @@
  */
 package org.apache.sis.geometries.operation;
 
+import java.util.stream.Stream;
 import org.apache.sis.geometries.Geometry;
 
 // Test dependencies
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 
 /**
- * Tests the {@code convexHull} operations of {@link GeometryProcessor}.
+ * Tests the {@code convexHull} operation of {@link GeometryProcessor}.
+ * The test cases are declared in {@code ConvexHullTest.adoc}.
  *
  * @author Johann Sorel (Geomatys)
  */
-public class ConvexHullTest extends AbstractD9IMTest {
+public class ConvexHullTest {
     /**
-     * The inputs and expected result of a single test of {@code convexHull(Geometry)}.
+     * Creates a new test case.
+     */
+    public ConvexHullTest() {
+    }
+
+    /**
+     * Returns the test cases declared in {@code ConvexHullTest.adoc}.
+     * This method is public because JUnit cannot open the package of a named module.
      *
-     * @param input    the geometry on which the operation is invoked.
-     * @param expected the expected result, or {@code null} if an exception is expected.
-     * @param error    the type of the expected exception, or {@code null} if the operation should succeed.
+     * @return the test cases.
      */
-    private record TestCase(Geometry input,
-                            Geometry expected,
-                            Class<? extends Exception> error)
-    {
+    public static Stream<AsciiDocTestCase> cases() {
+        return AsciiDocTestCase.read(ConvexHullTest.class, "ConvexHullTest.adoc");
     }
 
     /**
-     * All test cases of {@code convexHull(Geometry)}.
+     * Tests {@code convexHull(Geometry)} on one test case of {@code ConvexHullTest.adoc}.
+     *
+     * @param test  the test case.
      */
-    private static final TestCase[] ENTRIES = {
-        // The convex hull of the empty set is empty.
-        new TestCase(EMPTY_1, EMPTY_1, null),
-        // points
-        new TestCase(POINT_A, POINT_A, null)
-    };
-
-    /**
-     * Tests {@code convexHull(Geometry)} on all declared test cases.
-     */
-    @Test
-    public void testConvexHull() {
-        for (final TestCase entry : ENTRIES) {
-            try {
-                final Geometry result = new GeometryProcessor().convexHull(entry.input());
-                assertNull(entry.error(), "An exception was expected.");
-                assertEquals(entry.expected(), result);
-            } catch (Exception ex) {
-                if (entry.error() == null || !entry.error().isInstance(ex)) {
-                    throw new AssertionError("Unexpected exception for " + entry, ex);
-                }
-            }
-        }
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("cases")
+    public void testConvexHull(final AsciiDocTestCase test) {
+        final Geometry input = test.geometry("input");
+        test.assertGeometry(() -> new GeometryProcessor().convexHull(input));
     }
-
-    /**
-     * Tests {@code convexHull(Geometry)} on the geometries which are not already convex.
-     * The hull of a convex surface is that surface, and the hull of a curve crossing itself
-     * is the smallest convex surface enclosing all of its positions.
-     */
-    @Test
-    public void testConvexHullOfShapes() {
-        final GeometryProcessor processor = new GeometryProcessor();
-        assertEquals(100, areaOf(processor.convexHull(SQUARE)), TOLERANCE, "A square is already convex.");
-        assertEquals(100, areaOf(processor.convexHull(SQUARE_WITH_HOLE)), TOLERANCE, "The hull of a square with a hole fills that hole.");
-        /*
-         * The four positions of that curve are the four corners of a square of 10 × 10,
-         * whatever the order in which the curve visits them.
-         */
-        assertEquals(100, areaOf(processor.convexHull(LINE_SELF_CROSSING)), TOLERANCE, "The hull of a curve visiting the four corners of a square is that square.");
-        /*
-         * The hull of the two squares [0…10]² and [20…30]² is the hexagon
-         * (0 0), (10 0), (30 20), (30 30), (20 30), (0 10), of area 500.
-         */
-        assertEquals(500, areaOf(processor.convexHull(MULTI_POLYGON)), TOLERANCE, "The hull of two squares placed along a diagonal is a hexagon.");
-    }
-
 }

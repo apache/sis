@@ -143,10 +143,10 @@ public final class Affine2D extends AbstractAffine<Affine2D> {
     }
 
     @Override
-    public Vector<?> transform(Vector<?> source) {
+    public Vector2D.Double transform(Vector<?> source) {
         final double x = source.get(0);
         final double y = source.get(1);
-        return new Vector2D.Double(
+        return Vector.of(
                 m00*x + m01*y + m02,
                 m10*x + m11*y + m12);
     }
@@ -204,6 +204,51 @@ public final class Affine2D extends AbstractAffine<Affine2D> {
         m10 = b10;
         m11 = b11;
         m12 = b12;
+        return this;
+    }
+
+    /**
+     * Scales the output of this transform around the given position.
+     * The scale is applied after this transform, in its output space,
+     * as when a view is zoomed around the mouse position.
+     *
+     * @param  scale   the scale factor.
+     * @param  center  the position which stays fixed, in output coordinates.
+     * @return this affine.
+     */
+    public Affine2D scaleAt(final double scale, final Vector<?> center) {
+        final double x = center.get(0);
+        final double y = center.get(1);
+        return set(new Affine2D(scale, 0, x - scale * x, 0, scale, y - scale * y).multiply(this));
+    }
+
+    /**
+     * Rotates the output of this transform around the given position.
+     * The rotation is applied after this transform, in its output space.
+     *
+     * @param  angle   rotation angle in radians, from the first axis toward the second axis.
+     * @param  center  the position which stays fixed, in output coordinates.
+     * @return this affine.
+     */
+    public Affine2D rotateAt(final double angle, final Vector<?> center) {
+        final double cos = Math.cos(angle);
+        final double sin = Math.sin(angle);
+        final double x = center.get(0);
+        final double y = center.get(1);
+        return set(new Affine2D(cos, -sin, x - cos * x + sin * y,
+                                sin,  cos, y - sin * x - cos * y).multiply(this));
+    }
+
+    /**
+     * Translates the output of this transform.
+     * The translation is applied after this transform, in its output space.
+     *
+     * @param  translation  the translation to add, in output coordinates.
+     * @return this affine.
+     */
+    public Affine2D translate(final Vector<?> translation) {
+        m02 += translation.get(0);
+        m12 += translation.get(1);
         return this;
     }
 
