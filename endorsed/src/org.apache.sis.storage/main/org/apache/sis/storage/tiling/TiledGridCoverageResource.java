@@ -72,9 +72,7 @@ import org.opengis.coverage.CannotEvaluateException;
 
 
 /**
- * Base class of grid coverage resources that store data in tiles.
- * The word "tile" is used for simplicity but can be understood
- * as "chunk" in a <var>n</var>-dimensional generalization.
+ * Base class of grid coverage resources that store data in <var>n</var>-dimensional tiles.
  * Subclasses need to implement the following methods:
  *
  * <ul>
@@ -597,7 +595,7 @@ check:  if (dataType.isInteger()) {
         /**
          * The area to read in unit of the full coverage (without subsampling).
          * This is the intersection between user-specified domain and enclosing
-         * {@link TiledGridCoverageResource} domain, expanded to an integer number of chunks.
+         * {@link TiledGridCoverageResource} domain, expanded to an integer number of chunks or tiles.
          * A chunk size is usually a tile size, but not necessarily as there is other
          * criteria to take in account such as "atom" size and subsampling.
          */

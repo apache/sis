@@ -141,7 +141,7 @@ final class ScaledColorModel extends ComponentColorModel {
      * Returns {@code true} if the given object is also an instance of {@link ScaledColorModel}
      * with equals color space and same transfer type.
      *
-     * <p><b>Implementation note</b>
+     * <p><b>Implementation note:</b>
      * We have to override this method because the {@link ComponentColorModel#equals(Object)} implementation
      * is confused by our overriding of {@link #getTransparency()} method. However, we do not need to override
      * {@link #hashCode()}.</p>

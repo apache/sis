@@ -1709,7 +1709,7 @@ public class GridExtent implements GridEnvelope, LenientComparable, Serializable
 
     /**
      * Returns a grid extent expanded by the minimal number of cells needed for covering an integer number of chunks.
-     * The grid coordinates (0, 0, …) locate the corner of a chunk.
+     * The grid coordinates (0, 0, …) locate the corner of a chunk (often a tile).
      *
      * <h4>Number of arguments</h4>
      * The {@code sizes} array length should be equal to the {@linkplain #getDimension() number of dimensions}.

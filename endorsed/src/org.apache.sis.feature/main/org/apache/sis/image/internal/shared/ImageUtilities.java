@@ -463,7 +463,7 @@ public final class ImageUtilities {
     /**
      * Converts a <var>x</var> pixel coordinates to a tile index.
      *
-     * <p><b>Implementation note</b>
+     * <p><b>Implementation note:</b>
      * This method performs its calculation using <em>tile grid offset</em> instead of minimum coordinate
      * values because the former does not assume that image coordinates start at the beginning of first tile.
      * In practice it would be risky to have image {@code minX} different than first tile {@code minX},
@@ -495,7 +495,7 @@ public final class ImageUtilities {
      * Converts a tile column index to smallest <var>x</var> pixel coordinate inside the tile.
      * The returned value is a coordinate of the pixel in upper-left corner.
      *
-     * <p><b>Implementation note</b>
+     * <p><b>Implementation note:</b>
      * This method performs its calculation using <em>tile grid offset</em> instead of minimum coordinate
      * values because the former does not assume that image coordinates start at the beginning of first tile.
      * In practice it would be risky to have image {@code minX} different than first tile {@code minX},
@@ -529,7 +529,7 @@ public final class ImageUtilities {
      * Converts pixel coordinates to pixel indices.
      * This method does <strong>not</strong> clip the rectangle to image bounds.
      *
-     * <p><b>Implementation note</b>
+     * <p><b>Implementation note:</b>
      * This method performs its calculation using <em>tile grid offset</em> instead of minimum coordinate
      * values because the former does not assume that image coordinates start at the beginning of first tile.
      * The intent is to be consistent with {@link #pixelToTileX(RenderedImage, int)}.</p>
@@ -563,7 +563,7 @@ public final class ImageUtilities {
      * Tiles will be fully included in the returned range of pixel indices.
      * This method does <strong>not</strong> clip the rectangle to image bounds.
      *
-     * <p><b>Implementation note</b>
+     * <p><b>Implementation note:</b>
      * This method performs its calculation using <em>tile grid offset</em> instead of minimum coordinate
      * values because the former does not assume that image coordinates start at the beginning of first tile.
      * The intent is to be consistent with {@link #tileToPixelX(RenderedImage, int)}.</p>

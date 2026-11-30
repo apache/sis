@@ -126,7 +126,7 @@ public class GridDerivation {
 
     /**
      * If the grid is divided in tiles or chunks, the size of the chunks.
-     * This is used for snapping grid size to multiple values of chunk size.
+     * This is used for snapping grid size to multiple values of tile size.
      * If non-null, cannot be empty. Trailing 1 values are omitted.
      *
      * @see #chunkSize(int...)
@@ -375,13 +375,15 @@ public class GridDerivation {
     }
 
     /**
-     * Specifies the size of tiles or chunks in the base grid geometry. If a chunk size is specified,
+     * Specifies the size of tiles or chunks in the base grid geometry. If a size is specified,
      * then the grid extent computed by {@link #build()} will span an integer number of chunks.
-     * The grid coordinates (0, 0, …) locate the corner of a chunk.
+     * The grid coordinates (0, 0, …) locate the corner of a chunk (or tile).
+     * A chunk is often a tile, but not necessarily as it can be, for example,
+     * any kind of sub-division required during I/O operations.
      *
      * <p>This property operates on the same methods as the {@linkplain #margin(int...) margin}.
-     * If both a margin and a chunk size are specified, then margins are added first
-     * and the resulting grid coordinates are rounded to chunk size.
+     * If both a margin and a chunk (or tile) size are specified, then margins are added first
+     * and the resulting grid coordinates are rounded to chunk (or tile) size.
      * This calculation is done in units of the {@linkplain #base} grid cells, i.e. before subsampling.
      * For example if subsampling is 2, then a tile size of 20×20 pixels specified with this method will
      * result in a tile size of 10×10 cells in the grid extent computed by the {@link #build()} method.</p>
@@ -1580,7 +1582,7 @@ public class GridDerivation {
         }
         if (chunkSize != null && dimension < chunkSize.length) {
             /*
-             * If the coverage is divided in tiles (or "chunk" in n-dimensional case), we want the subsampling
+             * If the coverage is divided in "chunk" (often tiles, but not necessarily), we want the subsampling
              * to be a divisor of tile size. In the special case where the subsampling is larger than tile size,
              * we can remove an integer number of tiles because tiles can be fully skipped at read time.
              */

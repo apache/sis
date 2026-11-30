@@ -115,7 +115,7 @@ public abstract class Interpolation {
      * If the given image uses an index color model, interpolating the indexed values does not produce the
      * expected colors. Safest approach is to disable completely interpolations in that case.
      *
-     * <p><b>Design note</b>
+     * <p><b>Design note:</b>
      * We could interpolate if we knew that all index values, without exception (i.e. no index for missing values),
      * are related to measurements by a linear function. In practice it rarely happens, because there is usually
      * at least one index value reserved for missing values. Scientific data in SIS are usually stored as floating

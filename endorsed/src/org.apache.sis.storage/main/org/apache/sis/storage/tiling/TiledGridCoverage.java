@@ -1893,7 +1893,7 @@ public abstract class TiledGridCoverage extends GridCoverage {
          * <p>The returned region is based on the user's request in her/his call to {@link #render(GridExtent)},
          * but is not necessarily identical. The render method may have expanded or clipped the user's request.
          * The returned extent may be larger than the actual resource extent because it may be rounded to an
-         * integer number of chunks.</p>
+         * integer number of chunks (usually tiles).</p>
          *
          * @return extent of all tiles to be traversed by this iterator, in units of the originating resource.
          */
