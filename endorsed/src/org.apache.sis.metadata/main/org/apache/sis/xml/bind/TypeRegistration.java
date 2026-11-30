@@ -31,7 +31,6 @@ import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.Reflect;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.system.DelayedExecutor;
@@ -85,7 +84,7 @@ public abstract class TypeRegistration {
      * Forces reloading of JAXB context and converters if the module path changes.
      */
     static {
-        SystemListener.add(new SystemListener(Modules.UTILITIES) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 synchronized (TypeRegistration.class) {
                     context    = null;

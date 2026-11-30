@@ -36,7 +36,6 @@ import org.apache.sis.referencing.internal.shared.LazySet;
 import org.apache.sis.referencing.internal.shared.FilteredIterator;
 import org.apache.sis.system.Reflect;
 import org.apache.sis.system.Loggers;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.Configuration;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.referencing.factory.MultiAuthoritiesFactory;
@@ -94,7 +93,7 @@ final class AuthorityFactories<T extends AuthorityFactory> extends LazySet<T> {
      * when the module path changed.
      */
     static {
-        SystemListener.add(new SystemListener(Modules.REFERENCING) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {ALL.reload();}
         });
     }

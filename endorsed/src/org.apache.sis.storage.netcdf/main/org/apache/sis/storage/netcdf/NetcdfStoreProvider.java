@@ -48,7 +48,6 @@ import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.io.stream.ChannelDataInput;
 import org.apache.sis.io.stream.IOUtilities;
 import org.apache.sis.system.SystemListener;
-import org.apache.sis.system.Modules;
 import org.apache.sis.setup.GeometryLibrary;
 import org.apache.sis.util.Version;
 import org.apache.sis.util.logging.Logging;
@@ -137,7 +136,7 @@ public class NetcdfStoreProvider extends DataStoreProvider {
      * because the UCAR library may no longer be on the module path.
      */
     static {
-        SystemListener.add(new SystemListener(Modules.NETCDF) {
+        SystemListener.add(new SystemListener() {
             @Override protected void classpathChanged() {
                 reset();
             }

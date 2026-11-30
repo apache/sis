@@ -63,7 +63,7 @@ public class MetadataServices extends OptionalDependency {
      * force a new {@code MetadataServices} lookup if the module path changes.
      */
     protected MetadataServices() {
-        super(Modules.UTILITIES, Modules.METADATA);
+        super(Modules.METADATA);
     }
 
     /**

@@ -28,7 +28,7 @@
  * of their {@link org.apache.sis.util.ObjectConverter} implementations in {@code module-info.java}
  * as provider of the {@code org.apache.sis.util.ObjectConverter} service.
  *
- * <p>Applications deployed in a container framework like OSGi shall use only the service loader mechanism,
+ * <p>Applications deployed in a container framework like Jakarta should use only the service loader mechanism,
  * because system converters are discarded every time that the module-path changes. Having the converters
  * declared in {@code module-info.java} ensures that they will be reloaded when needed.</p>
  *

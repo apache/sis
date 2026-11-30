@@ -16,7 +16,7 @@
  */
 
 /**
- * Support for Apache <abbr>SIS</abbr> execution in the context of JavaEE or web containers.
+ * Support for Apache <abbr>SIS</abbr> execution in the context of Servlet or web containers.
  * This module registers listeners for stopping Apache <abbr>SIS</abbr> background threads
  * when a web application or an Enterprise JavaBean (<abbr>EJB</abbr>) using <abbr>SIS</abbr>
  * is undeployed from a container.
@@ -24,10 +24,7 @@
  *
  * <ul>
  *   <li>Jakarta Servlet ({@code jakarta.servlet} package)</li>
- *   <li>JavaEE Servlet ({@code javax.servlet} package)</li>
  *   <li>Jakarta Enterprise JavaBeans (<abbr>EJB</abbr>) ({@code jakarta.ejb} package)</li>
- *   <li>JavaEE <abbr>EJB</abbr> ({@code javax.ejb} package)</li>
- *   <li>OGSGi ({@code org.osgi.framework} package)</li>
  * </ul>
  *
  * Web applications or Enterprise JavaBeans should consider adding this module in their dependencies
@@ -40,22 +37,10 @@
 module org.apache.sis.web {
     requires transitive org.apache.sis.util;
 
-    // Servlet (new and old)
     requires static jakarta.servlet;
-    requires static javax.servlet.api;
-
-    // JavaEE (new and old)
     requires static jakarta.annotation;
     requires static jakarta.ejb;
-    requires static java.annotation;
-    requires static javax.ejb.api;
-
-    // OSGi bundle
-    requires static osgi.core;
 
     provides jakarta.servlet.ServletContainerInitializer
             with org.apache.sis.web.jakarta.ServletListener;
-
-    provides javax.servlet.ServletContainerInitializer
-            with org.apache.sis.web.javaee.ServletListener;
 }

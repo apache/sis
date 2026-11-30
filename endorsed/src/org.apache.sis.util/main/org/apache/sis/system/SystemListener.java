@@ -23,9 +23,8 @@ import org.apache.sis.util.ArraysExt;
 
 
 /**
- * Listeners for changes in the Apache SIS system. This listener is used only for rare events,
- * like OSGi module loaded or unloaded. We use this class instead of OSGi listeners in order
- * to keep the SIS library OSGi-independent.
+ * Listeners for changes in the Apache <abbr>SIS</abbr> system.
+ * This listener is used only for rare events, such as modules loaded or unloaded from a web container such as Jakarta.
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
@@ -41,20 +40,9 @@ public abstract class SystemListener implements EventListener {
     private static SystemListener[] listeners;
 
     /**
-     * The OSGi module symbolic name, as declared in the {@code Bundle-SymbolicName} entry of the
-     * {@code META-INF/MANIFEST.MF} file. Shall be one of {@link Modules} constants. This is used
-     * in order to detect which listeners to remove when a module is uninstalled.
-     */
-    private final String module;
-
-    /**
      * Creates a new listener.
-     *
-     * @param module  the OSGi module symbolic name, as declared in the {@code Bundle-SymbolicName}
-     *        entry of the {@code META-INF/MANIFEST.MF} file. Shall be one of {@link Modules} constants.
      */
-    protected SystemListener(final String module) {
-        this.module = module;
+    protected SystemListener() {
     }
 
     /**
@@ -92,30 +80,6 @@ public abstract class SystemListener implements EventListener {
                 }
             }
             listeners = list;
-        }
-    }
-
-    /**
-     * Removes all listeners for the module of the given name.
-     *
-     * @param  name  the name of the module for which to remove listeners, or {@code null} if the module
-     *         to uninstall does not have symbolic name (in which case it is probably not a SIS module).
-     */
-    public static synchronized void removeModule(final String name) {
-        if (name != null) {
-            final SystemListener[] list = listeners;
-            if (list != null) {
-                int count = 0;
-                final var modified = new SystemListener[list.length];
-                for (final SystemListener listener : list) {
-                    if (!name.equals(listener.module)) {
-                        modified[count++] = listener;
-                    }
-                }
-                if (count != list.length) {
-                    listeners = Arrays.copyOf(modified, count);
-                }
-            }
         }
     }
 
