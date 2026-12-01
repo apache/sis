@@ -23,6 +23,9 @@ import javax.measure.Quantity;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.BBox;
+import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.OBBox;
+import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.surface.Capsule;
 import org.apache.sis.geometries.surface.Sphere;
@@ -36,6 +39,7 @@ import org.apache.sis.measure.Units;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -167,6 +171,96 @@ public class DistanceTest extends AbstractD9IMTest {
         assertEquals(1.6231056256176606, Distance.signedDistance(other, cone), TOLERANCE);
         assertEquals(1, Distance.signedDistance(cone, new BBox(CRS_3D, 3,-1,-1, 5,1,1)), TOLERANCE);
         assertEquals(2, Distance.signedDistance(cone, PLANE_Z5), TOLERANCE);
+    }
+
+    /**
+     * Returns an oriented box of the given center and half axes.
+     */
+    private static OBBox box(final Vector<?> center, final Vector<?> xAxis, final Vector<?> yAxis, final Vector<?> zAxis) {
+        final OBBox box = new OBBox(CRS_3D);
+        box.setCenter(center);
+        box.setXAxis(xAxis);
+        box.setYAxis(yAxis);
+        box.setZAxis(zAxis);
+        return box;
+    }
+
+    /**
+     * Asserts that the nearest points of two solids are the given positions.
+     */
+    private static void assertNearestSolids(final double[] first, final double[] second, final Geometry a, final Geometry b) {
+        assertNearest(first, second, Distance.nearestSolids(a, b).orElseThrow());
+    }
+
+    /**
+     * Tests {@link Distance#nearestSolids(Geometry, Geometry)} with points, spheres and capsules.
+     */
+    @Test
+    public void testNearestSolidsOfBalls() {
+        assertNearestSolids(new double[] {1, 0, 0}, new double[] {3, 0, 0}, sphere(0, 0, 0, 1), sphere(5, 0, 0, 2));
+        assertNearestSolids(new double[] {4, 1, 1}, new double[] {2, 1, 1}, sphere(5, 1, 1, 1), BOX_3D);
+        assertNearestSolids(new double[] {2, 0, 0}, new double[] {3, 0, 0},
+                capsule(2, 1, 0,0,0, 0,0,2), new BBox(CRS_3D, 3,-1,-1, 5,1,1));
+        assertNearestSolids(new double[] {4, 0, 1}, new double[] {1, 0, 1},
+                GeometryFactory.DEFAULT.createPoint(CRS_3D, 4.0, 0.0, 1.0), capsule(1, 1, 0,0,0, 0,0,2));
+        assertTrue(Distance.nearestSolids(sphere(0, 0, 0, 3), sphere(1, 0, 0, 1)).isEmpty(), "Overlapping spheres.");
+    }
+
+    /**
+     * Tests {@link Distance#nearestSolids(Geometry, Geometry)} with boxes.
+     * The oriented box has a ridge parallel to (0 1 -1) crossing at distance 1 the edge (y = 2, z = 2) of the cube,
+     * so the nearest points are on two edges and on no vertex.
+     */
+    @Test
+    public void testNearestSolidsOfBoxes() {
+        assertNearestSolids(new double[] {2, 2, 2}, new double[] {3, 3, 3}, BOX_3D, new BBox(CRS_3D, 3,3,3, 4,4,4));
+        final OBBox ridge = box(Vector.of(1.0, 3.7071067811865475, 3.7071067811865475),
+                                Vector.of(0.7071067811865476,  0.5,  0.5),
+                                Vector.of(0.7071067811865476, -0.5, -0.5),
+                                Vector.of(0.0, 0.7071067811865476, -0.7071067811865476));
+        assertNearestSolids(new double[] {1, 2, 2}, new double[] {1, 2.7071067811865475, 2.7071067811865475}, BOX_3D, ridge);
+        assertNearestSolids(new double[] {1, 2.7071067811865475, 2.7071067811865475}, new double[] {1, 2, 2}, ridge, BOX_3D);
+        assertTrue(Distance.nearestSolids(BOX_3D, new BBox(CRS_3D, 1,1,1, 3,3,3)).isEmpty(), "Overlapping boxes.");
+        assertTrue(Distance.nearestSolids(new BBox(CRS_3D, -5,-1,-1, 5,1,1), new BBox(CRS_3D, -1,-5,-0.5, 1,5,0.5)).isEmpty(),
+                   "Crossing bars, without any corner inside the other bar.");
+    }
+
+    /**
+     * Tests {@link Distance#nearestSolids(Geometry, Geometry)} with a hyperplane, which is the half-space
+     * opposite to its normal, and with a plane, which is a sheet without side.
+     */
+    @Test
+    public void testNearestSolidsOfPlanes() {
+        final Plane sheet = new Plane(CRS_3D, Vector.of(0.0, 0.0, 5.0), Vector.of(0.0, 0.0, 1.0));
+        assertNearestSolids(new double[] {1, 2, 6}, new double[] {1, 2, 5}, sphere(1, 2, 8, 2), PLANE_Z5);
+        assertNearestSolids(new double[] {1, 2, 5}, new double[] {1, 2, 6}, PLANE_Z5, sphere(1, 2, 8, 2));
+        assertTrue(Distance.nearestSolids(sphere(1, 2, 0, 2), PLANE_Z5).isEmpty(), "Sphere inside the half-space.");
+        assertNearestSolids(new double[] {1, 2, 2}, new double[] {1, 2, 5}, sphere(1, 2, 0, 2), sheet);
+        assertTrue(Distance.nearestSolids(BOX_3D, new Plane(CRS_3D, Vector.of(0.0, 0.0, 1.0), Vector.of(0.0, 0.0, 1.0))).isEmpty(),
+                   "Box crossing the sheet.");
+        assertThrows(UnsupportedOperationException.class, () -> Distance.nearestSolids(sheet, PLANE_Z5));
+    }
+
+    /**
+     * Tests {@code distance(Geometry, Geometry)} between solids in 3 dimensions.
+     * The distance is zero when the solids overlap.
+     */
+    @Test
+    public void testDistanceOfSolids() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        final HyperPlane below = new HyperPlane(CRS_3D, Vector.of(0.0, 0.0, -1.0), Vector.of(0.0, 0.0, 1.0));
+        final Plane sheet = new Plane(CRS_3D, Vector.of(0.0, 0.0, 3.0), Vector.of(0.0, 0.0, 1.0));
+        final OBBox diamond = box(Vector.of(5.0, 1.0, 1.0),
+                                  Vector.of( 0.7071067811865476, 0.7071067811865476, 0.0),
+                                  Vector.of(-0.7071067811865476, 0.7071067811865476, 0.0),
+                                  Vector.of(0.0, 0.0, 1.0));
+        assertEquals(1, processor.distance(BOX_3D, below).getValue().doubleValue(), TOLERANCE, "Box above a half-space.");
+        assertEquals(1, processor.distance(BOX_3D, sheet).getValue().doubleValue(), TOLERANCE, "Box below a sheet.");
+        assertEquals(1.5857864376269049, processor.distance(BOX_3D, diamond).getValue().doubleValue(), TOLERANCE, "3 − √2");
+        assertEquals(1.6231056256176606, processor.distance(capsule(2, 1, 0,0,0, 0,0,2), capsule(0.5, 0.5, 4,-1,1, 4,1,1))
+                                                  .getValue().doubleValue(), TOLERANCE, "√17 − 2.5");
+        assertEquals(0, processor.distance(sphere(1, 2, 0, 2), PLANE_Z5).getValue().doubleValue(), TOLERANCE, "Inside the half-space.");
+        assertEquals(0, sphere(0, 0, 0, 1).distance(sphere(0, 0, 0, 3)).getValue().doubleValue(), TOLERANCE, "Inside another sphere.");
     }
 
     /**

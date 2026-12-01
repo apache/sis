@@ -267,6 +267,10 @@ public final class GeometryProcessor {
      *
      * <p>Difference with ISO-19107, the Length type has been changed to Quantity to
      * handle temporal geometries and crs-less geometries.</p>
+     *
+     * <p>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     * and a hyperplane as the half-space opposite to its normal: the distance is zero when the other geometry
+     * is inside.</p>
      */
     @UML(identifier="distance", specification=ISO_19107) // section 6.4.4.26 and 6.4.8.2
     //@UML(identifier="3Ddistance", specification=ISO_19107) // section 6.4.9
@@ -299,6 +303,10 @@ public final class GeometryProcessor {
         }
         if (geom2 instanceof Point pt && geom1 instanceof Triangle triangle) {
             return distance(pt, triangle);
+        }
+        if (Nearest.isSolid(geom1) && Nearest.isSolid(geom2)) {
+            final double distance = Distance.nearestSolids(geom1, geom2).map(Distance.NearestPoints::distance).orElse(0.0);
+            return Quantities.create(distance, Geometries.getLinearUnit(geom1));
         }
 
         //TODO : fallback on JTS until implemented

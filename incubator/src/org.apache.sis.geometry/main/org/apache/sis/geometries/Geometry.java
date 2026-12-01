@@ -713,6 +713,9 @@ public sealed interface Geometry
      *   <li>Consistent with the geometric reference surface in use, therefore a map distance,
      *       a geodesic distance or a terrain distance depending on that surface.</li>
      *   <li>Infinite if either geometry is empty.</li>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal: the distance is zero when the other geometry
+     *       is inside.</li>
      * </ul>
      *
      * <p>Difference with ISO-19107, the Length type has been changed to Quantity to

@@ -76,4 +76,15 @@ public class OBBoxTest extends GeometryTest {
         assertArrayEquals(new double[] { 1, 2, 5}, box().nearest(Vector.of(1, 2, 10)).toArrayDouble(), TOLERANCE);
         assertArrayEquals(new double[] { 1, 2, 3}, box().nearest(Vector.of(1, 2, 3)).toArrayDouble(), TOLERANCE);
     }
+
+    /**
+     * The signed distance is positive outside the box turned by 45°, and minus the distance to the nearest face inside.
+     */
+    @Test
+    public void testSignedDistance() {
+        assertEquals( 4,                  box().signedDistance(Vector.of(-5, 2, 3)),  TOLERANCE);
+        assertEquals( 5,                  box().signedDistance(Vector.of(1, 2, 10)),  TOLERANCE);
+        assertEquals(-1.4142135623730951, box().signedDistance(Vector.of(1, 2, 3)),   TOLERANCE);
+        assertEquals(-1,                  box().signedDistance(Vector.of(1, 2, 4)),   TOLERANCE);
+    }
 }

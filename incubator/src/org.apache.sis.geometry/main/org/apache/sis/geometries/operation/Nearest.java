@@ -1,0 +1,464 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apache.sis.geometries.operation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.ToDoubleFunction;
+import org.apache.sis.geometries.BBox;
+import org.apache.sis.geometries.Geometry;
+import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.OBBox;
+import org.apache.sis.geometries.Plane;
+import org.apache.sis.geometries.Point;
+import org.apache.sis.geometries.surface.Capsule;
+import org.apache.sis.geometries.surface.Sphere;
+import org.apache.sis.maths.DataType;
+import org.apache.sis.maths.Vector;
+
+
+/**
+ * A geometry seen as the solid it encloses, for the distance and collision operations.
+ *
+ * <ul>
+ *   <li>Points, spheres and capsules are {@link Balls}.</li>
+ *   <li>{@link BBox} and {@link OBBox} are {@link Box} solids. The axes of an oriented box shall be orthogonal and not zero.</li>
+ *   <li>A {@link HyperPlane} is the {@link HalfSpace} on the side opposite to its normal.</li>
+ *   <li>A {@link Plane} is a {@link Sheet} without side and without thickness, its sizes are ignored.</li>
+ * </ul>
+ *
+ * @author Johann Sorel (Geomatys)
+ */
+sealed interface Nearest {
+    /**
+     * Returns the signed distance from this solid to the given position: positive outside, zero or negative inside.
+     *
+     * @param  position  the position to measure.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    double signedDistance(Vector<?> position);
+
+    /**
+     * Returns the position of this solid nearest to the given position.
+     * A position inside this solid is its own nearest position.
+     *
+     * @param  position  the position for which to find the nearest position.
+     * @return the position of this solid nearest to the given position.
+     */
+    Vector<?> nearest(Vector<?> position);
+
+    /**
+     * Returns whether the given geometry can be seen as a solid.
+     *
+     * @param  geometry  the geometry to test.
+     * @return whether {@link #of(Geometry)} accepts the geometry.
+     */
+    static boolean isSolid(final Geometry geometry) {
+        return geometry instanceof Point || geometry instanceof Sphere || geometry instanceof Capsule
+            || geometry instanceof BBox  || geometry instanceof OBBox  || geometry instanceof HyperPlane
+            || geometry instanceof Plane;
+    }
+
+    /**
+     * Returns the solid enclosed by the given geometry.
+     *
+     * @param  geometry  a point, sphere, capsule, box, hyperplane or plane.
+     * @return the solid enclosed by the geometry.
+     * @throws UnsupportedOperationException if the geometry type is not supported.
+     */
+    static Nearest of(final Geometry geometry) {
+        return switch (geometry) {
+            case Point      cdt -> new Balls(cdt.getPosition(), cdt.getPosition(), 0, 0, cdt);
+            case Sphere     cdt -> new Balls(cdt.getCenter(), cdt.getCenter(), cdt.getRadius(), cdt.getRadius(), cdt);
+            case Capsule    cdt -> new Balls(cdt.getDataPoints().getPosition(0), cdt.getDataPoints().getPosition(1),
+                                             cdt.getRadiusBottom(), cdt.getRadiusTop(), cdt);
+            case BBox       cdt -> Box.of(cdt);
+            case OBBox      cdt -> Box.of(cdt);
+            case HyperPlane cdt -> new HalfSpace(cdt);
+            case Plane      cdt -> new Sheet(cdt);
+            default -> throw new UnsupportedOperationException("A " + geometry.getGeometryType() + " is not supported as a solid.");
+        };
+    }
+
+    /**
+     * The union of the balls whose centers and radii are interpolated between two ends.
+     * A sphere has the same center at both ends, a point has also a radius of zero.
+     *
+     * @param start        center of the ball at the start.
+     * @param end          center of the ball at the end.
+     * @param startRadius  radius of the ball at the start.
+     * @param endRadius    radius of the ball at the end.
+     * @param geometry     the point, sphere or capsule.
+     */
+    record Balls(Vector<?> start, Vector<?> end, double startRadius, double endRadius, Geometry geometry) implements Nearest {
+        /**
+         * Number of iterations of the golden-section search between the two ends,
+         * enough to reach the precision of double values.
+         */
+        private static final int GOLDEN_SECTION_ITERATIONS = 80;
+
+        /**
+         * Number of iterations of the bisection between the two ends, enough to reach the precision of double values.
+         */
+        private static final int BISECTION_ITERATIONS = 60;
+
+        /**
+         * Returns the center of the ball at the given ratio between the two ends.
+         *
+         * @param  t  ratio from 0 at the start to 1 at the end.
+         * @return center of the ball.
+         */
+        Vector<?> center(final double t) {
+            return start.copy(DataType.DOUBLE).lerp(end, t);
+        }
+
+        /**
+         * Returns the radius of the ball at the given ratio between the two ends.
+         *
+         * @param  t  ratio from 0 at the start to 1 at the end.
+         * @return radius of the ball.
+         */
+        double radius(final double t) {
+            return startRadius + (endRadius - startRadius) * t;
+        }
+
+        @Override
+        public double signedDistance(final Vector<?> position) {
+            return switch (geometry) {
+                case Capsule cdt -> cdt.signedDistance(position);
+                case Sphere  cdt -> cdt.signedDistance(position);
+                default          -> position.distance(start);
+            };
+        }
+
+        @Override
+        public Vector<?> nearest(final Vector<?> position) {
+            final double t = nearestRatio(position);
+            final Vector<?> center = center(t);
+            final double distance = position.distance(center);
+            final double radius = radius(t);
+            return (distance > radius) ? center.lerp(position, radius / distance) : position.copy(DataType.DOUBLE);
+        }
+
+        /**
+         * Returns the ratio between the two ends of the ball nearest to the given position.
+         * The distance from the position to the balls, {@code √(h² + L²(u − t)²) − r(t)},
+         * is smallest where its derivative is zero, then the ratio is clamped between the two ends.
+         *
+         * @param  position  the position for which to find the nearest ball.
+         * @return ratio from 0 at the start to 1 at the end.
+         */
+        double nearestRatio(final Vector<?> position) {
+            final Vector<?> axis = end.copy(DataType.DOUBLE).subtract(start);
+            final double l2 = axis.lengthSquare();
+            if (l2 == 0) {
+                return 0;
+            }
+            final double dr = endRadius - startRadius;
+            final double a2 = l2 - dr * dr;
+            if (!(a2 > 0)) {
+                // One end ball contains the other, the balls are the larger end ball.
+                return (startRadius >= endRadius) ? 0 : 1;
+            }
+            final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(start);
+            final double u = offset.dot(axis) / l2;                    // Ratio of the projection on the axis.
+            final double h = offset.combine(1, axis, -u).length();     // Distance from the axis line.
+            return Math.clamp(u + dr * h / Math.sqrt(l2 * a2), 0, 1);
+        }
+
+        /**
+         * Returns the ratio between the two ends of the ball nearest to another solid apart from these balls.
+         * The distance to the other solid is a convex function of the ratio. Its derivative is computed from
+         * the nearest positions of the other solid, and its root is found by bisection.
+         * This is more accurate than {@link #deepest(ToDoubleFunction)}, which compares distances that become equal.
+         *
+         * @param  other  a solid which does not overlap these balls.
+         * @return ratio from 0 at the start to 1 at the end.
+         */
+        double nearestRatio(final Nearest other) {
+            final Vector<?> axis = end.copy(DataType.DOUBLE).subtract(start);
+            if (axis.lengthSquare() == 0) {
+                return 0;
+            }
+            final double dr = endRadius - startRadius;
+            final DoubleUnaryOperator derivative = (t) -> {
+                final Vector<?> center = center(t);
+                final Vector<?> away = center.subtract(other.nearest(center));
+                final double length = away.length();
+                return ((length > 0) ? away.dot(axis) / length : 0) - dr;
+            };
+            if (derivative.applyAsDouble(0) >= 0) return 0;
+            if (derivative.applyAsDouble(1) <= 0) return 1;
+            double lower = 0, upper = 1;
+            for (int i = 0; i < BISECTION_ITERATIONS; i++) {
+                final double middle = (lower + upper) / 2;
+                if (derivative.applyAsDouble(middle) < 0) {
+                    lower = middle;
+                } else {
+                    upper = middle;
+                }
+            }
+            return (lower + upper) / 2;
+        }
+
+        /**
+         * Returns the ratio between the two ends of the ball reaching the deepest into another solid,
+         * which is the ball whose signed distance to that solid is the smallest.
+         * That signed distance is a convex function of the ratio, whose minimum is found by a golden-section search.
+         *
+         * @param  signedDistance  signed distance from the other solid to a position.
+         * @return ratio from 0 at the start to 1 at the end.
+         */
+        double deepest(final ToDoubleFunction<Vector<?>> signedDistance) {
+            if (startRadius == endRadius && start.distance(end) == 0) {
+                return 0;
+            }
+            final DoubleUnaryOperator distance = (t) -> signedDistance.applyAsDouble(center(t)) - radius(t);
+            final double ratio = (Math.sqrt(5) - 1) / 2;
+            double lower = 0, upper = 1;
+            double t1 = upper - ratio * (upper - lower), d1 = distance.applyAsDouble(t1);
+            double t2 = lower + ratio * (upper - lower), d2 = distance.applyAsDouble(t2);
+            for (int i = 0; i < GOLDEN_SECTION_ITERATIONS; i++) {
+                if (d1 <= d2) {
+                    upper = t2;
+                    t2 = t1; d2 = d1;
+                    t1 = upper - ratio * (upper - lower);
+                    d1 = distance.applyAsDouble(t1);
+                } else {
+                    lower = t1;
+                    t1 = t2; d1 = d2;
+                    t2 = lower + ratio * (upper - lower);
+                    d2 = distance.applyAsDouble(t2);
+                }
+            }
+            // The minimum may be at an end, which the search approaches without reaching it.
+            double deepest = (d1 <= d2) ? t1 : t2;
+            double smallest = Math.min(d1, d2);
+            for (final double end : new double[] {0, 1}) {
+                final double d = distance.applyAsDouble(end);
+                if (d < smallest) {
+                    smallest = d;
+                    deepest = end;
+                }
+            }
+            return deepest;
+        }
+    }
+
+    /**
+     * A box of any orientation.
+     *
+     * @param center     center of the box.
+     * @param axes       unit vectors along the edges of the box, orthogonal to each other.
+     * @param halfSizes  half of the size of the box along each axis.
+     * @param geometry   the {@link BBox} or {@link OBBox}.
+     */
+    record Box(Vector<?> center, Vector<?>[] axes, double[] halfSizes, Geometry geometry) implements Nearest {
+        /**
+         * Length of the cross product of two unit edge directions below which the edges are parallel.
+         * Parallel edges give no separating axis other than the face normals.
+         */
+        private static final double PARALLEL = 1E-9;
+
+        /**
+         * Returns the solid of an axis-aligned box.
+         *
+         * @param  box  the box.
+         * @return the solid enclosed by the box.
+         */
+        static Box of(final BBox box) {
+            final int dimension = box.getDimension();
+            final double[] center = new double[dimension];
+            final double[] halfSizes = new double[dimension];
+            final Vector<?>[] axes = new Vector<?>[dimension];
+            for (int i = 0; i < dimension; i++) {
+                center[i] = box.getMedian(i);
+                halfSizes[i] = box.getSpan(i) / 2;
+                final double[] axis = new double[dimension];
+                axis[i] = 1;
+                axes[i] = Vector.of(axis);
+            }
+            return new Box(Vector.of(center), axes, halfSizes, box);
+        }
+
+        /**
+         * Returns the solid of an oriented box.
+         *
+         * @param  box  the box, whose axes are orthogonal and not zero.
+         * @return the solid enclosed by the box.
+         */
+        static Box of(final OBBox box) {
+            final Vector<?>[] axes = {box.getXAxis(), box.getYAxis(), box.getZAxis()};
+            final double[] halfSizes = new double[axes.length];
+            for (int i = 0; i < axes.length; i++) {
+                halfSizes[i] = axes[i].length();
+                axes[i] = axes[i].copy(DataType.DOUBLE).normalize();
+            }
+            return new Box(box.getCenter(), axes, halfSizes, box);
+        }
+
+        @Override
+        public double signedDistance(final Vector<?> position) {
+            return switch (geometry) {
+                case OBBox cdt -> cdt.signedDistance(position);
+                default        -> ((BBox) geometry).signedDistance(position);
+            };
+        }
+
+        @Override
+        public Vector<?> nearest(final Vector<?> position) {
+            return switch (geometry) {
+                case OBBox cdt -> cdt.nearest(position);
+                default        -> ((BBox) geometry).nearest(position);
+            };
+        }
+
+        /**
+         * Returns the corners of this box. Corner {@code i} is on the positive side of axis {@code k}
+         * when the bit {@code k} of {@code i} is set.
+         *
+         * @return the 2<sup>n</sup> corners of this box.
+         */
+        List<Vector<?>> corners() {
+            final int count = 1 << axes.length;
+            final List<Vector<?>> corners = new ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                Vector<?> corner = center.copy(DataType.DOUBLE);
+                for (int k = 0; k < axes.length; k++) {
+                    corner = corner.combine(1, axes[k], ((i & (1 << k)) != 0) ? halfSizes[k] : -halfSizes[k]);
+                }
+                corners.add(corner);
+            }
+            return corners;
+        }
+
+        /**
+         * Returns the edges of this box, as pairs of corners.
+         *
+         * @return the edges of this box, each one as an array of its two corners.
+         */
+        List<Vector<?>[]> edges() {
+            final List<Vector<?>> corners = corners();
+            final List<Vector<?>[]> edges = new ArrayList<>();
+            for (int i = 0; i < corners.size(); i++) {
+                for (int k = 0; k < axes.length; k++) {
+                    if ((i & (1 << k)) == 0) {
+                        edges.add(new Vector<?>[] {corners.get(i), corners.get(i | (1 << k))});
+                    }
+                }
+            }
+            return edges;
+        }
+
+        /**
+         * Returns half of the extent of this box along the given direction.
+         *
+         * @param  direction  a unit vector.
+         * @return half of the length of the projection of this box on the direction.
+         */
+        double projectedRadius(final Vector<?> direction) {
+            double radius = 0;
+            for (int k = 0; k < axes.length; k++) {
+                radius += halfSizes[k] * Math.abs(axes[k].dot(direction));
+            }
+            return radius;
+        }
+
+        /**
+         * Returns the largest gap between the projections of this box and another box on the separating axes,
+         * which are the face normals of the two boxes and, in 3 dimensions, the cross products of their edges.
+         * The boxes are apart if the result is positive. Otherwise the result is minus the depth of their overlap,
+         * which is the length of the shortest translation separating them.
+         *
+         * <ul>
+         *   <li>The two boxes shall have the same dimension, at most 3.</li>
+         * </ul>
+         *
+         * @param  other  the other box.
+         * @return largest gap between the projections of the boxes, negative if they overlap.
+         *
+         * @see "Christer Ericson, Real-Time Collision Detection, section 4.4.1"
+         */
+        double separation(final Box other) {
+            final List<Vector<?>> candidates = new ArrayList<>(List.of(axes));
+            candidates.addAll(List.of(other.axes));
+            if (axes.length == 3) {
+                for (final Vector<?> axis : axes) {
+                    for (final Vector<?> otherAxis : other.axes) {
+                        final Vector<?> cross = axis.cross(otherAxis);
+                        final double length = cross.length();
+                        if (length > PARALLEL) {
+                            candidates.add(cross.scale(1 / length));
+                        }
+                    }
+                }
+            }
+            final Vector<?> between = other.center.copy(DataType.DOUBLE).subtract(center);
+            double separation = Double.NEGATIVE_INFINITY;
+            for (final Vector<?> axis : candidates) {
+                separation = Math.max(separation, Math.abs(between.dot(axis)) - projectedRadius(axis) - other.projectedRadius(axis));
+            }
+            return separation;
+        }
+    }
+
+    /**
+     * The half-space on the side of a hyperplane opposite to its normal.
+     *
+     * @param plane  the hyperplane bounding the half-space.
+     */
+    record HalfSpace(HyperPlane plane) implements Nearest {
+        @Override
+        public double signedDistance(final Vector<?> position) {
+            return plane.signedDistance(position);
+        }
+
+        @Override
+        public Vector<?> nearest(final Vector<?> position) {
+            return (signedDistance(position) > 0) ? plane.project(position) : position.copy(DataType.DOUBLE);
+        }
+    }
+
+    /**
+     * A plane seen as a sheet without side and without thickness, of infinite size.
+     *
+     * @param plane  the plane.
+     */
+    record Sheet(Plane plane) implements Nearest {
+        @Override
+        public double signedDistance(final Vector<?> position) {
+            return plane.distance(position);
+        }
+
+        @Override
+        public Vector<?> nearest(final Vector<?> position) {
+            return plane.project(position);
+        }
+
+        /**
+         * Returns the distance from this sheet to the given position, positive on the side the normal points to.
+         *
+         * @param  position  the position to measure.
+         * @return the distance, negative on the side opposite to the normal.
+         */
+        double offset(final Vector<?> position) {
+            final Vector<?> normal = plane.getNormal();
+            return position.copy(DataType.DOUBLE).subtract(plane.getPosition()).dot(normal) / normal.length();
+        }
+    }
+}

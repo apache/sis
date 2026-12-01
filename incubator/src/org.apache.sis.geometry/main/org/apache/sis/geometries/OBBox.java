@@ -271,6 +271,31 @@ public final class OBBox extends AbstractGeometry {
     }
 
     /**
+     * Returns the signed distance from this box to the given position:
+     * positive outside the box, negative inside.
+     *
+     * <ul>
+     *   <li>The axes of this box shall be orthogonal and not zero.</li>
+     * </ul>
+     *
+     * @param  position  the position to measure.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    public double signedDistance(final Vector<?> position) {
+        final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(center);
+        double outside = 0;
+        double inside  = Double.NEGATIVE_INFINITY;
+        for (final Vector<?> axis : new Vector<?>[] {xAxis, yAxis, zAxis}) {
+            // Distance to the nearest face crossing this axis, negative if the position is between the two faces.
+            final double length = axis.length();
+            final double q = Math.abs(offset.dot(axis)) / length - length;
+            outside += Math.max(q, 0) * Math.max(q, 0);
+            inside   = Math.max(inside, q);
+        }
+        return Math.sqrt(outside) + Math.min(inside, 0);
+    }
+
+    /**
      * Build oriented bbox from given envelope.
      * @param env
      */

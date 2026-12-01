@@ -17,11 +17,12 @@
 package org.apache.sis.geometries.operation;
 
 import java.util.List;
-import java.util.function.DoubleUnaryOperator;
+import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.HyperPlane;
+import org.apache.sis.geometries.OBBox;
 import org.apache.sis.geometries.Plane;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.surface.Capsule;
@@ -38,12 +39,6 @@ import org.apache.sis.maths.Vector;
  * @author Johann Sorel (Geomatys)
  */
 public final class Distance {
-
-    /**
-     * Number of iterations of the golden-section search along the axis of a capsule,
-     * enough to reach the precision of double values.
-     */
-    private static final int GOLDEN_SECTION_ITERATIONS = 80;
 
     private Distance(){}
 
@@ -110,29 +105,156 @@ public final class Distance {
      * @return the smallest signed distance between the capsule and the convex solid.
      */
     private static double alongAxis(final Capsule capsule, final ToDoubleFunction<Vector<?>> signedDistance) {
-        final Vector<?> bottom = capsule.getDataPoints().getPosition(0).copy(DataType.DOUBLE);
-        final Vector<?> top    = capsule.getDataPoints().getPosition(1);
-        final double r1 = capsule.getRadiusBottom();
-        final double r2 = capsule.getRadiusTop();
-        final DoubleUnaryOperator distance = (t) -> signedDistance.applyAsDouble(bottom.lerp(top, t)) - (r1 + (r2 - r1) * t);
-        final double ratio = (Math.sqrt(5) - 1) / 2;
-        double lower = 0, upper = 1;
-        double t1 = upper - ratio * (upper - lower), d1 = distance.applyAsDouble(t1);
-        double t2 = lower + ratio * (upper - lower), d2 = distance.applyAsDouble(t2);
-        for (int i = 0; i < GOLDEN_SECTION_ITERATIONS; i++) {
-            if (d1 <= d2) {
-                upper = t2;
-                t2 = t1; d2 = d1;
-                t1 = upper - ratio * (upper - lower);
-                d1 = distance.applyAsDouble(t1);
-            } else {
-                lower = t1;
-                t1 = t2; d1 = d2;
-                t2 = lower + ratio * (upper - lower);
-                d2 = distance.applyAsDouble(t2);
+        final Nearest.Balls balls = (Nearest.Balls) Nearest.of(capsule);
+        final double t = balls.deepest(signedDistance);
+        return signedDistance.applyAsDouble(balls.center(t)) - balls.radius(t);
+    }
+
+    /**
+     * Returns the nearest points of the solids enclosed by two geometries, as in collision detection.
+     *
+     * <ul>
+     *   <li>Each geometry may be a {@link Point}, a {@link Sphere}, a {@link Capsule}, a {@link BBox},
+     *       an {@link OBBox}, a {@link HyperPlane} or a {@link Plane}, but not both planes.</li>
+     *   <li>A hyperplane is the half-space on the side opposite to its normal.
+     *       A plane is a sheet without side and without thickness, its sizes are ignored.</li>
+     *   <li>The axes of an oriented box shall be orthogonal and not zero.
+     *       Two boxes shall have the same dimension, at most 3.</li>
+     * </ul>
+     *
+     * @param  first   the first geometry.
+     * @param  second  the second geometry, in the reference system of the first one.
+     * @return the point of the first solid and the point of the second solid nearest to each other,
+     *         or an empty value if the solids overlap.
+     * @throws OperationException if the geometries are not in the same reference system.
+     * @throws UnsupportedOperationException if a geometry type, or a pair of planes, is not supported.
+     */
+    public static Optional<NearestPoints> nearestSolids(final Geometry first, final Geometry second) {
+        ProcessorUtils.ensureSameCRS(first, second);
+        final Nearest a = Nearest.of(first);
+        final Nearest b = Nearest.of(second);
+        if (a instanceof Nearest.Balls balls) {
+            return nearest(balls, b);
+        }
+        if (b instanceof Nearest.Balls balls) {
+            return nearest(balls, a).map(Distance::reverse);
+        }
+        if (a instanceof Nearest.Box box) {
+            return nearest(box, b);
+        }
+        if (b instanceof Nearest.Box box) {
+            return nearest(box, a).map(Distance::reverse);
+        }
+        throw new UnsupportedOperationException("The distance between two planes is not supported.");
+    }
+
+    /**
+     * Returns the nearest points of balls interpolated along an axis and of another solid.
+     * The solids overlap if the ball reaching the deepest into the other solid overlaps it.
+     * Otherwise the nearest points are on the ball nearest to the other solid.
+     */
+    private static Optional<NearestPoints> nearest(final Nearest.Balls balls, final Nearest other) {
+        final double deepest = balls.deepest(other::signedDistance);
+        if (other.signedDistance(balls.center(deepest)) < balls.radius(deepest)) {
+            return Optional.empty();
+        }
+        final double t = balls.nearestRatio(other);
+        final Vector<?> center = balls.center(t);
+        final double radius = balls.radius(t);
+        final Vector<?> onOther = other.nearest(center);
+        final double distance = center.distance(onOther);
+        final Vector<?> onBalls = (distance > 0) ? center.lerp(onOther, radius / distance) : center;
+        return Optional.of(new NearestPoints(onBalls, onOther));
+    }
+
+    /**
+     * Returns the nearest points of a box and of another solid which is not balls.
+     */
+    private static Optional<NearestPoints> nearest(final Nearest.Box box, final Nearest other) {
+        return switch (other) {
+            case Nearest.Box       cdt -> nearest(box, cdt);
+            case Nearest.HalfSpace cdt -> nearest(box, cdt);
+            case Nearest.Sheet     cdt -> nearest(box, cdt);
+            case Nearest.Balls     cdt -> nearest(cdt, box).map(Distance::reverse);
+        };
+    }
+
+    /**
+     * Returns the nearest points of two boxes. The boxes overlap if no axis separates them.
+     * Otherwise, the nearest points are a corner and a point of the other box, or the nearest points of two edges.
+     */
+    private static Optional<NearestPoints> nearest(final Nearest.Box box, final Nearest.Box other) {
+        if (box.separation(other) < 0) {
+            return Optional.empty();
+        }
+        NearestPoints nearest = null;
+        for (final Vector<?> corner : box.corners()) {
+            nearest = nearer(nearest, new NearestPoints(corner, other.nearest(corner)));
+        }
+        for (final Vector<?> corner : other.corners()) {
+            nearest = nearer(nearest, new NearestPoints(box.nearest(corner), corner));
+        }
+        for (final Vector<?>[] edge : box.edges()) {
+            final double[] start = edge[0].toArrayDouble();
+            final double[] end   = edge[1].toArrayDouble();
+            for (final Vector<?>[] otherEdge : other.edges()) {
+                final double[] onEdge = new double[start.length];
+                final double[] onOtherEdge = new double[start.length];
+                distanceSquare(start, end, onEdge, otherEdge[0].toArrayDouble(), otherEdge[1].toArrayDouble(),
+                               onOtherEdge, new double[2], 0);
+                nearest = nearer(nearest, new NearestPoints(Vector.of(onEdge), Vector.of(onOtherEdge)));
             }
         }
-        return Math.min(Math.min(d1, d2), Math.min(distance.applyAsDouble(0), distance.applyAsDouble(1)));
+        return Optional.of(nearest);
+    }
+
+    /**
+     * Returns the nearest points of a box and of a half-space, which are on the corner of the box deepest into the half-space.
+     */
+    private static Optional<NearestPoints> nearest(final Nearest.Box box, final Nearest.HalfSpace half) {
+        Vector<?> deepest = null;
+        double smallest = Double.POSITIVE_INFINITY;
+        for (final Vector<?> corner : box.corners()) {
+            final double distance = half.signedDistance(corner);
+            if (distance < smallest) {
+                smallest = distance;
+                deepest = corner;
+            }
+        }
+        if (smallest < 0) {
+            return Optional.empty();
+        }
+        return Optional.of(new NearestPoints(deepest, half.nearest(deepest)));
+    }
+
+    /**
+     * Returns the nearest points of a box and of a sheet, which are on the corner of the box nearest to the sheet.
+     * The box crosses the sheet if it has corners on both sides.
+     */
+    private static Optional<NearestPoints> nearest(final Nearest.Box box, final Nearest.Sheet sheet) {
+        Vector<?> nearest = null;
+        double smallest = Double.POSITIVE_INFINITY;
+        double below = 0, above = 0;
+        for (final Vector<?> corner : box.corners()) {
+            final double offset = sheet.offset(corner);
+            below = Math.min(below, offset);
+            above = Math.max(above, offset);
+            if (Math.abs(offset) < smallest) {
+                smallest = Math.abs(offset);
+                nearest = corner;
+            }
+        }
+        if (below < 0 && above > 0) {
+            return Optional.empty();
+        }
+        return Optional.of(new NearestPoints(nearest, sheet.nearest(nearest)));
+    }
+
+    /**
+     * Returns the same nearest points seen from the other geometry.
+     */
+    private static NearestPoints reverse(final NearestPoints points) {
+        return new NearestPoints(points.second(), points.first());
     }
 
     /**
