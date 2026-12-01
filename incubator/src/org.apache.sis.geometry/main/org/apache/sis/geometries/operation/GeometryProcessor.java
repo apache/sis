@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -339,6 +340,31 @@ public final class GeometryProcessor {
             return Quantities.create(Double.POSITIVE_INFINITY, Units.UNITY);
         }
         return Quantities.create(Distance.signedDistance(geom1, geom2), Geometries.getLinearUnit(geom1));
+    }
+
+    /**
+     * Returns the contact between two geometries, as in collision detection: the contact point,
+     * the normal going from the first geometry to the second, and the depth of their overlap.
+     * Moving the second geometry by the depth along the normal separates the two geometries.
+     *
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Empty if the geometries are apart or if either geometry is empty.</li>
+     * </ul>
+     *
+     * @param  geom1  the first geometry.
+     * @param  geom2  the second geometry, in the reference system of the first one.
+     * @return the contact, or an empty value if the geometries are apart.
+     * @throws OperationException if the contact cannot be computed.
+     * @throws UnsupportedOperationException if the computation is not yet implemented for the types of the geometries.
+     */
+    public Optional<Collision.Contact> collide(Geometry geom1, Geometry geom2) throws OperationException {
+        if (geom1.isEmpty() || geom2.isEmpty()) {
+            // The empty set has no position in common with any geometry.
+            return Optional.empty();
+        }
+        return Collision.contact(geom1, geom2);
     }
 
     /**

@@ -137,6 +137,15 @@ sealed interface Nearest {
             return startRadius + (endRadius - startRadius) * t;
         }
 
+        /**
+         * Returns whether these balls are a single ball, as for a point or a sphere.
+         *
+         * @return whether the two ends have the same center and radius.
+         */
+        boolean isBall() {
+            return startRadius == endRadius && start.distance(end) == 0;
+        }
+
         @Override
         public double signedDistance(final Vector<?> position) {
             return switch (geometry) {
@@ -225,7 +234,7 @@ sealed interface Nearest {
          * @return ratio from 0 at the start to 1 at the end.
          */
         double deepest(final ToDoubleFunction<Vector<?>> signedDistance) {
-            if (startRadius == endRadius && start.distance(end) == 0) {
+            if (isBall()) {
                 return 0;
             }
             final DoubleUnaryOperator distance = (t) -> signedDistance.applyAsDouble(center(t)) - radius(t);
@@ -380,40 +389,114 @@ sealed interface Nearest {
         }
 
         /**
-         * Returns the largest gap between the projections of this box and another box on the separating axes,
-         * which are the face normals of the two boxes and, in 3 dimensions, the cross products of their edges.
-         * The boxes are apart if the result is positive. Otherwise the result is minus the depth of their overlap,
-         * which is the length of the shortest translation separating them.
+         * An axis which may separate two boxes.
+         *
+         * @param direction  unit direction of the axis.
+         * @param axis       index of the axis of the first box normal to its faces or parallel to its edges, or -1.
+         * @param otherAxis  index of the axis of the other box normal to its faces or parallel to its edges, or -1.
+         */
+        record SeparatingAxis(Vector<?> direction, int axis, int otherAxis) {
+            /**
+             * Returns whether this axis is the cross product of two edges, rather than the normal of the faces of a box.
+             *
+             * @return whether both axis indices are set.
+             */
+            boolean isEdges() {
+                return axis >= 0 && otherAxis >= 0;
+            }
+        }
+
+        /**
+         * Returns the axes which may separate this box and another box: the face normals of this box,
+         * then the face normals of the other box, then in 3 dimensions the cross products of their edges.
          *
          * <ul>
          *   <li>The two boxes shall have the same dimension, at most 3.</li>
          * </ul>
          *
          * @param  other  the other box.
-         * @return largest gap between the projections of the boxes, negative if they overlap.
+         * @return the candidate separating axes.
          *
          * @see "Christer Ericson, Real-Time Collision Detection, section 4.4.1"
          */
-        double separation(final Box other) {
-            final List<Vector<?>> candidates = new ArrayList<>(List.of(axes));
-            candidates.addAll(List.of(other.axes));
+        List<SeparatingAxis> separatingAxes(final Box other) {
+            final List<SeparatingAxis> candidates = new ArrayList<>();
+            for (int i = 0; i < axes.length; i++) {
+                candidates.add(new SeparatingAxis(axes[i], i, -1));
+            }
+            for (int j = 0; j < other.axes.length; j++) {
+                candidates.add(new SeparatingAxis(other.axes[j], -1, j));
+            }
             if (axes.length == 3) {
-                for (final Vector<?> axis : axes) {
-                    for (final Vector<?> otherAxis : other.axes) {
-                        final Vector<?> cross = axis.cross(otherAxis);
+                for (int i = 0; i < axes.length; i++) {
+                    for (int j = 0; j < other.axes.length; j++) {
+                        final Vector<?> cross = axes[i].cross(other.axes[j]);
                         final double length = cross.length();
                         if (length > PARALLEL) {
-                            candidates.add(cross.scale(1 / length));
+                            candidates.add(new SeparatingAxis(cross.scale(1 / length), i, j));
                         }
                     }
                 }
             }
-            final Vector<?> between = other.center.copy(DataType.DOUBLE).subtract(center);
+            return candidates;
+        }
+
+        /**
+         * Returns the overlap of the projections of this box and another box on an axis.
+         *
+         * @param  other  the other box.
+         * @param  axis   the axis on which to project the boxes.
+         * @return overlap of the projections, negative if the axis separates the boxes.
+         */
+        double overlap(final Box other, final SeparatingAxis axis) {
+            final Vector<?> direction = axis.direction();
+            final double between = other.center.copy(DataType.DOUBLE).subtract(center).dot(direction);
+            return projectedRadius(direction) + other.projectedRadius(direction) - Math.abs(between);
+        }
+
+        /**
+         * Returns the largest gap between the projections of this box and another box on the separating axes.
+         * The boxes are apart if the result is positive. Otherwise the result is minus the depth of their overlap,
+         * which is the length of the shortest translation separating them.
+         *
+         * @param  other  the other box, of the same dimension, at most 3.
+         * @return largest gap between the projections of the boxes, negative if they overlap.
+         */
+        double separation(final Box other) {
             double separation = Double.NEGATIVE_INFINITY;
-            for (final Vector<?> axis : candidates) {
-                separation = Math.max(separation, Math.abs(between.dot(axis)) - projectedRadius(axis) - other.projectedRadius(axis));
+            for (final SeparatingAxis axis : separatingAxes(other)) {
+                separation = Math.max(separation, -overlap(other, axis));
             }
             return separation;
+        }
+
+        /**
+         * Returns the coordinates of a position along the axes of this box, relative to its center.
+         *
+         * @param  position  the position.
+         * @return coordinates of the position along each axis.
+         */
+        double[] local(final Vector<?> position) {
+            final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(center);
+            final double[] local = new double[axes.length];
+            for (int k = 0; k < axes.length; k++) {
+                local[k] = offset.dot(axes[k]);
+            }
+            return local;
+        }
+
+        /**
+         * Returns the position of the given coordinates along the axes of this box, relative to its center.
+         *
+         * @param  local  coordinates along each axis.
+         * @return the position.
+         */
+        Vector<?> world(final double[] local) {
+            Vector<?> position = center.copy(DataType.DOUBLE);
+            for (int k = 0; k < axes.length; k++) {
+                position = position.combine(1, axes[k], local[k]);
+            }
+            return position;
         }
     }
 
