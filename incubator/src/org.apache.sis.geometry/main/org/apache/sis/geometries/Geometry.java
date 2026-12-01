@@ -734,6 +734,29 @@ public sealed interface Geometry
     }
 
     /**
+     * Returns the signed distance between this geometry and the given geometry, as in collision detection:
+     * the distance when they are apart, zero or minus the depth of their overlap otherwise.
+     * The depth of the overlap is the length of the shortest translation separating the two geometries.
+     *
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Equal to the {@linkplain #distance(Geometry) distance} when the geometries are apart.</li>
+     *   <li>Infinite if either geometry is empty.</li>
+     * </ul>
+     *
+     * @param  other  the geometry to measure the signed distance to.
+     * @return signed distance between the two geometries.
+     * @throws OperationException if the signed distance cannot be computed.
+     *
+     * @see GeometryProcessor#signedDistance(org.apache.sis.geometries.Geometry, org.apache.sis.geometries.Geometry)
+     */
+    default Quantity<?> signedDistance(Geometry other) throws OperationException {
+        return new GeometryProcessor().signedDistance(this, other);
+    }
+
+    /**
      * Returns the set-theoretic intersection of this geometry and the given geometry.
      *
      * <p>Constraints:</p>

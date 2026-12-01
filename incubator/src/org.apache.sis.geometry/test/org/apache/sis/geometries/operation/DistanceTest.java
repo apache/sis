@@ -156,7 +156,7 @@ public class DistanceTest extends AbstractD9IMTest {
         assertEquals( 1.5, Distance.signedDistance(sphere(3, 0, 1, 0.5), capsule(1, 1, 0,0,0, 0,0,2)), TOLERANCE);
         assertEquals( 0.6622776601683795, Distance.signedDistance(capsule(2, 1, 0,0,0, 0,0,2), sphere(3, 0, 1, 0.5)), TOLERANCE);
         assertEquals( 2,   Distance.signedDistance(sphere(5, 1, 1, 1), BOX_3D), TOLERANCE);
-        assertEquals( 3,   Distance.signedDistance(sphere(1, 2, 0, 2), PLANE_Z5), TOLERANCE);
+        assertEquals(-7,   Distance.signedDistance(sphere(1, 2, 0, 2), PLANE_Z5), TOLERANCE);     // Inside the half-space.
         assertEquals(-1,   Distance.signedDistance(PLANE_Z5, sphere(1, 2, 6, 2)), TOLERANCE);
     }
 
@@ -169,8 +169,47 @@ public class DistanceTest extends AbstractD9IMTest {
         final Capsule other = capsule(0.5, 0.5, 4,-1,1, 4,1,1);
         assertEquals(1.6231056256176606, Distance.signedDistance(cone, other), TOLERANCE);     // √17 − 2.5
         assertEquals(1.6231056256176606, Distance.signedDistance(other, cone), TOLERANCE);
-        assertEquals(1, Distance.signedDistance(cone, new BBox(CRS_3D, 3,-1,-1, 5,1,1)), TOLERANCE);
-        assertEquals(2, Distance.signedDistance(cone, PLANE_Z5), TOLERANCE);
+        assertEquals( 1, Distance.signedDistance(cone, new BBox(CRS_3D, 3,-1,-1, 5,1,1)), TOLERANCE);
+        assertEquals(-7, Distance.signedDistance(cone, PLANE_Z5), TOLERANCE);       // Lowest point at z = −2.
+    }
+
+    /**
+     * Tests {@link Distance#signedDistance(Geometry, Geometry)} with boxes, which overlap by the depth
+     * of the shortest translation separating them.
+     */
+    @Test
+    public void testSignedDistanceOfBoxes() {
+        assertEquals(-1,                  Distance.signedDistance(BOX_3D, new BBox(CRS_3D, 1,1,1, 3,3,3)), TOLERANCE);
+        assertEquals( 1.7320508075688772, Distance.signedDistance(BOX_3D, new BBox(CRS_3D, 3,3,3, 4,4,4)), TOLERANCE);
+        assertEquals(-1.5, Distance.signedDistance(new BBox(CRS_3D, -5,-1,-1, 5,1,1), new BBox(CRS_3D, -1,-5,-0.5, 1,5,0.5)),
+                     TOLERANCE, "Crossing bars, separated along the third axis.");
+        assertEquals(-5,   Distance.signedDistance(BOX_3D, PLANE_Z5), TOLERANCE, "Box inside the half-space.");
+        assertEquals(-0.5, Distance.signedDistance(BOX_3D, new Plane(CRS_3D, Vector.of(0.0, 0.0, 0.5), Vector.of(0.0, 0.0, 1.0))),
+                     TOLERANCE, "Box crossing a sheet, pushed to the side where it is the most.");
+    }
+
+    /**
+     * Tests {@link Distance#signedDistance(Geometry, Geometry)} with a capsule crossing planes.
+     * The capsule overlaps the sheet by the depth needed to move it entirely on one side,
+     * which is more than the depth of the ball reaching the deepest.
+     */
+    @Test
+    public void testSignedDistanceToPlanes() {
+        final Plane sheet = new Plane(CRS_3D, Vector.of(0.0, 0.0, 1.0), Vector.of(0.0, 0.0, 1.0));
+        assertEquals(-1.5, Distance.signedDistance(capsule(0.5, 0.5, 0,0,0, 0,0,4), sheet), TOLERANCE);
+        assertEquals(-1.5, Distance.signedDistance(capsule(0.5, 0.5, 0,0,4, 0,0,8), PLANE_Z5), TOLERANCE);
+        assertEquals( 2.5, Distance.signedDistance(sheet, capsule(0.5, 0.5, 0,0,4, 0,0,8)), TOLERANCE);
+    }
+
+    /**
+     * Tests {@code signedDistance(Geometry, Geometry)} of the geometry processor.
+     */
+    @Test
+    public void testProcessorSignedDistance() {
+        final GeometryProcessor processor = new GeometryProcessor();
+        assertEquals(-1, processor.signedDistance(BOX_3D, new BBox(CRS_3D, 1,1,1, 3,3,3)).getValue().doubleValue(), TOLERANCE);
+        assertEquals( 2, processor.signedDistance(sphere(5, 1, 1, 1), BOX_3D).getValue().doubleValue(), TOLERANCE);
+        assertEquals(-1, BOX_3D.signedDistance(new BBox(CRS_3D, 1,1,1, 3,3,3)).getValue().doubleValue(), TOLERANCE, "Geometry method.");
     }
 
     /**
@@ -264,11 +303,12 @@ public class DistanceTest extends AbstractD9IMTest {
     }
 
     /**
-     * The signed distance needs a sphere or a capsule, in the same reference system as the other geometry.
+     * The signed distance needs solids in the same reference system, not both planes.
      */
     @Test
     public void testSignedDistanceUnsupported() {
-        assertThrows(UnsupportedOperationException.class, () -> Distance.signedDistance(BOX_3D, PLANE_Z5));
+        final Plane sheet = new Plane(CRS_3D, Vector.of(0.0, 0.0, 1.0), Vector.of(0.0, 0.0, 1.0));
+        assertThrows(UnsupportedOperationException.class, () -> Distance.signedDistance(sheet, PLANE_Z5));
         assertThrows(OperationException.class, () -> Distance.signedDistance(sphere(0, 0, 0, 1), SQUARE));
     }
 

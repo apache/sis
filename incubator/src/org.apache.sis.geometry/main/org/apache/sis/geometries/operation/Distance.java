@@ -44,70 +44,93 @@ public final class Distance {
 
     /**
      * Returns the signed distance between the solids enclosed by the two given geometries, as in collision detection:
-     * the gap between them when they are apart, zero or a negative value when they overlap.
-     * The solids intersect when the result is zero or negative.
+     * the gap between them when they are apart, zero or minus the depth of their overlap otherwise.
+     * The depth of the overlap is the length of the shortest translation separating the solids.
      *
      * <ul>
-     *   <li>One of the geometries shall be a {@link Sphere} or a {@link Capsule}.</li>
-     *   <li>The other geometry may be a sphere, a capsule, a {@link BBox}, a {@link HyperPlane} or a {@link Plane}.
-     *       The planes are taken as infinite sheets without side.</li>
-     *   <li>The negative value is the depth of the overlap for two spheres or a sphere and a plane,
-     *       and an approximation of it otherwise.</li>
+     *   <li>The geometries are seen as solids as in {@link #nearestSolids(Geometry, Geometry)}:
+     *       a {@link HyperPlane} is a half-space and a {@link Plane} is a sheet without side.</li>
+     *   <li>The depth may be underestimated when a {@link Capsule} overlaps a box, or when a capsule of different
+     *       end radii overlaps another capsule: it is then the depth of the capsule ball reaching the deepest.</li>
      * </ul>
      *
      * @param  first   the first geometry.
      * @param  second  the second geometry, in the reference system of the first one.
      * @return the signed distance, in the units of the coordinate system axes.
      * @throws OperationException if the geometries are not in the same reference system.
-     * @throws UnsupportedOperationException if the pair of geometry types is not supported.
+     * @throws UnsupportedOperationException if a geometry type, or a pair of planes, is not supported.
      */
     public static double signedDistance(final Geometry first, final Geometry second) {
         ProcessorUtils.ensureSameCRS(first, second);
-        if (first instanceof Sphere sphere) {
-            return signedDistance(second, sphere.getCenter()) - sphere.getRadius();
+        final Nearest a = Nearest.of(first);
+        final Nearest b = Nearest.of(second);
+        if (b instanceof Nearest.HalfSpace || b instanceof Nearest.Sheet) {
+            return toPlane(a, b);
         }
-        if (second instanceof Sphere sphere) {
-            return signedDistance(first, sphere.getCenter()) - sphere.getRadius();
+        if (a instanceof Nearest.HalfSpace || a instanceof Nearest.Sheet) {
+            return toPlane(b, a);
         }
-        if (first instanceof Capsule capsule) {
-            return alongAxis(capsule, (position) -> signedDistance(second, position));
+        if (a instanceof Nearest.Balls balls) {
+            return alongAxis(balls, b);
         }
-        if (second instanceof Capsule capsule) {
-            return alongAxis(capsule, (position) -> signedDistance(first, position));
+        if (b instanceof Nearest.Balls balls) {
+            return alongAxis(balls, a);
         }
-        throw new UnsupportedOperationException("The signed distance between a " + first.getGeometryType()
-                + " and a " + second.getGeometryType() + " is not supported.");
+        final Nearest.Box box = (Nearest.Box) a;
+        final Nearest.Box other = (Nearest.Box) b;
+        final double separation = box.separation(other);
+        return (separation > 0) ? nearest(box, other).orElseThrow().distance() : separation;
     }
 
     /**
-     * Returns the signed distance from the solid enclosed by the given geometry to the given position.
+     * Returns the signed distance between balls interpolated along an axis and another solid,
+     * measured on the ball reaching the deepest into the other solid.
      */
-    private static double signedDistance(final Geometry geometry, final Vector<?> position) {
-        return switch (geometry) {
-            case Sphere     cdt -> cdt.signedDistance(position);
-            case Capsule    cdt -> cdt.signedDistance(position);
-            case BBox       cdt -> cdt.signedDistance(position);
-            case HyperPlane cdt -> Math.abs(cdt.signedDistance(position));
-            case Plane      cdt -> cdt.distance(position);
-            default -> throw new UnsupportedOperationException(
-                    "The signed distance to a " + geometry.getGeometryType() + " is not supported.");
-        };
+    private static double alongAxis(final Nearest.Balls balls, final Nearest other) {
+        final double t = balls.deepest(other::signedDistance);
+        return other.signedDistance(balls.center(t)) - balls.radius(t);
     }
 
     /**
-     * Returns the smallest signed distance between the solid enclosed by a capsule and a convex solid.
-     * The capsule is the union of the balls whose centers and radii are interpolated along its axis,
-     * so the signed distance to the balls is a convex function of the position along the axis,
-     * whose minimum is found by a golden-section search.
+     * Returns the signed distance between a solid and a half-space or a sheet,
+     * from the extent of the solid along the normal of the plane.
+     * A solid crossing a sheet is moved to the side where most of it is.
      *
-     * @param  capsule         the capsule.
-     * @param  signedDistance  signed distance from the convex solid to a position.
-     * @return the smallest signed distance between the capsule and the convex solid.
+     * @param  solid  balls or a box.
+     * @param  plane  a half-space or a sheet.
      */
-    private static double alongAxis(final Capsule capsule, final ToDoubleFunction<Vector<?>> signedDistance) {
-        final Nearest.Balls balls = (Nearest.Balls) Nearest.of(capsule);
-        final double t = balls.deepest(signedDistance);
-        return signedDistance.applyAsDouble(balls.center(t)) - balls.radius(t);
+    private static double toPlane(final Nearest solid, final Nearest plane) {
+        final ToDoubleFunction<Vector<?>> offset = switch (plane) {
+            case Nearest.HalfSpace cdt -> cdt::signedDistance;
+            case Nearest.Sheet     cdt -> cdt::offset;
+            default -> throw new AssertionError(plane);
+        };
+        double lowest  = Double.POSITIVE_INFINITY;
+        double highest = Double.NEGATIVE_INFINITY;
+        switch (solid) {
+            case Nearest.Balls cdt -> {
+                // The extremes along the normal are on the balls at the two ends.
+                final double start = offset.applyAsDouble(cdt.start());
+                final double end   = offset.applyAsDouble(cdt.end());
+                lowest  = Math.min(start - cdt.startRadius(), end - cdt.endRadius());
+                highest = Math.max(start + cdt.startRadius(), end + cdt.endRadius());
+            }
+            case Nearest.Box cdt -> {
+                for (final Vector<?> corner : cdt.corners()) {
+                    final double distance = offset.applyAsDouble(corner);
+                    lowest  = Math.min(lowest,  distance);
+                    highest = Math.max(highest, distance);
+                }
+            }
+            default -> throw new UnsupportedOperationException("The signed distance between two planes is not supported.");
+        }
+        if (plane instanceof Nearest.HalfSpace || lowest >= 0) {
+            return lowest;
+        }
+        if (highest <= 0) {
+            return -highest;
+        }
+        return -Math.min(highest, -lowest);
     }
 
     /**
@@ -154,8 +177,7 @@ public final class Distance {
      * Otherwise the nearest points are on the ball nearest to the other solid.
      */
     private static Optional<NearestPoints> nearest(final Nearest.Balls balls, final Nearest other) {
-        final double deepest = balls.deepest(other::signedDistance);
-        if (other.signedDistance(balls.center(deepest)) < balls.radius(deepest)) {
+        if (alongAxis(balls, other) < 0) {
             return Optional.empty();
         }
         final double t = balls.nearestRatio(other);

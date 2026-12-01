@@ -314,6 +314,34 @@ public final class GeometryProcessor {
     }
 
     /**
+     * Returns the signed distance between two geometries, as in collision detection:
+     * the distance between them when they are apart, zero or minus the depth of their overlap otherwise.
+     * The depth of the overlap is the length of the shortest translation separating the two geometries.
+     *
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Equal to the {@linkplain #distance(Geometry, Geometry) distance} when the geometries are apart.</li>
+     *   <li>Infinite if either geometry is empty.</li>
+     *   <li>The quantity is expressed in the unit of the axes of the coordinate reference system,
+     *       with the same limitation as {@link #distance(Geometry, Geometry)}.</li>
+     * </ul>
+     *
+     * @param  geom1  the first geometry.
+     * @param  geom2  the second geometry, in the reference system of the first one.
+     * @return the signed distance between the two geometries.
+     * @throws OperationException if the signed distance cannot be computed.
+     * @throws UnsupportedOperationException if the computation is not yet implemented for the types of the geometries.
+     */
+    public Quantity<?> signedDistance(Geometry geom1, Geometry geom2) throws OperationException {
+        if (geom1.isEmpty() || geom2.isEmpty()) {
+            // Same as distance(…): an empty geometry is infinitely far from any geometry.
+            return Quantities.create(Double.POSITIVE_INFINITY, Units.UNITY);
+        }
+        return Quantities.create(Distance.signedDistance(geom1, geom2), Geometries.getLinearUnit(geom1));
+    }
+
+    /**
      * Returns a geometric object that represents the Point set intersection of this geometric object with anotherGeometry.
      */
     @UML(identifier="intersection", specification=ISO_19107) // section 6.4.4.30 and 6.4.8.4
