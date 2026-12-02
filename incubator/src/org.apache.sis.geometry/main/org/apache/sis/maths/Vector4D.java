@@ -117,6 +117,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> this;
+                case UBYTE  -> new Vector4D.UByte((byte) x, (byte) y, (byte) z, (byte) w);
+                case SHORT  -> new Vector4D.Short((short) x, (short) y, (short) z, (short) w);
+                case USHORT -> new Vector4D.UShort((short) x, (short) y, (short) z, (short) w);
+                case INT    -> new Vector4D.Int((int) x, (int) y, (int) z, (int) w);
+                case UINT   -> new Vector4D.UInt((int) (long) x, (int) (long) y, (int) (long) z, (int) (long) w);
+                case LONG   -> new Vector4D.Long((long) x, (long) y, (long) z, (long) w);
+                case FLOAT  -> new Vector4D.Float((float) x, (float) y, (float) z, (float) w);
+                case DOUBLE -> new Vector4D.Double(x, y, z, w);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -322,6 +338,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UBYTE;
+        }
+
+        @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) java.lang.Byte.toUnsignedInt(x), (byte) java.lang.Byte.toUnsignedInt(y), (byte) java.lang.Byte.toUnsignedInt(z), (byte) java.lang.Byte.toUnsignedInt(w));
+                case UBYTE  -> this;
+                case SHORT  -> new Vector4D.Short((short) java.lang.Byte.toUnsignedInt(x), (short) java.lang.Byte.toUnsignedInt(y), (short) java.lang.Byte.toUnsignedInt(z), (short) java.lang.Byte.toUnsignedInt(w));
+                case USHORT -> new Vector4D.UShort((short) java.lang.Byte.toUnsignedInt(x), (short) java.lang.Byte.toUnsignedInt(y), (short) java.lang.Byte.toUnsignedInt(z), (short) java.lang.Byte.toUnsignedInt(w));
+                case INT    -> new Vector4D.Int((int) java.lang.Byte.toUnsignedInt(x), (int) java.lang.Byte.toUnsignedInt(y), (int) java.lang.Byte.toUnsignedInt(z), (int) java.lang.Byte.toUnsignedInt(w));
+                case UINT   -> new Vector4D.UInt((int) (long) java.lang.Byte.toUnsignedInt(x), (int) (long) java.lang.Byte.toUnsignedInt(y), (int) (long) java.lang.Byte.toUnsignedInt(z), (int) (long) java.lang.Byte.toUnsignedInt(w));
+                case LONG   -> new Vector4D.Long((long) java.lang.Byte.toUnsignedInt(x), (long) java.lang.Byte.toUnsignedInt(y), (long) java.lang.Byte.toUnsignedInt(z), (long) java.lang.Byte.toUnsignedInt(w));
+                case FLOAT  -> new Vector4D.Float((float) java.lang.Byte.toUnsignedInt(x), (float) java.lang.Byte.toUnsignedInt(y), (float) java.lang.Byte.toUnsignedInt(z), (float) java.lang.Byte.toUnsignedInt(w));
+                case DOUBLE -> new Vector4D.Double(java.lang.Byte.toUnsignedInt(x), java.lang.Byte.toUnsignedInt(y), java.lang.Byte.toUnsignedInt(z), java.lang.Byte.toUnsignedInt(w));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -533,6 +565,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) x, (byte) y, (byte) z, (byte) w);
+                case UBYTE  -> new Vector4D.UByte((byte) x, (byte) y, (byte) z, (byte) w);
+                case SHORT  -> this;
+                case USHORT -> new Vector4D.UShort((short) x, (short) y, (short) z, (short) w);
+                case INT    -> new Vector4D.Int((int) x, (int) y, (int) z, (int) w);
+                case UINT   -> new Vector4D.UInt((int) (long) x, (int) (long) y, (int) (long) z, (int) (long) w);
+                case LONG   -> new Vector4D.Long((long) x, (long) y, (long) z, (long) w);
+                case FLOAT  -> new Vector4D.Float((float) x, (float) y, (float) z, (float) w);
+                case DOUBLE -> new Vector4D.Double(x, y, z, w);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -738,6 +786,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.USHORT;
+        }
+
+        @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) java.lang.Short.toUnsignedInt(x), (byte) java.lang.Short.toUnsignedInt(y), (byte) java.lang.Short.toUnsignedInt(z), (byte) java.lang.Short.toUnsignedInt(w));
+                case UBYTE  -> new Vector4D.UByte((byte) java.lang.Short.toUnsignedInt(x), (byte) java.lang.Short.toUnsignedInt(y), (byte) java.lang.Short.toUnsignedInt(z), (byte) java.lang.Short.toUnsignedInt(w));
+                case SHORT  -> new Vector4D.Short((short) java.lang.Short.toUnsignedInt(x), (short) java.lang.Short.toUnsignedInt(y), (short) java.lang.Short.toUnsignedInt(z), (short) java.lang.Short.toUnsignedInt(w));
+                case USHORT -> this;
+                case INT    -> new Vector4D.Int((int) java.lang.Short.toUnsignedInt(x), (int) java.lang.Short.toUnsignedInt(y), (int) java.lang.Short.toUnsignedInt(z), (int) java.lang.Short.toUnsignedInt(w));
+                case UINT   -> new Vector4D.UInt((int) (long) java.lang.Short.toUnsignedInt(x), (int) (long) java.lang.Short.toUnsignedInt(y), (int) (long) java.lang.Short.toUnsignedInt(z), (int) (long) java.lang.Short.toUnsignedInt(w));
+                case LONG   -> new Vector4D.Long((long) java.lang.Short.toUnsignedInt(x), (long) java.lang.Short.toUnsignedInt(y), (long) java.lang.Short.toUnsignedInt(z), (long) java.lang.Short.toUnsignedInt(w));
+                case FLOAT  -> new Vector4D.Float((float) java.lang.Short.toUnsignedInt(x), (float) java.lang.Short.toUnsignedInt(y), (float) java.lang.Short.toUnsignedInt(z), (float) java.lang.Short.toUnsignedInt(w));
+                case DOUBLE -> new Vector4D.Double(java.lang.Short.toUnsignedInt(x), java.lang.Short.toUnsignedInt(y), java.lang.Short.toUnsignedInt(z), java.lang.Short.toUnsignedInt(w));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -964,6 +1028,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) x, (byte) y, (byte) z, (byte) w);
+                case UBYTE  -> new Vector4D.UByte((byte) x, (byte) y, (byte) z, (byte) w);
+                case SHORT  -> new Vector4D.Short((short) x, (short) y, (short) z, (short) w);
+                case USHORT -> new Vector4D.UShort((short) x, (short) y, (short) z, (short) w);
+                case INT    -> this;
+                case UINT   -> new Vector4D.UInt((int) (long) x, (int) (long) y, (int) (long) z, (int) (long) w);
+                case LONG   -> new Vector4D.Long((long) x, (long) y, (long) z, (long) w);
+                case FLOAT  -> new Vector4D.Float((float) x, (float) y, (float) z, (float) w);
+                case DOUBLE -> new Vector4D.Double(x, y, z, w);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -1169,6 +1249,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UINT;
+        }
+
+        @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) (double) Integer.toUnsignedLong(x), (byte) (double) Integer.toUnsignedLong(y), (byte) (double) Integer.toUnsignedLong(z), (byte) (double) Integer.toUnsignedLong(w));
+                case UBYTE  -> new Vector4D.UByte((byte) (double) Integer.toUnsignedLong(x), (byte) (double) Integer.toUnsignedLong(y), (byte) (double) Integer.toUnsignedLong(z), (byte) (double) Integer.toUnsignedLong(w));
+                case SHORT  -> new Vector4D.Short((short) (double) Integer.toUnsignedLong(x), (short) (double) Integer.toUnsignedLong(y), (short) (double) Integer.toUnsignedLong(z), (short) (double) Integer.toUnsignedLong(w));
+                case USHORT -> new Vector4D.UShort((short) (double) Integer.toUnsignedLong(x), (short) (double) Integer.toUnsignedLong(y), (short) (double) Integer.toUnsignedLong(z), (short) (double) Integer.toUnsignedLong(w));
+                case INT    -> new Vector4D.Int((int) (double) Integer.toUnsignedLong(x), (int) (double) Integer.toUnsignedLong(y), (int) (double) Integer.toUnsignedLong(z), (int) (double) Integer.toUnsignedLong(w));
+                case UINT   -> this;
+                case LONG   -> new Vector4D.Long(Integer.toUnsignedLong(x), Integer.toUnsignedLong(y), Integer.toUnsignedLong(z), Integer.toUnsignedLong(w));
+                case FLOAT  -> new Vector4D.Float((float) (double) Integer.toUnsignedLong(x), (float) (double) Integer.toUnsignedLong(y), (float) (double) Integer.toUnsignedLong(z), (float) (double) Integer.toUnsignedLong(w));
+                case DOUBLE -> new Vector4D.Double(Integer.toUnsignedLong(x), Integer.toUnsignedLong(y), Integer.toUnsignedLong(z), Integer.toUnsignedLong(w));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1398,6 +1494,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) (double) x, (byte) (double) y, (byte) (double) z, (byte) (double) w);
+                case UBYTE  -> new Vector4D.UByte((byte) (double) x, (byte) (double) y, (byte) (double) z, (byte) (double) w);
+                case SHORT  -> new Vector4D.Short((short) (double) x, (short) (double) y, (short) (double) z, (short) (double) w);
+                case USHORT -> new Vector4D.UShort((short) (double) x, (short) (double) y, (short) (double) z, (short) (double) w);
+                case INT    -> new Vector4D.Int((int) (double) x, (int) (double) y, (int) (double) z, (int) (double) w);
+                case UINT   -> new Vector4D.UInt((int) (long) (double) x, (int) (long) (double) y, (int) (long) (double) z, (int) (long) (double) w);
+                case LONG   -> this;
+                case FLOAT  -> new Vector4D.Float((float) (double) x, (float) (double) y, (float) (double) z, (float) (double) w);
+                case DOUBLE -> new Vector4D.Double(x, y, z, w);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -1611,6 +1723,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.FLOAT;
+        }
+
+        @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) x, (byte) y, (byte) z, (byte) w);
+                case UBYTE  -> new Vector4D.UByte((byte) x, (byte) y, (byte) z, (byte) w);
+                case SHORT  -> new Vector4D.Short((short) x, (short) y, (short) z, (short) w);
+                case USHORT -> new Vector4D.UShort((short) x, (short) y, (short) z, (short) w);
+                case INT    -> new Vector4D.Int((int) x, (int) y, (int) z, (int) w);
+                case UINT   -> new Vector4D.UInt((int) (long) x, (int) (long) y, (int) (long) z, (int) (long) w);
+                case LONG   -> new Vector4D.Long((long) x, (long) y, (long) z, (long) w);
+                case FLOAT  -> this;
+                case DOUBLE -> new Vector4D.Double(x, y, z, w);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1862,6 +1990,22 @@ public abstract sealed class Vector4D<T extends Vector4D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.DOUBLE;
+        }
+
+        @Override
+        public Vector4D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector4D.Byte((byte) x, (byte) y, (byte) z, (byte) w);
+                case UBYTE  -> new Vector4D.UByte((byte) x, (byte) y, (byte) z, (byte) w);
+                case SHORT  -> new Vector4D.Short((short) x, (short) y, (short) z, (short) w);
+                case USHORT -> new Vector4D.UShort((short) x, (short) y, (short) z, (short) w);
+                case INT    -> new Vector4D.Int((int) x, (int) y, (int) z, (int) w);
+                case UINT   -> new Vector4D.UInt((int) (long) x, (int) (long) y, (int) (long) z, (int) (long) w);
+                case LONG   -> new Vector4D.Long((long) x, (long) y, (long) z, (long) w);
+                case FLOAT  -> new Vector4D.Float((float) x, (float) y, (float) z, (float) w);
+                case DOUBLE -> this;
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override

@@ -24,6 +24,7 @@ import javax.measure.Unit;
 import javax.measure.Quantity;
 import javax.measure.IncommensurableException;
 import javax.measure.quantity.Length;
+import org.opengis.geometry.Geometry;
 import org.opengis.geometry.DirectPosition;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.CoordinateOperation;
@@ -49,11 +50,6 @@ import org.apache.sis.util.resources.Errors;
 import org.apache.sis.util.logging.Logging;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import java.util.Set;
-import org.opengis.geometry.Geometry;
-import org.opengis.geometry.Boundary;
-import org.opengis.geometry.TransfiniteSet;
-import org.opengis.geometry.complex.Complex;
 import org.opengis.filter.SpatialOperatorName;
 import org.opengis.filter.DistanceOperatorName;
 import org.opengis.coordinate.MismatchedDimensionException;
@@ -142,7 +138,6 @@ public abstract class GeometryWrapper extends AbstractGeometry implements Geomet
      *
      * @return the geometry <abbr>CRS</abbr>, or {@code null} if unknown.
      */
-    @Override
     public final CoordinateReferenceSystem getCoordinateReferenceSystem() {
         return crs;
     }
@@ -178,7 +173,6 @@ public abstract class GeometryWrapper extends AbstractGeometry implements Geomet
      *
      * @return the coordinate dimension.
      */
-    @Override
     public final int getCoordinateDimension() {
         return getCoordinateDimensions().count;
     }
@@ -210,7 +204,6 @@ public abstract class GeometryWrapper extends AbstractGeometry implements Geomet
      *
      * @todo Consider a {@code getCentroid2D()} method avoiding the cost of fetching the CRS.
      */
-    @Override
     public abstract DirectPosition getCentroid();
 
     /**
@@ -575,7 +568,6 @@ public abstract class GeometryWrapper extends AbstractGeometry implements Geomet
      * @see #getCoordinateReferenceSystem()
      * @see SpatialOperationContext#transform(GeometryWrapper)
      */
-    @Override
     public final GeometryWrapper transform(final CoordinateReferenceSystem targetCRS) throws TransformException {
         try {
             return transform(targetCRS, false);
@@ -663,32 +655,6 @@ public abstract class GeometryWrapper extends AbstractGeometry implements Geomet
     public Shape toJava2D() {
         throw new UnsupportedOperationException(Geometries.unsupported("toJava2D"));
     }
-
-    /**
-     * Methods from the {@link Geometry} interface. The {@link Override} annotation is intentionally omitted
-     * for reducing the risk of compilation failures during the upcoming revision of GeoAPI interfaces since
-     * some of those methods will be removed.
-     */
-    @Deprecated @Override public final Geometry       getMbRegion()                             {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final DirectPosition getRepresentativePoint()                  {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final Boundary       getBoundary()                             {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final Complex        getClosure()                              {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final boolean        isSimple()                                {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final boolean        isCycle()                                 {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final double         distance(Geometry geometry)               {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final int            getDimension(DirectPosition point)        {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final Set<Complex>   getMaximalComplex()                       {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final Geometry       getConvexHull()                           {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final Geometry       getBuffer(double distance)                {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final Geometry       clone() throws CloneNotSupportedException {throw new CloneNotSupportedException();}
-    @Deprecated @Override public final boolean        contains(TransfiniteSet pointSet)         {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final boolean        contains(DirectPosition point)            {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final boolean        intersects(TransfiniteSet pointSet)       {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final boolean        equals(TransfiniteSet pointSet)           {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final TransfiniteSet union(TransfiniteSet pointSet)            {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final TransfiniteSet intersection(TransfiniteSet pointSet)     {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final TransfiniteSet difference(TransfiniteSet pointSet)       {throw new UnsupportedOperationException();}
-    @Deprecated @Override public final TransfiniteSet symmetricDifference(TransfiniteSet ps)    {throw new UnsupportedOperationException();}
 
     /**
      * Returns {@code true} if the given object is a wrapper of the same class

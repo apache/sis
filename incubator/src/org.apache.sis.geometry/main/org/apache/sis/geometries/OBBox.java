@@ -36,6 +36,9 @@ import org.apache.sis.measure.Quantities;
 public final class OBBox extends AbstractGeometry {
 
     private CoordinateReferenceSystem crs;
+    /*
+     * The center and the half axes always have double values, see ensure3D(Vector).
+     */
     private Vector<?> center;
     private Vector<?> xAxis;
     private Vector<?> yAxis;
@@ -56,10 +59,10 @@ public final class OBBox extends AbstractGeometry {
             throw new IllegalArgumentException("Oriented BBox only support 3 dimensions.");
         }
         this.crs = crs;
-        center = Vector.of(0,0,0);
-        xAxis = Vector.of(0,0,0);
-        yAxis = Vector.of(0,0,0);
-        zAxis = Vector.of(0,0,0);
+        center = Vector.of(0.0, 0.0, 0.0);
+        xAxis = Vector.of(0.0, 0.0, 0.0);
+        yAxis = Vector.of(0.0, 0.0, 0.0);
+        zAxis = Vector.of(0.0, 0.0, 0.0);
     }
 
     @Override
@@ -261,13 +264,38 @@ public final class OBBox extends AbstractGeometry {
      */
     public Vector<?> nearest(final Vector<?> position) {
         final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(center);
-        Vector<?> nearest = center.copy(DataType.DOUBLE);
+        Vector<?> nearest = center;
         for (final Vector<?> axis : new Vector<?>[] {xAxis, yAxis, zAxis}) {
             // Coordinate of the position along the axis, from -1 to 1 inside the box.
             final double t = Math.clamp(offset.dot(axis) / axis.lengthSquare(), -1, 1);
             nearest = nearest.combine(1, axis, t);
         }
         return nearest;
+    }
+
+    /**
+     * Returns the signed distance from this box to the given position:
+     * positive outside the box, negative inside.
+     *
+     * <ul>
+     *   <li>The axes of this box shall be orthogonal and not zero.</li>
+     * </ul>
+     *
+     * @param  position  the position to measure.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    public double signedDistance(final Vector<?> position) {
+        final Vector<?> offset = position.copy(DataType.DOUBLE).subtract(center);
+        double outside = 0;
+        double inside  = Double.NEGATIVE_INFINITY;
+        for (final Vector<?> axis : new Vector<?>[] {xAxis, yAxis, zAxis}) {
+            // Distance to the nearest face crossing this axis, negative if the position is between the two faces.
+            final double length = axis.length();
+            final double q = Math.abs(offset.dot(axis)) / length - length;
+            outside += Math.max(q, 0) * Math.max(q, 0);
+            inside   = Math.max(inside, q);
+        }
+        return Math.sqrt(outside) + Math.min(inside, 0);
     }
 
     /**

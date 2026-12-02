@@ -514,11 +514,15 @@ public sealed interface Vector<T extends Vector<T>> permits AbstractVector {
     }
 
     /**
-     * Create a copy of this tuple, with values stored in the given data type.
+     * Returns this tuple with values stored in the given data type.
      * The copy has the same sample system as this tuple.
      *
+     * <ul>
+     *   <li>Vectors being immutable, this tuple is returned if it already has the given data type.</li>
+     * </ul>
+     *
      * @param  dataType  data type of the copy values.
-     * @return tuple copy.
+     * @return this tuple if it has the given data type, otherwise a copy with values of that type.
      */
     default Vector<?> copy(DataType dataType) {
         return Vectors.create(toArrayDouble(), dataType);

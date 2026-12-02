@@ -153,8 +153,20 @@ public final class GeometryFactory {
     }
 
     public DataPoints createDataPoints(CoordinateReferenceSystem crs, double ... positions) {
-        final Array array = NDArrays.of(crs, positions);
-        return createDataPoints(array);
+        return createDataPoints(SampleSystem.of(crs), positions);
+    }
+
+    /**
+     * Creates data points in the coordinate reference system of the given sample system.
+     * Giving the sample system avoids looking it up from the coordinate reference system,
+     * which matters when many small data points are created.
+     *
+     * @param  system     sample system of the positions.
+     * @param  positions  coordinates of the positions, one position after the other.
+     * @return created data points.
+     */
+    public DataPoints createDataPoints(SampleSystem system, double ... positions) {
+        return createDataPoints(NDArrays.of(system, positions));
     }
 
     /**

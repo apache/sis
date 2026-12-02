@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -267,6 +268,10 @@ public final class GeometryProcessor {
      *
      * <p>Difference with ISO-19107, the Length type has been changed to Quantity to
      * handle temporal geometries and crs-less geometries.</p>
+     *
+     * <p>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     * and a hyperplane as the half-space opposite to its normal: the distance is zero when the other geometry
+     * is inside.</p>
      */
     @UML(identifier="distance", specification=ISO_19107) // section 6.4.4.26 and 6.4.8.2
     //@UML(identifier="3Ddistance", specification=ISO_19107) // section 6.4.9
@@ -300,9 +305,66 @@ public final class GeometryProcessor {
         if (geom2 instanceof Point pt && geom1 instanceof Triangle triangle) {
             return distance(pt, triangle);
         }
+        if (Nearest.isSolid(geom1) && Nearest.isSolid(geom2)) {
+            final double distance = Distance.nearestSolids(geom1, geom2).map(Distance.NearestPoints::distance).orElse(0.0);
+            return Quantities.create(distance, Geometries.getLinearUnit(geom1));
+        }
 
         //TODO : fallback on JTS until implemented
         return Quantities.create(jts(geom1).distance(jts(geom2)), Geometries.getLinearUnit(geom1));
+    }
+
+    /**
+     * Returns the signed distance between two geometries, as in collision detection:
+     * the distance between them when they are apart, zero or minus the depth of their overlap otherwise.
+     * The depth of the overlap is the length of the shortest translation separating the two geometries.
+     *
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Equal to the {@linkplain #distance(Geometry, Geometry) distance} when the geometries are apart.</li>
+     *   <li>Infinite if either geometry is empty.</li>
+     *   <li>The quantity is expressed in the unit of the axes of the coordinate reference system,
+     *       with the same limitation as {@link #distance(Geometry, Geometry)}.</li>
+     * </ul>
+     *
+     * @param  geom1  the first geometry.
+     * @param  geom2  the second geometry, in the reference system of the first one.
+     * @return the signed distance between the two geometries.
+     * @throws OperationException if the signed distance cannot be computed.
+     * @throws UnsupportedOperationException if the computation is not yet implemented for the types of the geometries.
+     */
+    public Quantity<?> signedDistance(Geometry geom1, Geometry geom2) throws OperationException {
+        if (geom1.isEmpty() || geom2.isEmpty()) {
+            // Same as distance(…): an empty geometry is infinitely far from any geometry.
+            return Quantities.create(Double.POSITIVE_INFINITY, Units.UNITY);
+        }
+        return Quantities.create(Distance.signedDistance(geom1, geom2), Geometries.getLinearUnit(geom1));
+    }
+
+    /**
+     * Returns the contact between two geometries, as in collision detection: the contact point,
+     * the normal going from the first geometry to the second, and the depth of their overlap.
+     * Moving the second geometry by the depth along the normal separates the two geometries.
+     *
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Empty if the geometries are apart or if either geometry is empty.</li>
+     * </ul>
+     *
+     * @param  geom1  the first geometry.
+     * @param  geom2  the second geometry, in the reference system of the first one.
+     * @return the contact, or an empty value if the geometries are apart.
+     * @throws OperationException if the contact cannot be computed.
+     * @throws UnsupportedOperationException if the computation is not yet implemented for the types of the geometries.
+     */
+    public Optional<Collision.Contact> collide(Geometry geom1, Geometry geom2) throws OperationException {
+        if (geom1.isEmpty() || geom2.isEmpty()) {
+            // The empty set has no position in common with any geometry.
+            return Optional.empty();
+        }
+        return Collision.contact(geom1, geom2);
     }
 
     /**

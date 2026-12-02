@@ -43,6 +43,15 @@ public class PlaneTest extends GeometryTest {
         assertEquals(2, PLANE.distance(Vector.of(-1, 5, 6)), TOLERANCE);
     }
 
+    /**
+     * The signed distance is positive on the side the normal points to.
+     */
+    @Test
+    public void testSignedDistance() {
+        assertEquals(-2, PLANE.signedDistance(Vector.of( 3, 5, 6)), TOLERANCE);
+        assertEquals( 2, PLANE.signedDistance(Vector.of(-1, 5, 6)), TOLERANCE);
+    }
+
     @Test
     public void testProject() {
         assertArrayEquals(new double[] {1, 5, 6}, PLANE.project(Vector.of(3, 5, 6)).toArrayDouble(), TOLERANCE);

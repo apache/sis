@@ -17,6 +17,7 @@
 package org.apache.sis.geometries;
 
 import java.util.Map;
+import java.util.Optional;
 import javax.measure.Quantity;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
@@ -28,6 +29,7 @@ import org.apache.sis.geometries.adapter.WellKnownBinary;
 import org.apache.sis.geometries.adapter.WellKnownText;
 import org.apache.sis.geometries.internal.shared.AbstractGeometry;
 import org.apache.sis.geometries.mesh.MeshPrimitive;
+import org.apache.sis.geometries.operation.Collision;
 import org.apache.sis.geometries.operation.GeometryProcessor;
 import org.apache.sis.geometries.operation.OperationException;
 import org.apache.sis.measure.Quantities;
@@ -713,6 +715,9 @@ public sealed interface Geometry
      *   <li>Consistent with the geometric reference surface in use, therefore a map distance,
      *       a geodesic distance or a terrain distance depending on that surface.</li>
      *   <li>Infinite if either geometry is empty.</li>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal: the distance is zero when the other geometry
+     *       is inside.</li>
      * </ul>
      *
      * <p>Difference with ISO-19107, the Length type has been changed to Quantity to
@@ -728,6 +733,51 @@ public sealed interface Geometry
     @UML(identifier="distance", specification=ISO_19107)
     default Quantity<?> distance(Geometry other) throws OperationException {
         return new GeometryProcessor().distance(this, other);
+    }
+
+    /**
+     * Returns the signed distance between this geometry and the given geometry, as in collision detection:
+     * the distance when they are apart, zero or minus the depth of their overlap otherwise.
+     * The depth of the overlap is the length of the shortest translation separating the two geometries.
+     *
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Equal to the {@linkplain #distance(Geometry) distance} when the geometries are apart.</li>
+     *   <li>Infinite if either geometry is empty.</li>
+     * </ul>
+     *
+     * @param  other  the geometry to measure the signed distance to.
+     * @return signed distance between the two geometries.
+     * @throws OperationException if the signed distance cannot be computed.
+     *
+     * @see GeometryProcessor#signedDistance(org.apache.sis.geometries.Geometry, org.apache.sis.geometries.Geometry)
+     */
+    default Quantity<?> signedDistance(Geometry other) throws OperationException {
+        return new GeometryProcessor().signedDistance(this, other);
+    }
+
+    /**
+     * Returns the contact between this geometry and the given geometry, as in collision detection:
+     * the contact point, the normal going from this geometry to the other one, and the depth of their overlap.
+     * Moving the other geometry by the depth along the normal separates the two geometries.
+     *
+     * <p>Constraints:</p>
+     * <ul>
+     *   <li>A geometry enclosing a volume, such as a sphere, a capsule or a box, is seen as the solid it encloses,
+     *       and a hyperplane as the half-space opposite to its normal.</li>
+     *   <li>Empty if the geometries are apart or if either geometry is empty.</li>
+     * </ul>
+     *
+     * @param  other  the geometry to test for contact.
+     * @return contact between the two geometries, or an empty value if they are apart.
+     * @throws OperationException if the contact cannot be computed.
+     *
+     * @see GeometryProcessor#collide(org.apache.sis.geometries.Geometry, org.apache.sis.geometries.Geometry)
+     */
+    default Optional<Collision.Contact> collide(Geometry other) throws OperationException {
+        return new GeometryProcessor().collide(this, other);
     }
 
     /**

@@ -21,12 +21,14 @@ import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.geometries.curve.Circle;
 import org.apache.sis.geometries.surface.CurvePolygon;
 import org.apache.sis.geometries.surface.Polygon;
+import org.apache.sis.maths.SampleSystem;
 import org.apache.sis.maths.Vector;
 
 // Test dependencies
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import org.junit.jupiter.api.Test;
 
 
@@ -49,6 +51,17 @@ public class GeometryFactoryTest extends GeometryTest {
     private static void assertEnvelope(final Envelope envelope, final double... bounds) {
         assertArrayEquals(new double[] {bounds[0], bounds[1]}, envelope.getLowerCorner().getCoordinates(), CURVE_TOLERANCE);
         assertArrayEquals(new double[] {bounds[2], bounds[3]}, envelope.getUpperCorner().getCoordinates(), CURVE_TOLERANCE);
+    }
+
+    /**
+     * Data points created with a sample system are in the coordinate reference system of that sample system.
+     */
+    @Test
+    public void testCreateDataPoints() {
+        final DataPoints points = F.createDataPoints(SampleSystem.of(CRS2), 1, 2,  3, 4);
+        assertSame(CRS2, points.getCoordinateReferenceSystem());
+        assertEquals(2, points.size());
+        assertArrayEquals(new double[] {1, 2, 3, 4}, points.getAttributeArray(DataPointsType.ATT_POSITION).toArrayDouble());
     }
 
     /**

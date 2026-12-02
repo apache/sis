@@ -181,7 +181,21 @@ public final class Plane extends AbstractGeometry{
      * @return the distance, in the units of the coordinate system axes.
      */
     public double distance(final Vector<?> position) {
-        return Math.abs(offset(position)) / normal.length();
+        return Math.abs(signedDistance(position));
+    }
+
+    /**
+     * Returns the signed distance from this plane to the given position: positive on the side the normal points to.
+     *
+     * <ul>
+     *   <li>The sizes of a {@linkplain #isQuad() quad} are ignored: the plane is taken as infinite.</li>
+     * </ul>
+     *
+     * @param  position  the position to measure, of the dimension of this plane.
+     * @return the signed distance, in the units of the coordinate system axes.
+     */
+    public double signedDistance(final Vector<?> position) {
+        return offset(position) / normal.length();
     }
 
     /**
