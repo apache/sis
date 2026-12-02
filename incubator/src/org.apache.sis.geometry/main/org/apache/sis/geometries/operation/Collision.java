@@ -224,7 +224,7 @@ public final class Collision {
      * @param  balls  the second solid.
      */
     private static Optional<Contact> withBalls(final Nearest solid, final Nearest.Balls balls) {
-        final double deepest = balls.deepest(solid::signedDistance);
+        final double deepest = balls.deepest(solid);
         final double distance = solid.signedDistance(balls.center(deepest)) - balls.radius(deepest);
         if (distance > 0) {
             return Optional.empty();
@@ -253,7 +253,7 @@ public final class Collision {
         }
         final double size = Math.max(balls.startRadius(), balls.endRadius()) + balls.start().distance(balls.end());
         final double threshold = distance + FLATNESS * size;
-        final DoubleUnaryOperator function = (t) -> box.signedDistance(balls.center(t)) - balls.radius(t);
+        final DoubleUnaryOperator function = balls.distanceAlong(box);
         return (boundary(function, deepest, 0, threshold) + boundary(function, deepest, 1, threshold)) / 2;
     }
 
@@ -284,9 +284,9 @@ public final class Collision {
     }
 
     /**
-     * Returns the ratio on the axis of balls of their contact with other balls: the ball nearest to a sphere,
-     * the middle of the part facing a parallel capsule, or the point nearest to the axis of a capsule.
-     * Capsules of different end radii use the ball reaching the deepest.
+     * Returns the ratio on the axis of balls of their contact with other balls: the middle of the part
+     * facing a parallel capsule, otherwise the ball reaching the deepest, which is the ball nearest
+     * to a sphere or to the axis of a capsule.
      *
      * @param  other    the other balls.
      * @param  balls    the balls on which to measure the contact.
@@ -294,13 +294,9 @@ public final class Collision {
      * @return ratio of the ball of the contact.
      */
     private static double facing(final Nearest.Balls other, final Nearest.Balls balls, final double deepest) {
-        if (balls.isBall()) {
-            return 0;
-        }
-        if (other.isBall()) {
-            return balls.nearestRatio(other.start());
-        }
-        if (balls.startRadius() != balls.endRadius() || other.startRadius() != other.endRadius()) {
+        if (balls.isBall() || other.isBall() || balls.startRadius() != balls.endRadius()
+                || other.startRadius() != other.endRadius())
+        {
             return deepest;
         }
         final Vector<?> axis = balls.end().copy(DataType.DOUBLE).subtract(balls.start());
@@ -320,12 +316,7 @@ public final class Collision {
                 }
             }
         }
-        final int dimension = axis.getDimension();
-        final double[] ratios = new double[2];
-        Distance.distanceSquare(balls.start().toArrayDouble(), balls.end().toArrayDouble(), new double[dimension],
-                                other.start().toArrayDouble(), other.end().toArrayDouble(), new double[dimension],
-                                ratios, EPSILON);
-        return ratios[0];
+        return deepest;
     }
 
     /**

@@ -87,7 +87,7 @@ public final class Distance {
      * measured on the ball reaching the deepest into the other solid.
      */
     private static double alongAxis(final Nearest.Balls balls, final Nearest other) {
-        final double t = balls.deepest(other::signedDistance);
+        final double t = balls.deepest(other);
         return other.signedDistance(balls.center(t)) - balls.radius(t);
     }
 

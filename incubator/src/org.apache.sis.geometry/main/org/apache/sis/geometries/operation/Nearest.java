@@ -19,7 +19,6 @@ package org.apache.sis.geometries.operation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
-import java.util.function.ToDoubleFunction;
 import org.apache.sis.geometries.BBox;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.HyperPlane;
@@ -192,14 +191,19 @@ sealed interface Nearest {
 
         /**
          * Returns the ratio between the two ends of the ball nearest to another solid apart from these balls.
-         * The distance to the other solid is a convex function of the ratio. Its derivative is computed from
-         * the nearest positions of the other solid, and its root is found by bisection.
-         * This is more accurate than {@link #deepest(ToDoubleFunction)}, which compares distances that become equal.
+         * The closed form of {@link #deepest(Nearest)} is used when there is one. Otherwise the distance to
+         * the other solid is a convex function of the ratio. Its derivative is computed from the nearest
+         * positions of the other solid, and its root is found by bisection. This is more accurate than
+         * a golden-section search, which compares distances that become equal.
          *
          * @param  other  a solid which does not overlap these balls.
          * @return ratio from 0 at the start to 1 at the end.
          */
         double nearestRatio(final Nearest other) {
+            final double exact = exactDeepest(other);
+            if (!Double.isNaN(exact)) {
+                return exact;
+            }
             final Vector<?> axis = end.copy(DataType.DOUBLE).subtract(start);
             if (axis.lengthSquare() == 0) {
                 return 0;
@@ -228,16 +232,81 @@ sealed interface Nearest {
         /**
          * Returns the ratio between the two ends of the ball reaching the deepest into another solid,
          * which is the ball whose signed distance to that solid is the smallest.
-         * That signed distance is a convex function of the ratio, whose minimum is found by a golden-section search.
          *
-         * @param  signedDistance  signed distance from the other solid to a position.
+         * <ul>
+         *   <li>The ratio is computed in closed form for a single ball, against a single ball,
+         *       and between two capsules of uniform radius.</li>
+         *   <li>Otherwise the signed distance is a convex function of the ratio,
+         *       whose minimum is found by a golden-section search.</li>
+         * </ul>
+         *
+         * @param  other  the other solid.
          * @return ratio from 0 at the start to 1 at the end.
          */
-        double deepest(final ToDoubleFunction<Vector<?>> signedDistance) {
+        double deepest(final Nearest other) {
+            final double exact = exactDeepest(other);
+            return Double.isNaN(exact) ? deepest(distanceAlong(other)) : exact;
+        }
+
+        /**
+         * Returns the ratio of the ball reaching the deepest into another solid in closed form, or NaN if there is none.
+         * It is zero for a single ball, the ball nearest to the center of another single ball, or the nearest points
+         * of the axes of two capsules of uniform radius.
+         */
+        private double exactDeepest(final Nearest other) {
             if (isBall()) {
                 return 0;
             }
-            final DoubleUnaryOperator distance = (t) -> signedDistance.applyAsDouble(center(t)) - radius(t);
+            if (other instanceof Balls balls) {
+                if (balls.isBall()) {
+                    return nearestRatio(balls.start);
+                }
+                if (startRadius == endRadius && balls.startRadius == balls.endRadius) {
+                    final int dimension = start.getDimension();
+                    final double[] ratios = new double[2];
+                    Distance.distanceSquare(start.toArrayDouble(), end.toArrayDouble(), new double[dimension],
+                            balls.start.toArrayDouble(), balls.end.toArrayDouble(), new double[dimension], ratios, 0);
+                    return ratios[0];
+                }
+            }
+            return Double.NaN;
+        }
+
+        /**
+         * Returns the signed distance between another solid and the ball at a ratio between the two ends.
+         * For a box, the two ends are converted once to the coordinates of the box,
+         * then the distance is computed without creating vectors.
+         *
+         * @param  other  the other solid.
+         * @return signed distance as a function of the ratio from 0 at the start to 1 at the end.
+         */
+        DoubleUnaryOperator distanceAlong(final Nearest other) {
+            if (other instanceof Box box) {
+                final double[] from = box.local(start);
+                final double[] to   = box.local(end);
+                final double[] halfSizes = box.halfSizes();
+                return (t) -> {
+                    double outside = 0;
+                    double inside  = Double.NEGATIVE_INFINITY;
+                    for (int k = 0; k < from.length; k++) {
+                        final double q = Math.abs(from[k] + (to[k] - from[k]) * t) - halfSizes[k];
+                        outside += Math.max(q, 0) * Math.max(q, 0);
+                        inside   = Math.max(inside, q);
+                    }
+                    return Math.sqrt(outside) + Math.min(inside, 0) - radius(t);
+                };
+            }
+            return (t) -> other.signedDistance(center(t)) - radius(t);
+        }
+
+        /**
+         * Returns the ratio where a convex function of the ratio between the two ends is the smallest,
+         * found by a golden-section search.
+         *
+         * @param  distance  the convex function.
+         * @return ratio from 0 at the start to 1 at the end.
+         */
+        private static double deepest(final DoubleUnaryOperator distance) {
             final double ratio = (Math.sqrt(5) - 1) / 2;
             double lower = 0, upper = 1;
             double t1 = upper - ratio * (upper - lower), d1 = distance.applyAsDouble(t1);
