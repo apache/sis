@@ -167,7 +167,7 @@ public final class ImageTileMatrixTest extends TestCase {
     private void testGetTilesViaRender(final boolean parallel) throws DataStoreException {
         final var resource = new MockTiledResource();
         final var coverage = resource.read(null, null);
-        final var overallExtent = coverage.getGridGeometry().getExtent();
+        final var overallExtent = coverage.getDomain().getExtent();
         overallExtent.resize(1, 1).latticePointStream(parallel)
                 .forEach(temporalSlice -> {
                     final long[] sliceHigh = temporalSlice.clone();

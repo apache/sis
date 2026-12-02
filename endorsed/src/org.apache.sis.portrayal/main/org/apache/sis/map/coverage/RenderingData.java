@@ -565,7 +565,7 @@ public class RenderingData implements CloneAccess {
                         if (sliceExtent.getDimension() <= BIDIMENSIONAL) {
                             sliceExtent = null;
                         } else {
-                            final GridExtent ce = coarse.getGridGeometry().getExtent();
+                            final GridExtent ce = coarse.getDomain().getExtent();
                             for (final int i : xyDimensions) {
                                 sliceExtent = sliceExtent.withRange(i, ce.getLow(i), ce.getHigh(i));
                             }

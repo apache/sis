@@ -454,7 +454,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
                  * We use largest subsampling for avoiding false sense of fine resolution,
                  * and on the assumption that other coverages can be adjusted to that resolution.
                  */
-                GridDerivation subgrid = gridGeometry.derive().subgrid(coverage.getGridGeometry());
+                GridDerivation subgrid = gridGeometry.derive().subgrid(coverage.getDomain());
                 final long[] candidate = subsampling(subgrid);
                 if (candidate != null) {
                     if (actualSubsampling == null) {
@@ -485,7 +485,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
             for (int i=0; i < selected.length; i++) {
                 final GridCoverage coverage = coverages[i];
                 if (coverage != null) {
-                    GridGeometry geometry = coverage.getGridGeometry();
+                    GridGeometry geometry = coverage.getDomain();
                     GridExtent inGroup = domain.extentOf(geometry, GridSlice.CELL_ANCHOR, GridRoundingMode.NEAREST);
                     var resource = new MemoryGridCoverageResource(this, null, coverage, processor);
                     selected[i] = selected[i].resolve(resource, geometry.getExtent(), inGroup);

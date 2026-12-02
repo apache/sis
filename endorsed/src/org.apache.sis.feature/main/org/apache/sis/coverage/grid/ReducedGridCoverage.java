@@ -143,7 +143,7 @@ final class ReducedGridCoverage extends DerivedGridCoverage {
         @Override
         public void setDefaultSlice(Map<Integer, Long> slice) {
             if (slice == null) {
-                GridGeometry origin = ReducedGridCoverage.this.source.getGridGeometry();
+                GridGeometry origin = ReducedGridCoverage.this.source.getDomain();
                 slice = origin.getExtent().getSliceCoordinates();
             } else {
                 final var copy = new TreeMap<Integer, Long>();

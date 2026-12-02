@@ -488,7 +488,7 @@ cellsize:       if (value != null) {
      */
     final Number setCoverage(final GridCoverage replacement, final RenderedImage data, final int band) {
         coverage     = replacement;
-        gridGeometry = replacement.getGridGeometry();
+        gridGeometry = replacement.getDomain();
         crs          = gridGeometry.isDefined(GridGeometry.CRS) ? gridGeometry.getReferenceSystem() : null;
         width        = data.getWidth();
         height       = data.getHeight();

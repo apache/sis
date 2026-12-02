@@ -79,7 +79,7 @@ public final class MultiResolutionCoverageLoaderTest extends TestCase {
             throws DataStoreException
     {
         final GridCoverage coverage = loader.getOrLoad(level);
-        final MathTransform gridToCRS = coverage.getGridGeometry().getGridToCRS(PixelInCell.CELL_CORNER);
+        final MathTransform gridToCRS = coverage.getDomain().getGridToCRS(PixelInCell.CELL_CORNER);
         final MathTransform expected = MathTransforms.scale(sx, sy, sz);
         assertEquals(expected, gridToCRS);
         assertSame(coverage, loader.getOrLoad(level));

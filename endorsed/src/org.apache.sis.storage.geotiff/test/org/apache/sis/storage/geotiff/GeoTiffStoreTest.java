@@ -254,8 +254,8 @@ public final class GeoTiffStoreTest extends DataStoreTestCase {
             listenToWarnings(store);
             final var coverageToValidate = assertSingleton(store.components()).read(null);
             assertEqualsApproximately(
-                    coverage.getGridGeometry(),
-                    coverageToValidate.getGridGeometry(),
+                    coverage.getDomain(),
+                    coverageToValidate.getDomain(),
                     "Written grid geometry differs from original one.");
 
             assertEqualsApproximately(

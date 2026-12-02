@@ -170,7 +170,7 @@ public final class RasterWriter extends RasterFormat {
      *         May be SQL error, WKT parsing error, factory error, <i>etc.</i>
      */
     public void write(final GridCoverage coverage, final ChannelDataOutput output) throws Exception {
-        setGridToCRS(coverage.getGridGeometry());
+        setGridToCRS(coverage.getDomain());
         setNodataValues(coverage.getSampleDimensions());
         write(coverage.render(null), output);
     }

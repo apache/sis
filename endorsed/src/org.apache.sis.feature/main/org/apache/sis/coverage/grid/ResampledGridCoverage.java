@@ -205,7 +205,7 @@ final class ResampledGridCoverage extends DerivedGridCoverage {
         if (allowGeometryReplacement && toSourceCorner instanceof LinearTransform) {
             MathTransform gridToCRS = gridGeometry.getGridToCRS(PixelInCell.CELL_CORNER);
             if (gridToCRS instanceof LinearTransform) {
-                final GridGeometry sourceGG = source.getGridGeometry();
+                final GridGeometry sourceGG = source.getDomain();
                 extent = sourceGG.getExtent();
                 gridToCRS = MathTransforms.concatenate(toSourceCorner.inverse(), gridToCRS);
                 final GridGeometry targetGG = new GridGeometry(extent, PixelInCell.CELL_CORNER, gridToCRS,
@@ -291,7 +291,7 @@ final class ResampledGridCoverage extends DerivedGridCoverage {
                                final boolean allowOperationReplacement)
             throws FactoryException, TransformException
     {
-        final GridGeometry sourceGG = source.getGridGeometry();
+        final GridGeometry sourceGG = source.getDomain();
         final var changeOfCRS = new CoordinateOperationFinder(sourceGG, target);
         changeOfCRS.verifyPresenceOfCRS(true);
         /*

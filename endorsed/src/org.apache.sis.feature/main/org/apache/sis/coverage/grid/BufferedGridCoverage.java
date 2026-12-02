@@ -310,7 +310,7 @@ public class BufferedGridCoverage extends GridCoverage {
          * Creates a new evaluator for the enclosing coverage.
          */
         CellAccessor() {
-            final GridExtent extent = getGridGeometry().getExtent();
+            final GridExtent extent = getDomain().getExtent();
             final int numBands = getSampleDimensions().size();
             banded   = data.getNumBanks() > 1;
             values   = new double[numBands];

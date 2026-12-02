@@ -256,7 +256,7 @@ public final class RasterToScene2D extends SymbolizerToScene2D<RasterSymbolizer<
 
         DisplayRaster(Polygon footprint, GridCoverage coverage) {
             this.footprint = footprint;
-            final Instant[] extent = coverage.getGridGeometry().getTemporalExtent();
+            final Instant[] extent = coverage.getDomain().getTemporalExtent();
             time = (extent.length != 0) ? extent[0] : null;
         }
     }
@@ -736,7 +736,7 @@ public final class RasterToScene2D extends SymbolizerToScene2D<RasterSymbolizer<
      * with intermediate points along the edges.
      */
     private static Polygon footprint(GridCoverage coverage2D) {
-        final GridGeometry gg = coverage2D.getGridGeometry();
+        final GridGeometry gg = coverage2D.getDomain();
         final GridExtent extent = gg.getExtent();
         final double x0 = extent.getLow(0), x1 = extent.getHigh(0) + 1.0;
         final double y0 = extent.getLow(1), y1 = extent.getHigh(1) + 1.0;

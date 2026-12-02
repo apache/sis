@@ -351,7 +351,7 @@ class WorldFileResource extends AbstractGridCoverageResource implements StoreRes
      */
     final void setGridCoverage(final GridCoverage coverage) {
         sampleDimensions = coverage.getSampleDimensions();
-        gridGeometry     = coverage.getGridGeometry();
+        gridGeometry     = coverage.getDomain();
         fullCoverage     = new SoftReference<>(coverage);
     }
 

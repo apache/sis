@@ -74,7 +74,7 @@ public final class DimensionAppenderTest extends TestCase {
      * @param gridIndices   expected lower grid coordinate values.
      */
     private static void assertGridGeometryEquals(final GridCoverage actual, final Matrix gridToCRS, final long... gridIndices) {
-        final GridGeometry gg = actual.getGridGeometry();
+        final GridGeometry gg = actual.getDomain();
         assertGridToCornerEquals(gridToCRS, gg);
         assertArrayEquals(gridIndices, gg.getExtent().getLow().getCoordinateValues());
     }
@@ -87,7 +87,7 @@ public final class DimensionAppenderTest extends TestCase {
      * @throws TransformException if the conversion failed.
      */
     private static void verifyTransformLower(final GridCoverage actual, final double... expected) throws TransformException {
-        final GridGeometry gg = actual.getGridGeometry();
+        final GridGeometry gg = actual.getDomain();
         final MathTransform gridToCRS = gg.getGridToCRS(PixelInCell.CELL_CORNER);
         final double[] coordinates = ArraysExt.copyAsDoubles(gg.getExtent().getLow().getCoordinateValues());
         gridToCRS.transform(coordinates, 0, coordinates, 0, 1);

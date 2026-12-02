@@ -610,7 +610,7 @@ check:  if (dataType.isInteger()) {
          * but is not necessarily identical since it has been converted to the <abbr>CRS</abbr>
          * of the base grid geometry.</p>
          *
-         * @see GridCoverage#getGridGeometry()
+         * @see GridCoverage#getDomain()
          */
         public final GridGeometry domain;
 
@@ -1381,7 +1381,7 @@ check:  if (dataType.isInteger()) {
          * Log only if the reading has not been deferred, otherwise the reported time is not meaningful.
          */
         if (deferredCoverage != null && deferredCoverage != coverage) {
-            logReadOperation(deferredCoverage.getContentPath(null), deferredCoverage.getGridGeometry(), startTime);
+            logReadOperation(deferredCoverage.getContentPath(null), deferredCoverage.getDomain(), startTime);
         }
         return coverage;
     }

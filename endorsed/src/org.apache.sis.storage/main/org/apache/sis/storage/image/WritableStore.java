@@ -303,7 +303,7 @@ writeCoeffs:    for (int i=0;; i++) {
             }
             final GridCoverage coverage = ((GridCoverageResource) resource).read(domain, null);
             if (domain == null) {
-                domain = coverage.getGridGeometry();        // We are adding the first image.
+                domain = coverage.getDomain();        // We are adding the first image.
             }
             final var image = new WritableResource(this, listeners, numImages, domain);
             image.write(coverage);

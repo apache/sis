@@ -165,7 +165,7 @@ public final class CoverageMosaicTest extends TestCase {
     private void verifyFullTiles() throws DataStoreException {
         GridCoverage coverage = aggregation.read(null, null);
         assertEquals(ranges, coverage.getSampleDimensions());
-        GridExtent extent = coverage.getGridGeometry().getExtent();
+        GridExtent extent = coverage.getDomain().getExtent();
         assertEquals(MIN_X, extent.getLow(0));
         assertEquals(MIN_Y, extent.getLow(1));
         assertEquals(MIN_X + NUM_TILES*TILE_WIDTH  - 1, extent.getHigh(0));
@@ -223,7 +223,7 @@ public final class CoverageMosaicTest extends TestCase {
          */
         coverage = aggregation.read(new GridGeometry(new Envelope2D(null, MIN_X, MIN_Y+TILE_HEIGHT, NUM_TILES*TILE_WIDTH, TILE_HEIGHT)));
         assertEquals(ranges, coverage.getSampleDimensions());
-        extent = coverage.getGridGeometry().getExtent();
+        extent = coverage.getDomain().getExtent();
         assertEquals(MIN_X,                             extent.getLow (0));
         assertEquals(MIN_Y + TILE_HEIGHT,               extent.getLow (1));
         assertEquals(MIN_X + NUM_TILES*TILE_WIDTH  - 1, extent.getHigh(0));
@@ -316,7 +316,7 @@ public final class CoverageMosaicTest extends TestCase {
 
         GridCoverage coverage = aggregation.read(new GridGeometry(new GridExtent(aoi), null, null));
         assertEquals(ranges, coverage.getSampleDimensions());
-        GridExtent extent = coverage.getGridGeometry().getExtent();
+        GridExtent extent = coverage.getDomain().getExtent();
         assertEquals(MIN_X + 1,                         extent.getLow (0));
         assertEquals(MIN_Y + 2,                         extent.getLow (1));
         assertEquals(MIN_X + NUM_TILES*TILE_WIDTH  - 2, extent.getHigh(0));
@@ -366,7 +366,7 @@ public final class CoverageMosaicTest extends TestCase {
         GridGeometry aoi = aggregation.getGridGeometry().derive().subgrid(null, new long[] {2, 3}).build();
         GridCoverage coverage = aggregation.read(aoi);
         assertEquals(ranges, coverage.getSampleDimensions());
-        GridExtent extent = coverage.getGridGeometry().getExtent();
+        GridExtent extent = coverage.getDomain().getExtent();
         /*
          * At the time of writing this test, the `MemoryGridCoverageResource.read(…)` implementation
          * does not apply subsampling. Therefore, the coverage is as `testReadTilesFully()`.
@@ -375,6 +375,6 @@ public final class CoverageMosaicTest extends TestCase {
          */
         assertEquals(NUM_TILES*TILE_WIDTH,  extent.getSize(0));
         assertEquals(NUM_TILES*TILE_HEIGHT, extent.getSize(1));
-        assertTrue(coverage.getGridGeometry().getGridToCRS(PixelInCell.CELL_CORNER).isIdentity());
+        assertTrue(coverage.getDomain().getGridToCRS(PixelInCell.CELL_CORNER).isIdentity());
     }
 }
