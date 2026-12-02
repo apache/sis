@@ -204,7 +204,7 @@ final class WritableStore extends AsciiGridStore implements WritableGridCoverage
             final Map<String,Object> header = new LinkedHashMap<>();
             header.put(NCOLS, data.getWidth());
             header.put(NROWS, data.getHeight());
-            final SequenceType order = getAffineCoefficients(header, coverage.getGridGeometry(), h);
+            final SequenceType order = getAffineCoefficients(header, coverage.getDomain(), h);
             /*
              * Open the destination channel only after the coverage has been validated by above method calls.
              * After this point we should not have any validation errors. Write the nodata value even if it is

@@ -149,7 +149,7 @@ public final class CoverageSampler {
                 bytes[i] = model.getDataType() <= DataBuffer.TYPE_INT && model.getSampleSize(bands[i]) == BYTE_SIZE;
             }
         }
-        final boolean[] inside = inside(coverage.getGridGeometry());
+        final boolean[] inside = inside(coverage.getDomain());
         final double[] pixel = new double[numBands];
         final PixelIterator it = PixelIterator.create(image);
         while (it.next()) {

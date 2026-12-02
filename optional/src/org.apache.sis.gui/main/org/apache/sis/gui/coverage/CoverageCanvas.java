@@ -701,7 +701,7 @@ public class CoverageCanvas extends MapCanvasAWT {
                     try {
                         double[] scales;
                         if (coverage != null) {
-                            domain = coverage.getGridGeometry();
+                            domain = coverage.getDomain();
                             ranges = coverage.getSampleDimensions();
                             scales = null;
                         } else {

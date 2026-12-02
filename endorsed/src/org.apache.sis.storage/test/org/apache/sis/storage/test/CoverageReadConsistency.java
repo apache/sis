@@ -297,7 +297,7 @@ public abstract class CoverageReadConsistency<S extends DataStore> extends TestC
      * Creates a random domain to be used as a query on the {@link #resource} to test.
      * All arrays given to this method will have their values overwritten.
      *
-     * @param  gg           value of {@link GridCoverage#getGridGeometry()} on the resource to test.
+     * @param  gg           value of {@link GridCoverage#getDomain()} on the resource to test.
      * @param  low          pre-allocated array where to write the lower grid coordinates, inclusive.
      * @param  high         pre-allocated array where to write the upper grid coordinates, inclusive.
      * @param  subsampling  pre-allocated array where to write the subsampling.
@@ -374,7 +374,7 @@ public abstract class CoverageReadConsistency<S extends DataStore> extends TestC
              */
             final long startTime = System.nanoTime();
             final GridCoverage subset = resource.read(domain, selectedBands);
-            final GridExtent actualReadExtent = subset.getGridGeometry().getExtent();
+            final GridExtent actualReadExtent = subset.getDomain().getExtent();
             if (failOnMismatch) {
                 assertEquals(dimension, actualReadExtent.getDimension(), "Unexpected number of dimensions.");
                 for (int d=0; d<dimension; d++) {
@@ -390,7 +390,7 @@ public abstract class CoverageReadConsistency<S extends DataStore> extends TestC
              * the subsampling factors that we specified. The following block updates those values.
              */
             if (allowSubsampling && full != null) {
-                final GridDerivation change = full.getGridGeometry().derive().subgrid(subset.getGridGeometry());
+                final GridDerivation change = full.getDomain().derive().subgrid(subset.getDomain());
                 System.arraycopy(change.getSubsampling(),        0, subsampling, 0, dimension);
                 System.arraycopy(change.getSubsamplingOffsets(), 0, subOffsets,  0, dimension);
             }

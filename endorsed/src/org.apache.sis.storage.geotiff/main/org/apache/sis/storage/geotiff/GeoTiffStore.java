@@ -797,7 +797,7 @@ public class GeoTiffStore extends DataStore implements Aggregate {
      * @since SIS 1.5
      */
     public GridCoverageResource append(final GridCoverage coverage, final Metadata metadata) throws DataStoreException {
-        return append(coverage.render(null), coverage.getGridGeometry(), metadata);
+        return append(coverage.render(null), coverage.getDomain(), metadata);
     }
 
     /**

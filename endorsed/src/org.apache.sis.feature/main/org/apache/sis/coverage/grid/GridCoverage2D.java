@@ -178,7 +178,7 @@ public class GridCoverage2D extends GridCoverage {
      */
     @SuppressWarnings("this-escape")    // The invoked method does not store `this` and is not overrideable.
     public GridCoverage2D(final GridCoverage source, RenderedImage data) {
-        // Read `gridGeometry` instead of `getGridGeometry()` for consistency with other field reads.
+        // Read `gridGeometry` instead of `getDomain()` for consistency with other field reads.
         super(source, source.gridGeometry);
         this.data = data = unwrapIfSameSize(Objects.requireNonNull(data));
         final GridExtent extent = gridGeometry.getExtent();
@@ -472,14 +472,14 @@ public class GridCoverage2D extends GridCoverage {
 
     /**
      * Returns the two-dimensional part of this grid geometry.
-     * If the {@linkplain #getGridGeometry() complete geometry} is already two-dimensional,
+     * If the {@link #getDomain() complete geometry} is already two-dimensional,
      * then this method returns the same geometry. Otherwise it returns a geometry for the two first
      * axes having a {@linkplain GridExtent#getSize(int) size} greater than 1 in the grid envelope.
      * Note that those axes are guaranteed to appear in the same order as in the complete geometry.
      *
      * @return the two-dimensional part of the grid geometry.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      * @see GridGeometry#selectDimensions(int[])
      */
     public GridGeometry getGridGeometry2D() {

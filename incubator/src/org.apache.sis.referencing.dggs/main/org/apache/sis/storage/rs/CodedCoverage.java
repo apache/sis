@@ -17,6 +17,7 @@
 package org.apache.sis.storage.rs;
 
 import java.util.function.Function;
+import org.apache.sis.coverage.Domain;
 import org.opengis.coverage.CannotEvaluateException;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.util.FactoryException;
@@ -30,6 +31,11 @@ import org.apache.sis.storage.coverage.BandedCoverageExt;
  * @author Johann Sorel (Geomatys)
  */
 public abstract class CodedCoverage extends BandedCoverageExt {
+
+    @Override
+    public Domain getDomain() {
+        throw new UnsupportedOperationException();  // TODO
+    }
 
     /**
      * Returns the coverage geometry.

@@ -167,7 +167,7 @@ public final class CoverageQueryTest extends TestCase {
          * must be the same as the grid geometry of the GridCoverageResource,
          * which has been verified by the caller to contain the expansion.
          */
-        assertEquals(subset.getGridGeometry(), subset.read(null).getGridGeometry());
+        assertEquals(subset.getGridGeometry(), subset.read(null).getDomain());
         /*
          * Request for a smaller area and verify that the request has the expected size,
          * including expansion.
@@ -177,6 +177,6 @@ public final class CoverageQueryTest extends TestCase {
         if (expansion != 0) {
             request = createSubGrid(-4 + expansion);
         }
-        assertEquals(request, coverage.getGridGeometry());
+        assertEquals(request, coverage.getDomain());
     }
 }

@@ -728,7 +728,7 @@ public class DimensionalityReduction implements UnaryOperator<GridCoverage>, Ser
      */
     @Override
     public GridCoverage apply(final GridCoverage source) {
-        ensureSameAxes(sourceGeometry.extent, source.getGridGeometry().extent);
+        ensureSameAxes(sourceGeometry.extent, source.getDomain().extent);
         if (isIdentity()) return source;
         if (source instanceof DimensionAppender) try {
             GridCoverage c = ((DimensionAppender) source).selectDimensions(gridAxesToPass);

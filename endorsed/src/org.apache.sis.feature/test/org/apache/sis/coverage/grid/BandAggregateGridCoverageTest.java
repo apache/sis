@@ -60,8 +60,8 @@ public final class BandAggregateGridCoverageTest extends TestCase {
         final GridCoverage c1 = createCoverage(-2, 4, 3, -1, 100, 200);
         final GridCoverage c2 = createCoverage(-2, 4, 3, -1, 300);
         final GridCoverage cr = processor.aggregateRanges(c1, c2);
-        assertEquals(c1.getGridGeometry(), cr.getGridGeometry());
-        assertEquals(c2.getGridGeometry(), cr.getGridGeometry());
+        assertEquals(c1.getDomain(), cr.getDomain());
+        assertEquals(c2.getDomain(), cr.getDomain());
         assertEquals(3, cr.getSampleDimensions().size());
         assertPixelsEqual(cr, 100, 200, 300, 101, 201, 301, 102, 202, 302,
                               103, 203, 303, 104, 204, 304, 105, 205, 305);
@@ -77,9 +77,9 @@ public final class BandAggregateGridCoverageTest extends TestCase {
         final GridCoverage c1 = createCoverage(-2, 4, 3, -1, 100, 200);
         final GridCoverage c2 = createCoverage(-1, 3, 3, -1, 300);
         final GridCoverage cr = processor.aggregateRanges(c1, c2);
-        final GridExtent extent = cr.getGridGeometry().getExtent();
-        assertNotEquals(c1.getGridGeometry().getExtent(), extent);
-        assertNotEquals(c2.getGridGeometry().getExtent(), extent);
+        final GridExtent extent = cr.getDomain().getExtent();
+        assertNotEquals(c1.getDomain().getExtent(), extent);
+        assertNotEquals(c2.getDomain().getExtent(), extent);
         assertEquals(extent(-1, 4, 1, 5), extent);
         assertEquals(3, cr.getSampleDimensions().size());
         assertPixelsEqual(cr, 101, 201, 303, 102, 202, 304);
@@ -95,8 +95,8 @@ public final class BandAggregateGridCoverageTest extends TestCase {
         final GridCoverage c1 = createCoverage(-2, 4, 3, -1, 100, 200);
         final GridCoverage c2 = createCoverage(-1, 2, 2, +1, 300);
         final GridCoverage cr = processor.aggregateRanges(c1, c2);
-        assertEquals   (c1.getGridGeometry(), cr.getGridGeometry());
-        assertNotEquals(c2.getGridGeometry(), cr.getGridGeometry());
+        assertEquals   (c1.getDomain(), cr.getDomain());
+        assertNotEquals(c2.getDomain(), cr.getDomain());
         assertEquals   (3, cr.getSampleDimensions().size());
         assertPixelsEqual(cr, 100, 200, 300, 101, 201, 301, 102, 202, 302,
                               103, 203, 303, 104, 204, 304, 105, 205, 305);
@@ -110,8 +110,8 @@ public final class BandAggregateGridCoverageTest extends TestCase {
         final GridCoverage c1 = createCoverage(-2, 4, 3, -1, 100, 200);
         final GridCoverage c2 = createCoverage( 0, 2, 2, +1, 300);
         final GridCoverage cr = processor.aggregateRanges(c1, c2);
-        assertNotEquals(c1.getGridGeometry(), cr.getGridGeometry());
-        assertNotEquals(c2.getGridGeometry(), cr.getGridGeometry());
+        assertNotEquals(c1.getDomain(), cr.getDomain());
+        assertNotEquals(c2.getDomain(), cr.getDomain());
         assertEquals   (3, cr.getSampleDimensions().size());
         assertPixelsEqual(cr, 101, 201, 300, 102, 202, 301,
                               104, 204, 303, 105, 205, 304);

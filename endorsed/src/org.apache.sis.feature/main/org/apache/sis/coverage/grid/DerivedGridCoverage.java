@@ -64,7 +64,7 @@ abstract class DerivedGridCoverage extends GridCoverage {
      * @param  ranges  sample dimensions for each image band.
      */
     DerivedGridCoverage(final GridCoverage source, final List<? extends SampleDimension> ranges) {
-        super(source.getGridGeometry(), ranges);
+        super(source.getDomain(), ranges);
         this.source = source;
     }
 
@@ -98,7 +98,7 @@ abstract class DerivedGridCoverage extends GridCoverage {
      * <ul>
      *   <li>{@link GridCoverage.Evaluator#getCoverage()} returns an instance which is not {@code this}.</li>
      *   <li>The results returned by {@link GridCoverage.Evaluator#toGridCoordinates(DirectPosition)}
-     *       are coordinates in a grid potentially inconsistent with {@link #getGridGeometry()}.</li>
+     *       are coordinates in a grid potentially inconsistent with {@link #getDomain()}.</li>
      * </ul>
      *
      * Those differences are allowed because otherwise, this method would be forced to use a wrapper at

@@ -84,7 +84,7 @@ public interface GridCoverageResource extends DataSet {
      * </ul>
      *
      * The grid returned by this method <em>should</em> be equal to the grid returned by
-     * <code>{@linkplain #read(GridGeometry, int...) read}(null).{@linkplain GridCoverage#getGridGeometry() getGridGeometry()}</code>.
+     * <code>{@linkplain #read(GridGeometry, int...) read}(null).{@linkplain GridCoverage#getDomain() getDomain()}</code>.
      * However, the grid geometry returned by this method is allowed to be only approximate if computing accurate information would be
      * prohibitively expensive, or if the grid geometry depends on the exact argument value given to the {@code read(…)} method.
      * At least, the {@linkplain GridGeometry#getDimension() number of dimensions} should match.
@@ -92,7 +92,7 @@ public interface GridCoverageResource extends DataSet {
      * @return extent of grid coordinates together with their mapping to "real world" coordinates.
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      *
-     * @see GridCoverage#getGridGeometry()
+     * @see GridCoverage#getDomain()
      */
     GridGeometry getGridGeometry() throws DataStoreException;
 

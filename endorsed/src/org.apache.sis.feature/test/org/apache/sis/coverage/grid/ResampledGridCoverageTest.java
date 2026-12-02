@@ -279,7 +279,7 @@ public final class ResampledGridCoverageTest extends TestCase {
     @Test
     public void testExplicitIdentity() throws TransformException {
         final GridCoverage2D source = createCoverage2D();
-        GridGeometry gg = source.getGridGeometry();
+        GridGeometry gg = source.getDomain();
         gg = new GridGeometry(null, CELL_CENTER, gg.getGridToCRS(CELL_CENTER), gg.getReferenceSystem());
         final GridCoverage target = resample(source, gg);
         assertSame(source, target, "Identity transform should result in same coverage.");
@@ -296,7 +296,7 @@ public final class ResampledGridCoverageTest extends TestCase {
     @Test
     public void testImplicitIdentity() throws TransformException {
         final GridCoverage2D source = createCoverage2D();
-        GridGeometry gg = source.getGridGeometry();
+        GridGeometry gg = source.getDomain();
         gg = new GridGeometry(null, CELL_CENTER, null, gg.getReferenceSystem());
         final GridCoverage target = resample(source, gg);
         assertSame(source, target, "Identity transform should result in same coverage.");
@@ -313,11 +313,11 @@ public final class ResampledGridCoverageTest extends TestCase {
     public void testIntegerTranslation() throws TransformException {
         final GridCoverageProcessor processor = new GridCoverageProcessor();    // With all optimization enabled.
         final GridCoverage source   = createCoverage2D();
-        final GridGeometry sourceGG = source.getGridGeometry();
+        final GridGeometry sourceGG = source.getDomain();
         final GridGeometry targetGG = sourceGG.shiftGrid(-10, 15);
         final GridCoverage target   = processor.resample(source, targetGG);
         assertInstanceOf(TranslatedGridCoverage.class, target, "Expected fast path.");
-        assertSame(targetGG, target.getGridGeometry());
+        assertSame(targetGG, target.getDomain());
         assertEnvelopeEquals(sourceGG.getEnvelope(), targetGG.getEnvelope());
         /*
          * The envelope is BOX(20 15, 80 77). Evaluate a single point inside that envelope.
@@ -349,8 +349,8 @@ public final class ResampledGridCoverageTest extends TestCase {
         /*
          * As an easy way to check that axis swapping has happened, check the envelopes.
          */
-        final ImmutableEnvelope se = source.getGridGeometry().envelope;
-        final ImmutableEnvelope te = target.getGridGeometry().envelope;
+        final ImmutableEnvelope se = source.getDomain().envelope;
+        final ImmutableEnvelope te = target.getDomain().envelope;
         assertEquals(se.getLower(0), te.getLower(1), Formulas.ANGULAR_TOLERANCE);
         assertEquals(se.getLower(1), te.getLower(0), Formulas.ANGULAR_TOLERANCE);
         assertEquals(se.getUpper(0), te.getUpper(1), Formulas.ANGULAR_TOLERANCE);
@@ -379,7 +379,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridCoverage  result      = resample(source, target);
         final RenderedImage sourceImage = source.render(null);
         final RenderedImage targetImage = result.render(null);
-        assertEquals(target, result.getGridGeometry());
+        assertEquals(target, result.getDomain());
         assertEquals(0, sourceImage.getMinX());                     // As per GridCoverage.render(…) contract.
         assertEquals(0, sourceImage.getMinY());
         assertEquals(0, targetImage.getMinX());
@@ -404,7 +404,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridCoverage source = createCoverageND(true);
         final GridGeometry target = createGridGeometryND(HardCodedCRS.WGS84_4D_TIME_FIRST, 1, 2, 3, 0, false);
         final GridCoverage result = resample(source, target);
-        assertAxisDirectionsEqual(result.getGridGeometry().getReferenceSystem().getCoordinateSystem(),
+        assertAxisDirectionsEqual(result.getDomain().getReferenceSystem().getCoordinateSystem(),
                 new AxisDirection[] {AxisDirection.FUTURE, AxisDirection.EAST, AxisDirection.NORTH, AxisDirection.UP},
                 "Expected (t,λ,φ,H) axes.");
 
@@ -420,7 +420,7 @@ public final class ResampledGridCoverageTest extends TestCase {
     @Test
     public void testSubGridExtent() throws TransformException {
         final GridCoverage source     = createCoverageND(false);
-        final GridGeometry sourceGeom = source.getGridGeometry();
+        final GridGeometry sourceGeom = source.getDomain();
         final GridGeometry targetGeom = new GridGeometry(
                 new GridExtent(null, new long[] {LX+2, LY+2, gridZ},
                                      new long[] {LX+5, LY+5, gridZ}, true),
@@ -428,7 +428,7 @@ public final class ResampledGridCoverageTest extends TestCase {
                 sourceGeom.getReferenceSystem());
 
         final GridCoverage result = resample(source, targetGeom);
-        assertEquals(targetGeom, result.getGridGeometry());
+        assertEquals(targetGeom, result.getDomain());
         /*
          * Verify that the target coverage contains all pixel values of the source coverage.
          * Iteration over source pixels needs to be restricted to the `targetGeom` extent.
@@ -459,7 +459,7 @@ public final class ResampledGridCoverageTest extends TestCase {
     @Test
     public void testSubGridExtentColumnar() throws TransformException {
         final GridCoverage2D source   = createCoverage2D();
-        final GridGeometry sourceGeom = source.getGridGeometry();
+        final GridGeometry sourceGeom = source.getDomain();
         final GridExtent sourceExtent = sourceGeom.getExtent();
         final GridExtent targetExtent = new GridExtent(null,
                 new long[] {sourceExtent.getLow(0), sourceExtent.getLow (1)},
@@ -485,8 +485,8 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridGeometry gg = new GridGeometry(null,
                 new Envelope2D(HardCodedCRS.WGS84, 18, 20, 17, 31), GridOrientation.HOMOTHETY);
         final GridCoverage target = resample(source, gg);
-        final GridExtent sourceExtent = source.getGridGeometry().getExtent();
-        final GridExtent targetExtent = target.getGridGeometry().getExtent();
+        final GridExtent sourceExtent = source.getDomain().getExtent();
+        final GridExtent targetExtent = target.getDomain().getExtent();
         assertTrue(sourceExtent.getSize(0) > targetExtent.getSize(0));
         assertTrue(sourceExtent.getSize(1) > targetExtent.getSize(1));
     }
@@ -501,12 +501,12 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridCoverage2D source = createCoverage2D();
         GridGeometry gg = new GridGeometry(null, CELL_CENTER, null, HardCodedConversions.mercator());
         final GridCoverage target = resample(source, gg);
-        assertTrue(target.getGridGeometry().getExtent().startsAtZero());
+        assertTrue(target.getDomain().getExtent().startsAtZero());
         /*
          * Mercator projection does not change pixel width, but change pixel height.
          */
-        final GridExtent sourceExtent = source.getGridGeometry().getExtent();
-        final GridExtent targetExtent = target.getGridGeometry().getExtent();
+        final GridExtent sourceExtent = source.getDomain().getExtent();
+        final GridExtent targetExtent = target.getDomain().getExtent();
         assertEquals(sourceExtent.getSize(0),   targetExtent.getSize(0));
         assertTrue  (sourceExtent.getSize(1) <= targetExtent.getSize(1));
     }
@@ -526,7 +526,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         nonSeparableMatrix.setElement(0, 2, 1);     // Make X dependent of Z.
         nonSeparableMatrix.setElement(1, 2, 1);     // Make Y dependent of Z.
         final MathTransform nonSeparableG2C = MathTransforms.concatenate(
-                source.getGridGeometry().getGridToCRS(CELL_CENTER),
+                source.getDomain().getGridToCRS(CELL_CENTER),
                 MathTransforms.linear(nonSeparableMatrix));
         {
             /*
@@ -563,7 +563,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridCoverage source3D = createCoverageND(false);
         final GridGeometry target4D = createGridGeometryND(HardCodedCRS.WGS84_4D, 0, 1, 2, 3, false);
         final GridCoverage result   = resample(source3D, target4D);
-        assertEquals(target4D, result.getGridGeometry());
+        assertEquals(target4D, result.getDomain());
         assertSampleValuesEqual(source3D.render(null), result.render(null), 0, null);
     }
 
@@ -577,7 +577,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         final GridGeometry target3D = createGridGeometryND(HardCodedCRS.WGS84_3D, 0, 1, 2, 3, false);
         final GridCoverage source4D = createCoverageND(true);
         final GridCoverage result   = resample(source4D, target3D);
-        assertEquals(target3D, result.getGridGeometry());
+        assertEquals(target3D, result.getDomain());
         assertSampleValuesEqual(source4D.render(null), result.render(null), 0, null);
     }
 
@@ -677,7 +677,7 @@ public final class ResampledGridCoverageTest extends TestCase {
         image.getRaster().setPixels(0, 0, width, height, IntStream.range(100, 100 + width*height).toArray());
         final GridCoverage2D coverage = new GridCoverage2D(source, null, image);
         final GridCoverage resampled = resample(coverage, target);
-        assertSame(target, resampled.getGridGeometry());
+        assertSame(target, resampled.getDomain());
         /*
          * Sample values 100, 101, 102, … should be distributed on both sides of the image.
          */

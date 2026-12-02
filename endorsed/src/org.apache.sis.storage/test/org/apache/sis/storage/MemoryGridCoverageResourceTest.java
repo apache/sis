@@ -95,7 +95,7 @@ public final class MemoryGridCoverageResourceTest extends TestCase {
          * Note: following lines work only with JDK 16 or above.
          * https://bugs.openjdk.java.net/browse/JDK-8166038
          */
-        assertEqualsIgnoreMetadata(request, coverage.getGridGeometry());
+        assertEqualsIgnoreMetadata(request, coverage.getDomain());
         assertInstanceOf(BufferedImage.class, coverage.render(null));
     }
 }

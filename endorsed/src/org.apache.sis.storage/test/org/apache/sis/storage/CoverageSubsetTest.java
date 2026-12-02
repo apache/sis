@@ -117,7 +117,7 @@ public final class CoverageSubsetTest extends TestCase {
         assertEquivalent(crs, domain.getReferenceSystem());
 
         final GridCoverage loaded = reduced.read(null);
-        assertEquals(domain, loaded.getGridGeometry());
+        assertEquals(domain, loaded.getDomain());
 
         final RenderedImage image = loaded.render(null);
         assertEquals(0,      image.getMinX());

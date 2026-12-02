@@ -77,7 +77,7 @@ final class TranslatedGridCoverage extends DerivedGridCoverage {
                 source = tc.source;
             }
         }
-        final GridGeometry gridGeometry = source.getGridGeometry();
+        final GridGeometry gridGeometry = source.getDomain();
         if (domain == null) {
             domain = gridGeometry.shiftGrid(translation);
         } else if (!domain.getExtent().isSameSize(gridGeometry.extent)) {

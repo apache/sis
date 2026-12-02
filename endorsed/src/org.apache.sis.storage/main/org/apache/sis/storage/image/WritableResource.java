@@ -63,7 +63,7 @@ final class WritableResource extends WorldFileResource implements WritableGridCo
                     coverage = h.update(coverage);
                 }
                 final RenderedImage data = coverage.render(null);                       // Fail if not two-dimensional.
-                store.setGridGeometry(getImageIndex(), coverage.getGridGeometry());     // May use the image reader.
+                store.setGridGeometry(getImageIndex(), coverage.getDomain());     // May use the image reader.
                 setGridCoverage(coverage);
                 final ImageWriter writer = store.writer();                      // Should be after `setGridGeometry(…)`.
                 writer.write(data);

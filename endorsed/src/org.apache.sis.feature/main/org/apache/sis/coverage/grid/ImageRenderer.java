@@ -74,7 +74,7 @@ import org.opengis.coordinate.MismatchedDimensionException;
  * from different objects such as Java2D {@link DataBuffer} or NIO {@link Buffer}.
  *
  * <p>All {@code setData(…)} methods assume that the first valid element in each array is the value
- * located at <code>{@linkplain GridCoverage#getGridGeometry()}.{@linkplain GridGeometry#getExtent()
+ * located at <code>{@linkplain GridCoverage#getDomain()}.{@linkplain GridGeometry#getExtent()
  * getExtent()}.{@linkplain GridExtent#getLow(int) getLow()}</code>. This {@code ImageRenderer} class
  * computes automatically the offsets from that position to the position of the first value included
  * in the {@code sliceExtent} given to the constructor.</p>
@@ -305,7 +305,7 @@ public class ImageRenderer {
     @SuppressWarnings("LocalVariableHidesMemberVariable")
     public ImageRenderer(final GridCoverage coverage, GridExtent sliceExtent) {
         bands = coverage.getSampleDimensions().toArray(SampleDimension[]::new);
-        geometry = coverage.getGridGeometry();
+        geometry = coverage.getDomain();
         final GridExtent source = geometry.getExtent();
         final int dimension = source.getDimension();
         this.sliceExtent = sliceExtent;
@@ -426,8 +426,8 @@ public class ImageRenderer {
 
     /**
      * Computes the conversion from pixel coordinates to CRS, together with the geospatial envelope of the image.
-     * The {@link GridGeometry} returned by this method is derived from the {@linkplain GridCoverage#getGridGeometry()
-     * coverage grid geometry} with the following changes:
+     * The {@link GridGeometry} returned by this method is derived from the
+     * {@linkplain GridCoverage#getDomain() coverage grid geometry} with the following changes:
      *
      * <ul>
      *   <li>The {@linkplain GridGeometry#getDimension() number of grid dimensions} is always 2.</li>
@@ -552,7 +552,7 @@ public class ImageRenderer {
      * Sets the data as a Java2D buffer. The {@linkplain DataBuffer#getNumBanks() number of banks}
      * in the given buffer must be equal to the {@linkplain #getNumBands() expected number of bands}.
      * In each bank, the value located at the {@linkplain DataBuffer#getOffsets() bank offset} is the value
-     * located at <code>{@linkplain GridCoverage#getGridGeometry()}.{@linkplain GridGeometry#getExtent()
+     * located at <code>{@linkplain GridCoverage#getDomain()}.{@linkplain GridGeometry#getExtent()
      * getExtent()}.{@linkplain GridExtent#getLow(int) getLow()}</code>, as specified in class javadoc.
      *
      * @param  data  the Java2D buffer containing data for all bands.

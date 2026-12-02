@@ -621,7 +621,7 @@ public class GridCoverageProcessor implements Cloneable {
          * use the original data in order to avoid interpolating values that are already interpolated.
          */
         for (;;) {
-            if (ResampledGridCoverage.equivalent(source.getGridGeometry(), target)) {
+            if (ResampledGridCoverage.equivalent(source.getDomain(), target)) {
                 return source;
             } else if (allowSourceReplacement && source instanceof DerivedGridCoverage) {
                 final var derived = (DerivedGridCoverage) source;
@@ -866,7 +866,7 @@ public class GridCoverageProcessor implements Cloneable {
      * @since SIS 1.4
      */
     public GridCoverage reduceDimensionality(final GridCoverage source) {
-        return DimensionalityReduction.reduce(source.getGridGeometry()).apply(source);
+        return DimensionalityReduction.reduce(source.getDomain()).apply(source);
     }
 
     /**
@@ -890,7 +890,7 @@ public class GridCoverageProcessor implements Cloneable {
      * in the desired slice:</p>
      *
      * {@snippet lang="java" :
-     *     var reduction = DimensionalityReduction.remove(source.getGridGeometry(), gridAxesToPass);
+     *     var reduction = DimensionalityReduction.remove(source.getDomain(), gridAxesToPass);
      *     reduction = reduction.withSlicePoint(x, y, z, t);
      *     GridCoverage output = reduction.apply(source);
      *     }
@@ -910,7 +910,7 @@ public class GridCoverageProcessor implements Cloneable {
      * @since SIS 1.4
      */
     public GridCoverage removeGridDimensions(final GridCoverage source, final int... gridAxesToRemove) {
-        var reduction = DimensionalityReduction.remove(source.getGridGeometry(), gridAxesToRemove);
+        var reduction = DimensionalityReduction.remove(source.getDomain(), gridAxesToRemove);
         reduction.ensureIsSlice();
         return reduction.apply(source);
     }
@@ -940,7 +940,7 @@ public class GridCoverageProcessor implements Cloneable {
      * in the desired slice:</p>
      *
      * {@snippet lang="java" :
-     *     var reduction = DimensionalityReduction.select(source.getGridGeometry(), gridAxesToPass);
+     *     var reduction = DimensionalityReduction.select(source.getDomain(), gridAxesToPass);
      *     reduction = reduction.withSlicePoint(x, y, z, t);
      *     GridCoverage output = reduction.apply(source);
      *     }
@@ -960,7 +960,7 @@ public class GridCoverageProcessor implements Cloneable {
      * @since SIS 1.4
      */
     public GridCoverage selectGridDimensions(final GridCoverage source, final int... gridAxesToPass) {
-        var reduction = DimensionalityReduction.select(source.getGridGeometry(), gridAxesToPass);
+        var reduction = DimensionalityReduction.select(source.getDomain(), gridAxesToPass);
         reduction.ensureIsSlice();
         return reduction.apply(source);
     }
