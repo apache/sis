@@ -144,9 +144,6 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
         }
     }
 
-    // Note: there is not yet DefaultResolution(double) method because
-    //       we need to update the Unit Of Measurement package first.
-
     /**
      * Constructs a new instance initialized with the values from the specified metadata object.
      * This is a <em>shallow</em> copy constructor, because the other metadata contained in the
@@ -170,7 +167,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     public DefaultResolution(final Resolution object) {
         super(object);
         if (object != null) {
-            for (byte p=SCALE; p<=TEXT; p++) {
+            for (byte p=SCALE; ; p++) {
                 Object c = null;
                 switch (p) {
                     case SCALE:    c = object.getEquivalentScale(); break;
@@ -178,7 +175,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
                     case VERTICAL: if (c instanceof DefaultResolution) c = ((DefaultResolution) object).getVertical(); break;
                     case ANGULAR:  if (c instanceof DefaultResolution) c = ((DefaultResolution) object).getAngularDistance(); break;
                     case TEXT:     if (c instanceof DefaultResolution) c = ((DefaultResolution) object).getLevelOfDetail(); break;
-                    default:       throw new AssertionError(p);
+                    default: return;
                 }
                 if (c != null) {
                     property = p;
@@ -247,10 +244,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
 
     /**
      * Sets the level of detail expressed as the scale of a comparable hardcopy map or chart.
-     *
-     * <h4>Effect on other properties</h4>
-     * If and only if the {@code newValue} is non-null, then this method automatically
-     * discards all other properties.
+     * If the {@code newValue} is non-null, this method discards all other properties.
      *
      * @param  newValue  the new equivalent scale.
      */
@@ -273,10 +267,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
 
     /**
      * Sets the ground sample distance.
-     *
-     * <h4>Effect on other properties</h4>
-     * If and only if the {@code newValue} is non-null, then this method automatically
-     * discards all other properties.
+     * If the {@code newValue} is non-null, this method discards all other properties.
      *
      * @param  newValue  the new distance, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
@@ -304,10 +295,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
 
     /**
      * Sets the vertical sampling distance.
-     *
-     * <h4>Effect on other properties</h4>
-     * If and only if the {@code newValue} is non-null, then this method automatically
-     * discards all other properties.
+     * If the {@code newValue} is non-null, this method discards all other properties.
      *
      * @param  newValue  the new distance, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
@@ -337,10 +325,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
 
     /**
      * Sets the angular sampling measure.
-     *
-     * <h4>Effect on other properties</h4>
-     * If and only if the {@code newValue} is non-null, then this method automatically
-     * discards all other properties.
+     * If the {@code newValue} is non-null, this method discards all other properties.
      *
      * @param  newValue  the new distance, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
@@ -369,10 +354,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
 
     /**
      * Sets the textual description of the spatial resolution of the resource.
-     *
-     * <h4>Effect on other properties</h4>
-     * If and only if the {@code newValue} is non-null, then this method automatically
-     * discards all other properties.
+     * If the {@code newValue} is non-null, this method discards all other properties.
      *
      * @param  newValue  the new distance.
      *
