@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
-import org.opengis.geometry.coordinate.GriddedSurface;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.GeometryType;
@@ -201,12 +200,6 @@ public sealed interface CurvePolygon extends Surface
     @Override
     default Point getPointOnSurface() {
         return getRepresentativePoint();
-    }
-
-    @UML(identifier="spanningSurface", specification=ISO_19107)
-    default GriddedSurface getSpanningSurface() {
-        //TODO
-        throw new UnsupportedOperationException();
     }
 
 }
