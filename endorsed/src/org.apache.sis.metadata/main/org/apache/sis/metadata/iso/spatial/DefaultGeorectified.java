@@ -25,10 +25,12 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 import org.opengis.metadata.spatial.GCP;
 import org.opengis.metadata.spatial.Georectified;
 import org.opengis.metadata.spatial.PixelOrientation;
-import org.opengis.geometry.primitive.Point;
 import org.opengis.util.InternationalString;
 import org.apache.sis.xml.bind.Context;
 import org.apache.sis.util.resources.Messages;
+
+// Specific to the geoapi-3.1 and master branches:
+import org.opengis.geometry.primitive.Point;
 
 
 /**
