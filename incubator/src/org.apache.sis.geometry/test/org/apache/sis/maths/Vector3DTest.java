@@ -33,6 +33,32 @@ public class Vector3DTest {
     private static final double HALF_SQRT2 = Math.sqrt(2) / 2;
 
     /**
+     * Tests {@link Vector3D.Double#copy(DataType)} and the copy of vectors of long and unsigned values.
+     * The values are converted from their double values: integer types wrap around,
+     * except a long beyond the integer range which saturates.
+     */
+    @Test
+    public void testCopy() {
+        final Vector3D.Double v = new Vector3D.Double(300.7, -1.2, 70000);
+        assertSame(v, v.copy(DataType.DOUBLE));
+        assertInstanceOf(Vector3D.Byte.class, v.copy(DataType.BYTE));
+        assertArrayEquals(new double[] {44, -1, 112}, v.copy(DataType.BYTE).toArrayDouble());
+        assertArrayEquals(new double[] {44, 255, 112}, v.copy(DataType.UBYTE).toArrayDouble());
+        assertArrayEquals(new double[] {300, 4294967295.0, 70000}, v.copy(DataType.UINT).toArrayDouble());
+        assertArrayEquals(new double[] {300.7f, -1.2f, 70000}, v.copy(DataType.FLOAT).toArrayDouble());
+        final Vector3D.Long large = new Vector3D.Long(1L << 40, -3, 7);
+        assertSame(large, large.copy(DataType.LONG));
+        assertArrayEquals(new double[] {2147483647, -3, 7}, large.copy(DataType.INT).toArrayDouble());
+        final Vector3D.UInt unsigned = new Vector3D.UInt((int) 3000000000L, 5, 7);
+        assertArrayEquals(new double[] {-1, 5, 7}, unsigned.copy(DataType.BYTE).toArrayDouble());         // Saturated to int.
+        assertArrayEquals(new double[] {3000000000.0, 5, 7}, unsigned.copy(DataType.LONG).toArrayDouble());
+        final Vector3D.UByte ubyte = new Vector3D.UByte((byte) 200, (byte) 5, (byte) 7);
+        assertArrayEquals(new double[] {200, 5, 7}, ubyte.copy(DataType.SHORT).toArrayDouble());
+        assertArrayEquals(new double[] {-56, 5, 7}, ubyte.copy(DataType.BYTE).toArrayDouble());
+        assertThrows(UnsupportedOperationException.class, () -> v.copy(DataType.NORMALIZED_BYTE));
+    }
+
+    /**
      * fromLatLon test on remarkable points : equator/meridian origin,
      * poles, and a quadrant point.
      */

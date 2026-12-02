@@ -212,6 +212,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> this;
+                case UBYTE  -> new Vector3D.UByte((byte) x, (byte) y, (byte) z);
+                case SHORT  -> new Vector3D.Short((short) x, (short) y, (short) z);
+                case USHORT -> new Vector3D.UShort((short) x, (short) y, (short) z);
+                case INT    -> new Vector3D.Int((int) x, (int) y, (int) z);
+                case UINT   -> new Vector3D.UInt((int) (long) x, (int) (long) y, (int) (long) z);
+                case LONG   -> new Vector3D.Long((long) x, (long) y, (long) z);
+                case FLOAT  -> new Vector3D.Float((float) x, (float) y, (float) z);
+                case DOUBLE -> new Vector3D.Double(x, y, z);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -403,6 +419,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UBYTE;
+        }
+
+        @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) java.lang.Byte.toUnsignedInt(x), (byte) java.lang.Byte.toUnsignedInt(y), (byte) java.lang.Byte.toUnsignedInt(z));
+                case UBYTE  -> this;
+                case SHORT  -> new Vector3D.Short((short) java.lang.Byte.toUnsignedInt(x), (short) java.lang.Byte.toUnsignedInt(y), (short) java.lang.Byte.toUnsignedInt(z));
+                case USHORT -> new Vector3D.UShort((short) java.lang.Byte.toUnsignedInt(x), (short) java.lang.Byte.toUnsignedInt(y), (short) java.lang.Byte.toUnsignedInt(z));
+                case INT    -> new Vector3D.Int((int) java.lang.Byte.toUnsignedInt(x), (int) java.lang.Byte.toUnsignedInt(y), (int) java.lang.Byte.toUnsignedInt(z));
+                case UINT   -> new Vector3D.UInt((int) (long) java.lang.Byte.toUnsignedInt(x), (int) (long) java.lang.Byte.toUnsignedInt(y), (int) (long) java.lang.Byte.toUnsignedInt(z));
+                case LONG   -> new Vector3D.Long((long) java.lang.Byte.toUnsignedInt(x), (long) java.lang.Byte.toUnsignedInt(y), (long) java.lang.Byte.toUnsignedInt(z));
+                case FLOAT  -> new Vector3D.Float((float) java.lang.Byte.toUnsignedInt(x), (float) java.lang.Byte.toUnsignedInt(y), (float) java.lang.Byte.toUnsignedInt(z));
+                case DOUBLE -> new Vector3D.Double(java.lang.Byte.toUnsignedInt(x), java.lang.Byte.toUnsignedInt(y), java.lang.Byte.toUnsignedInt(z));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -600,6 +632,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) x, (byte) y, (byte) z);
+                case UBYTE  -> new Vector3D.UByte((byte) x, (byte) y, (byte) z);
+                case SHORT  -> this;
+                case USHORT -> new Vector3D.UShort((short) x, (short) y, (short) z);
+                case INT    -> new Vector3D.Int((int) x, (int) y, (int) z);
+                case UINT   -> new Vector3D.UInt((int) (long) x, (int) (long) y, (int) (long) z);
+                case LONG   -> new Vector3D.Long((long) x, (long) y, (long) z);
+                case FLOAT  -> new Vector3D.Float((float) x, (float) y, (float) z);
+                case DOUBLE -> new Vector3D.Double(x, y, z);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -791,6 +839,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.USHORT;
+        }
+
+        @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) java.lang.Short.toUnsignedInt(x), (byte) java.lang.Short.toUnsignedInt(y), (byte) java.lang.Short.toUnsignedInt(z));
+                case UBYTE  -> new Vector3D.UByte((byte) java.lang.Short.toUnsignedInt(x), (byte) java.lang.Short.toUnsignedInt(y), (byte) java.lang.Short.toUnsignedInt(z));
+                case SHORT  -> new Vector3D.Short((short) java.lang.Short.toUnsignedInt(x), (short) java.lang.Short.toUnsignedInt(y), (short) java.lang.Short.toUnsignedInt(z));
+                case USHORT -> this;
+                case INT    -> new Vector3D.Int((int) java.lang.Short.toUnsignedInt(x), (int) java.lang.Short.toUnsignedInt(y), (int) java.lang.Short.toUnsignedInt(z));
+                case UINT   -> new Vector3D.UInt((int) (long) java.lang.Short.toUnsignedInt(x), (int) (long) java.lang.Short.toUnsignedInt(y), (int) (long) java.lang.Short.toUnsignedInt(z));
+                case LONG   -> new Vector3D.Long((long) java.lang.Short.toUnsignedInt(x), (long) java.lang.Short.toUnsignedInt(y), (long) java.lang.Short.toUnsignedInt(z));
+                case FLOAT  -> new Vector3D.Float((float) java.lang.Short.toUnsignedInt(x), (float) java.lang.Short.toUnsignedInt(y), (float) java.lang.Short.toUnsignedInt(z));
+                case DOUBLE -> new Vector3D.Double(java.lang.Short.toUnsignedInt(x), java.lang.Short.toUnsignedInt(y), java.lang.Short.toUnsignedInt(z));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1000,6 +1064,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) x, (byte) y, (byte) z);
+                case UBYTE  -> new Vector3D.UByte((byte) x, (byte) y, (byte) z);
+                case SHORT  -> new Vector3D.Short((short) x, (short) y, (short) z);
+                case USHORT -> new Vector3D.UShort((short) x, (short) y, (short) z);
+                case INT    -> this;
+                case UINT   -> new Vector3D.UInt((int) (long) x, (int) (long) y, (int) (long) z);
+                case LONG   -> new Vector3D.Long((long) x, (long) y, (long) z);
+                case FLOAT  -> new Vector3D.Float((float) x, (float) y, (float) z);
+                case DOUBLE -> new Vector3D.Double(x, y, z);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -1191,6 +1271,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UINT;
+        }
+
+        @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) (double) Integer.toUnsignedLong(x), (byte) (double) Integer.toUnsignedLong(y), (byte) (double) Integer.toUnsignedLong(z));
+                case UBYTE  -> new Vector3D.UByte((byte) (double) Integer.toUnsignedLong(x), (byte) (double) Integer.toUnsignedLong(y), (byte) (double) Integer.toUnsignedLong(z));
+                case SHORT  -> new Vector3D.Short((short) (double) Integer.toUnsignedLong(x), (short) (double) Integer.toUnsignedLong(y), (short) (double) Integer.toUnsignedLong(z));
+                case USHORT -> new Vector3D.UShort((short) (double) Integer.toUnsignedLong(x), (short) (double) Integer.toUnsignedLong(y), (short) (double) Integer.toUnsignedLong(z));
+                case INT    -> new Vector3D.Int((int) (double) Integer.toUnsignedLong(x), (int) (double) Integer.toUnsignedLong(y), (int) (double) Integer.toUnsignedLong(z));
+                case UINT   -> this;
+                case LONG   -> new Vector3D.Long(Integer.toUnsignedLong(x), Integer.toUnsignedLong(y), Integer.toUnsignedLong(z));
+                case FLOAT  -> new Vector3D.Float((float) (double) Integer.toUnsignedLong(x), (float) (double) Integer.toUnsignedLong(y), (float) (double) Integer.toUnsignedLong(z));
+                case DOUBLE -> new Vector3D.Double(Integer.toUnsignedLong(x), Integer.toUnsignedLong(y), Integer.toUnsignedLong(z));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1403,6 +1499,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) (double) x, (byte) (double) y, (byte) (double) z);
+                case UBYTE  -> new Vector3D.UByte((byte) (double) x, (byte) (double) y, (byte) (double) z);
+                case SHORT  -> new Vector3D.Short((short) (double) x, (short) (double) y, (short) (double) z);
+                case USHORT -> new Vector3D.UShort((short) (double) x, (short) (double) y, (short) (double) z);
+                case INT    -> new Vector3D.Int((int) (double) x, (int) (double) y, (int) (double) z);
+                case UINT   -> new Vector3D.UInt((int) (long) (double) x, (int) (long) (double) y, (int) (long) (double) z);
+                case LONG   -> this;
+                case FLOAT  -> new Vector3D.Float((float) (double) x, (float) (double) y, (float) (double) z);
+                case DOUBLE -> new Vector3D.Double(x, y, z);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -1601,6 +1713,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.FLOAT;
+        }
+
+        @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) x, (byte) y, (byte) z);
+                case UBYTE  -> new Vector3D.UByte((byte) x, (byte) y, (byte) z);
+                case SHORT  -> new Vector3D.Short((short) x, (short) y, (short) z);
+                case USHORT -> new Vector3D.UShort((short) x, (short) y, (short) z);
+                case INT    -> new Vector3D.Int((int) x, (int) y, (int) z);
+                case UINT   -> new Vector3D.UInt((int) (long) x, (int) (long) y, (int) (long) z);
+                case LONG   -> new Vector3D.Long((long) x, (long) y, (long) z);
+                case FLOAT  -> this;
+                case DOUBLE -> new Vector3D.Double(x, y, z);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1835,6 +1963,22 @@ public abstract sealed class Vector3D<T extends Vector3D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.DOUBLE;
+        }
+
+        @Override
+        public Vector3D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector3D.Byte((byte) x, (byte) y, (byte) z);
+                case UBYTE  -> new Vector3D.UByte((byte) x, (byte) y, (byte) z);
+                case SHORT  -> new Vector3D.Short((short) x, (short) y, (short) z);
+                case USHORT -> new Vector3D.UShort((short) x, (short) y, (short) z);
+                case INT    -> new Vector3D.Int((int) x, (int) y, (int) z);
+                case UINT   -> new Vector3D.UInt((int) (long) x, (int) (long) y, (int) (long) z);
+                case LONG   -> new Vector3D.Long((long) x, (long) y, (long) z);
+                case FLOAT  -> new Vector3D.Float((float) x, (float) y, (float) z);
+                case DOUBLE -> this;
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override

@@ -130,6 +130,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> this;
+                case UBYTE  -> new Vector2D.UByte((byte) x, (byte) y);
+                case SHORT  -> new Vector2D.Short((short) x, (short) y);
+                case USHORT -> new Vector2D.UShort((short) x, (short) y);
+                case INT    -> new Vector2D.Int((int) x, (int) y);
+                case UINT   -> new Vector2D.UInt((int) (long) x, (int) (long) y);
+                case LONG   -> new Vector2D.Long((long) x, (long) y);
+                case FLOAT  -> new Vector2D.Float((float) x, (float) y);
+                case DOUBLE -> new Vector2D.Double(x, y);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -302,6 +318,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UBYTE;
+        }
+
+        @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) java.lang.Byte.toUnsignedInt(x), (byte) java.lang.Byte.toUnsignedInt(y));
+                case UBYTE  -> this;
+                case SHORT  -> new Vector2D.Short((short) java.lang.Byte.toUnsignedInt(x), (short) java.lang.Byte.toUnsignedInt(y));
+                case USHORT -> new Vector2D.UShort((short) java.lang.Byte.toUnsignedInt(x), (short) java.lang.Byte.toUnsignedInt(y));
+                case INT    -> new Vector2D.Int((int) java.lang.Byte.toUnsignedInt(x), (int) java.lang.Byte.toUnsignedInt(y));
+                case UINT   -> new Vector2D.UInt((int) (long) java.lang.Byte.toUnsignedInt(x), (int) (long) java.lang.Byte.toUnsignedInt(y));
+                case LONG   -> new Vector2D.Long((long) java.lang.Byte.toUnsignedInt(x), (long) java.lang.Byte.toUnsignedInt(y));
+                case FLOAT  -> new Vector2D.Float((float) java.lang.Byte.toUnsignedInt(x), (float) java.lang.Byte.toUnsignedInt(y));
+                case DOUBLE -> new Vector2D.Double(java.lang.Byte.toUnsignedInt(x), java.lang.Byte.toUnsignedInt(y));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -480,6 +512,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) x, (byte) y);
+                case UBYTE  -> new Vector2D.UByte((byte) x, (byte) y);
+                case SHORT  -> this;
+                case USHORT -> new Vector2D.UShort((short) x, (short) y);
+                case INT    -> new Vector2D.Int((int) x, (int) y);
+                case UINT   -> new Vector2D.UInt((int) (long) x, (int) (long) y);
+                case LONG   -> new Vector2D.Long((long) x, (long) y);
+                case FLOAT  -> new Vector2D.Float((float) x, (float) y);
+                case DOUBLE -> new Vector2D.Double(x, y);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -652,6 +700,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.USHORT;
+        }
+
+        @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) java.lang.Short.toUnsignedInt(x), (byte) java.lang.Short.toUnsignedInt(y));
+                case UBYTE  -> new Vector2D.UByte((byte) java.lang.Short.toUnsignedInt(x), (byte) java.lang.Short.toUnsignedInt(y));
+                case SHORT  -> new Vector2D.Short((short) java.lang.Short.toUnsignedInt(x), (short) java.lang.Short.toUnsignedInt(y));
+                case USHORT -> this;
+                case INT    -> new Vector2D.Int((int) java.lang.Short.toUnsignedInt(x), (int) java.lang.Short.toUnsignedInt(y));
+                case UINT   -> new Vector2D.UInt((int) (long) java.lang.Short.toUnsignedInt(x), (int) (long) java.lang.Short.toUnsignedInt(y));
+                case LONG   -> new Vector2D.Long((long) java.lang.Short.toUnsignedInt(x), (long) java.lang.Short.toUnsignedInt(y));
+                case FLOAT  -> new Vector2D.Float((float) java.lang.Short.toUnsignedInt(x), (float) java.lang.Short.toUnsignedInt(y));
+                case DOUBLE -> new Vector2D.Double(java.lang.Short.toUnsignedInt(x), java.lang.Short.toUnsignedInt(y));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -830,6 +894,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) x, (byte) y);
+                case UBYTE  -> new Vector2D.UByte((byte) x, (byte) y);
+                case SHORT  -> new Vector2D.Short((short) x, (short) y);
+                case USHORT -> new Vector2D.UShort((short) x, (short) y);
+                case INT    -> this;
+                case UINT   -> new Vector2D.UInt((int) (long) x, (int) (long) y);
+                case LONG   -> new Vector2D.Long((long) x, (long) y);
+                case FLOAT  -> new Vector2D.Float((float) x, (float) y);
+                case DOUBLE -> new Vector2D.Double(x, y);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -1002,6 +1082,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UINT;
+        }
+
+        @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) (double) Integer.toUnsignedLong(x), (byte) (double) Integer.toUnsignedLong(y));
+                case UBYTE  -> new Vector2D.UByte((byte) (double) Integer.toUnsignedLong(x), (byte) (double) Integer.toUnsignedLong(y));
+                case SHORT  -> new Vector2D.Short((short) (double) Integer.toUnsignedLong(x), (short) (double) Integer.toUnsignedLong(y));
+                case USHORT -> new Vector2D.UShort((short) (double) Integer.toUnsignedLong(x), (short) (double) Integer.toUnsignedLong(y));
+                case INT    -> new Vector2D.Int((int) (double) Integer.toUnsignedLong(x), (int) (double) Integer.toUnsignedLong(y));
+                case UINT   -> this;
+                case LONG   -> new Vector2D.Long(Integer.toUnsignedLong(x), Integer.toUnsignedLong(y));
+                case FLOAT  -> new Vector2D.Float((float) (double) Integer.toUnsignedLong(x), (float) (double) Integer.toUnsignedLong(y));
+                case DOUBLE -> new Vector2D.Double(Integer.toUnsignedLong(x), Integer.toUnsignedLong(y));
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1186,6 +1282,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         }
 
         @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) (double) x, (byte) (double) y);
+                case UBYTE  -> new Vector2D.UByte((byte) (double) x, (byte) (double) y);
+                case SHORT  -> new Vector2D.Short((short) (double) x, (short) (double) y);
+                case USHORT -> new Vector2D.UShort((short) (double) x, (short) (double) y);
+                case INT    -> new Vector2D.Int((int) (double) x, (int) (double) y);
+                case UINT   -> new Vector2D.UInt((int) (long) (double) x, (int) (long) (double) y);
+                case LONG   -> this;
+                case FLOAT  -> new Vector2D.Float((float) (double) x, (float) (double) y);
+                case DOUBLE -> new Vector2D.Double(x, y);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
+        }
+
+        @Override
         public double get(int indice) {
             switch (indice) {
                 case 0 : return x;
@@ -1364,6 +1476,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.FLOAT;
+        }
+
+        @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) x, (byte) y);
+                case UBYTE  -> new Vector2D.UByte((byte) x, (byte) y);
+                case SHORT  -> new Vector2D.Short((short) x, (short) y);
+                case USHORT -> new Vector2D.UShort((short) x, (short) y);
+                case INT    -> new Vector2D.Int((int) x, (int) y);
+                case UINT   -> new Vector2D.UInt((int) (long) x, (int) (long) y);
+                case LONG   -> new Vector2D.Long((long) x, (long) y);
+                case FLOAT  -> this;
+                case DOUBLE -> new Vector2D.Double(x, y);
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override
@@ -1576,6 +1704,22 @@ public abstract sealed class Vector2D<T extends Vector2D<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.DOUBLE;
+        }
+
+        @Override
+        public Vector2D<?> copy(final DataType dataType) {
+            return switch (dataType) {
+                case BYTE   -> new Vector2D.Byte((byte) x, (byte) y);
+                case UBYTE  -> new Vector2D.UByte((byte) x, (byte) y);
+                case SHORT  -> new Vector2D.Short((short) x, (short) y);
+                case USHORT -> new Vector2D.UShort((short) x, (short) y);
+                case INT    -> new Vector2D.Int((int) x, (int) y);
+                case UINT   -> new Vector2D.UInt((int) (long) x, (int) (long) y);
+                case LONG   -> new Vector2D.Long((long) x, (long) y);
+                case FLOAT  -> new Vector2D.Float((float) x, (float) y);
+                case DOUBLE -> this;
+                default     -> throw new UnsupportedOperationException("Unexpected data type");
+            };
         }
 
         @Override

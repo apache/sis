@@ -307,11 +307,14 @@ public abstract class AbstractVectorTest {
     }
 
     /**
-     * Test copy in another data type.
+     * Test copy in another data type. A copy in the same data type is the same vector, vectors being immutable.
      */
     private void testCopyDataType(Vector<?> tuple) {
         tuple = vector(tuple, sequence(tuple.getDimension(), 1));
-        for (final DataType dataType : new DataType[] {DataType.DOUBLE, DataType.FLOAT, DataType.SHORT}) {
+        assertSame(tuple, tuple.copy(tuple.getDataType()));
+        for (final DataType dataType : new DataType[] {DataType.BYTE, DataType.UBYTE, DataType.SHORT, DataType.USHORT,
+                DataType.INT, DataType.UINT, DataType.LONG, DataType.FLOAT, DataType.DOUBLE})
+        {
             final Vector<?> copy = tuple.copy(dataType);
             assertEquals(dataType, copy.getDataType());
             assertEquals(tuple.getDimension(), copy.getDimension());

@@ -78,6 +78,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.BYTE) ? this : Vectors.create(toArrayDouble(), dataType);
+        }
+
+        @Override
         public int getDimension() {
             return values.length;
         }
@@ -242,6 +247,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UBYTE;
+        }
+
+        @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.UBYTE) ? this : Vectors.create(toArrayDouble(), dataType);
         }
 
         @Override
@@ -412,6 +422,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.SHORT) ? this : Vectors.create(toArrayDouble(), dataType);
+        }
+
+        @Override
         public int getDimension() {
             return values.length;
         }
@@ -576,6 +591,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.USHORT;
+        }
+
+        @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.USHORT) ? this : Vectors.create(toArrayDouble(), dataType);
         }
 
         @Override
@@ -746,6 +766,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.INT) ? this : Vectors.create(toArrayDouble(), dataType);
+        }
+
+        @Override
         public int getDimension() {
             return values.length;
         }
@@ -910,6 +935,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.UINT;
+        }
+
+        @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.UINT) ? this : Vectors.create(toArrayDouble(), dataType);
         }
 
         @Override
@@ -1099,6 +1129,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         }
 
         @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.LONG) ? this : Vectors.create(toArrayDouble(), dataType);
+        }
+
+        @Override
         public int getDimension() {
             return values.length;
         }
@@ -1284,6 +1319,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.FLOAT;
+        }
+
+        @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.FLOAT) ? this : Vectors.create(toArrayDouble(), dataType);
         }
 
         @Override
@@ -1498,6 +1538,11 @@ public abstract sealed class VectorND<T extends VectorND<T>> extends AbstractVec
         @Override
         public DataType getDataType() {
             return DataType.DOUBLE;
+        }
+
+        @Override
+        public Vector<?> copy(final DataType dataType) {
+            return (dataType == DataType.DOUBLE) ? this : Vectors.create(toArrayDouble(), dataType);
         }
 
         @Override
