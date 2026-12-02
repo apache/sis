@@ -33,6 +33,8 @@
     <target name="-pre-compile" depends="dir.check" unless="dir.exists">
         <ivy:settings file="ivy-settings.xml"/>
         <ivy:retrieve pattern="build/dependencies/[artifact].[ext]" symlink="true" sync="true"/>
+        <symlink link="${basedir}/build/dependencies/geoapi.jar"
+                 resource="../../../geoapi/snapshot/geoapi/target/geoapi-3.1-SNAPSHOT.jar"/>
         <symlink link="${basedir}/build/dependencies/geoapi-pending.jar"
                  resource="../../../geoapi/snapshot/geoapi-pending/target/geoapi-pending-3.1-SNAPSHOT.jar"/>
         <symlink link="${basedir}/build/dependencies/geoapi-conformance.jar"
