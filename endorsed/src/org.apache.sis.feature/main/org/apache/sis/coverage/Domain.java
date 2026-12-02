@@ -19,10 +19,10 @@ package org.apache.sis.coverage;
 import java.util.Optional;
 import java.time.temporal.Temporal;
 import org.opengis.geometry.Envelope;
+import org.opengis.metadata.extent.GeographicExtent;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.apache.sis.coverage.grid.IncompleteGridGeometryException;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.referencing.gazetteer.ReferenceSystemUsingIdentifiers;
@@ -52,7 +52,7 @@ public abstract class Domain {
      * is also allowed.
      *
      * @return the reference system.
-     * @throws IncompleteGridGeometryException if this domain is a grid geometry with no <abbr>CRS</abbr>.
+     * @throws IllegalStateException if this domain has no reference system.
      */
     public abstract ReferenceSystem getReferenceSystem();
 
@@ -66,19 +66,18 @@ public abstract class Domain {
      * Otherwise, an arbitrary <abbr>CRS</abbr> is used.
      *
      * @return the envelope in real world coordinates.
-     * @throws IncompleteGridGeometryException if this domain is a grid geometry with no envelope.
+     * @throws IllegalStateException if this domain has no envelope.
      */
     public abstract Envelope getEnvelope();
 
     /**
-     * Returns the approximate latitude and longitude coordinates of the domain.
-     * The prime meridian is Greenwich, but the geodetic reference frame is not necessarily <abbr>WGS</abbr> 1984.
-     * This is typically computed from the {@linkplain #getEnvelope() envelope} if the coordinate reference system
-     * contains an horizontal component such as a geographic or projected <abbr>CRS</abbr>.
+     * Returns the approximate horizontal extent of the domain.
+     * This is often a {@link GeographicBoundingBox} with latitude and longitude coordinates of the domain,
+     * but can also be a polygon or a textual description.
      *
      * @return the geographic bounding box in real world coordinates.
      */
-    public abstract Optional<GeographicBoundingBox> getGeographicExtent();
+    public abstract Optional<? extends GeographicExtent> getGeographicExtent();
 
     /**
      * Returns the start time and end time of coordinates of the domain.
