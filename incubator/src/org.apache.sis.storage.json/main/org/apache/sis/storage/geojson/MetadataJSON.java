@@ -37,15 +37,16 @@ import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.opengis.metadata.Identifier;
 import org.opengis.metadata.Metadata;
 import org.apache.sis.metadata.iso.DefaultIdentifier;
 import org.apache.sis.metadata.iso.DefaultMetadata;
 import org.apache.sis.storage.geojson.binding.GeoJSONFeature;
 import org.apache.sis.storage.geojson.binding.GeoJSONFeatureCollection;
 import org.apache.sis.storage.geojson.binding.GeoJSONObject;
-import org.apache.sis.storage.geojson.binding.JSONMDDecoder;
-import org.apache.sis.storage.geojson.binding.JSONMDEncoder;
-import org.apache.sis.storage.geojson.binding.JSONMDMetadata;
+import org.apache.sis.storage.geojson.binding.JSONMDReader;
+import org.apache.sis.storage.geojson.binding.JSONMDWriter;
 
 
 /**
@@ -66,7 +67,7 @@ import org.apache.sis.storage.geojson.binding.JSONMDMetadata;
  *   <li>a GeoJSON {@code Feature} or {@code FeatureCollection} can be read,</li>
  *   <li>texts are written in a single locale, the default locale of the metadata if none is given,</li>
  *   <li>values which cannot be encoded or decoded are skipped and logged as warnings
- *       in the {@link JSONMDEncoder#LOGGER_NAME} logger,</li>
+ *       in the {@value JSONMDWriter#LOGGER_NAME} logger,</li>
  *   <li>streams given as argument are not closed.</li>
  * </ul>
  *
@@ -90,6 +91,11 @@ public final class MetadataJSON {
      * Conformance class of documents without references, always declared since references are never written.
      */
     public static final String CONFORMANCE_NO_REFERENCE = "https://standards.iso.org/iso/19115/-4/0.1/no-ref";
+
+    /**
+     * Name of the {@code MD_Metadata} property holding data quality information.
+     */
+    private static final String PROPERTY_DATA_QUALITY_INFO = "dataQualityInfo";
 
     private static final TypeReference<LinkedHashMap<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
@@ -152,13 +158,13 @@ public final class MetadataJSON {
         } else {
             throw new IOException("Expected a GeoJSON Feature or FeatureCollection, found type \"" + type + "\".");
         }
-        final JSONMDDecoder decoder = new JSONMDDecoder();
+        final JSONMDReader reader = new JSONMDReader();
         final List<DefaultMetadata> records = new ArrayList<>(features.size());
         for (final GeoJSONFeature feature : features) {
             if (feature == null) {
                 throw new IOException("Expected a GeoJSON Feature object, found null.");
             }
-            records.add(fromFeature(feature, decoder));
+            records.add(fromFeature(feature, reader));
         }
         return records;
     }
@@ -196,7 +202,7 @@ public final class MetadataJSON {
         final GeoJSONFeature feature = toFeature(metadata, locale);
         final List<String> conformsTo = new ArrayList<>(3);
         conformsTo.add(CONFORMANCE_CORE);
-        if (feature.getProperties().get(JSONMDMetadata.PROPERTY_DATA_QUALITY_INFO) instanceof Collection<?> c && !c.isEmpty()) {
+        if (feature.getProperties().get(PROPERTY_DATA_QUALITY_INFO) instanceof Collection<?> c && !c.isEmpty()) {
             conformsTo.add(CONFORMANCE_DATA_QUALITY);
         }
         conformsTo.add(CONFORMANCE_NO_REFERENCE);
@@ -217,11 +223,12 @@ public final class MetadataJSON {
         if (locale == null) {
             locale = defaultLocale(metadata);
         }
-        final JSONMDMetadata properties = new JSONMDMetadata(metadata, new JSONMDEncoder(locale));
+        final ObjectNode properties = new JSONMDWriter(locale).write(metadata);
         final GeographicFootprint footprint = new GeographicFootprint(metadata);
         final GeoJSONFeature feature = new GeoJSONFeature();
-        if (properties.getMetadataIdentifier() != null) {
-            feature.setId(properties.getMetadataIdentifier().getCode());
+        final Identifier identifier = metadata.getMetadataIdentifier();
+        if (identifier != null && identifier.getCode() != null) {
+            feature.setId(identifier.getCode());
         }
         feature.setGeometry(footprint.toGeometry());
         final List<Double> bbox = footprint.toBbox();
@@ -240,17 +247,22 @@ public final class MetadataJSON {
      * @throws IOException if the {@code properties} member cannot be parsed.
      */
     public static DefaultMetadata fromFeature(final GeoJSONFeature feature) throws IOException {
-        return fromFeature(feature, new JSONMDDecoder());
+        return fromFeature(feature, new JSONMDReader());
     }
 
     /**
-     * Converts a metadata record to SIS metadata using the given decoder.
+     * Converts a metadata record to SIS metadata using the given reader.
      */
-    private static DefaultMetadata fromFeature(final GeoJSONFeature feature, final JSONMDDecoder decoder) throws IOException {
+    private static DefaultMetadata fromFeature(final GeoJSONFeature feature, final JSONMDReader reader) throws IOException {
         final Map<String, Object> content = feature.getProperties();
-        final JSONMDMetadata properties = (content == null) ? new JSONMDMetadata()
-                : MAPPER.treeToValue(MAPPER.valueToTree(content), JSONMDMetadata.class);
-        final DefaultMetadata metadata = properties.toMetadata(decoder);
+        DefaultMetadata metadata = null;
+        if (content != null) {
+            final JsonNode properties = MAPPER.valueToTree(content);
+            metadata = DefaultMetadata.castOrCopy(reader.read(properties, Metadata.class));
+        }
+        if (metadata == null) {
+            metadata = new DefaultMetadata();
+        }
         final Object id = feature.getId();
         if (metadata.getMetadataIdentifier() == null && id != null) {
             metadata.setMetadataIdentifier(new DefaultIdentifier(id.toString()));

@@ -45,6 +45,7 @@ import org.opengis.metadata.citation.TelephoneType;
 import org.opengis.metadata.constraint.Classification;
 import org.opengis.metadata.constraint.Constraints;
 import org.opengis.metadata.constraint.Restriction;
+import org.opengis.metadata.content.CoverageContentType;
 import org.opengis.metadata.distribution.DigitalTransferOptions;
 import org.opengis.metadata.extent.Extent;
 import org.opengis.metadata.extent.GeographicBoundingBox;
@@ -67,6 +68,8 @@ import org.opengis.metadata.quality.FullInspection;
 import org.opengis.metadata.quality.QuantitativeResult;
 import org.opengis.metadata.quality.Result;
 import org.opengis.metadata.quality.ThematicClassificationCorrectness;
+import org.opengis.metadata.spatial.CellGeometry;
+import org.opengis.metadata.spatial.DimensionNameType;
 import org.opengis.metadata.spatial.SpatialRepresentationType;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.temporal.Period;
@@ -87,6 +90,9 @@ import org.apache.sis.metadata.iso.citation.DefaultTelephone;
 import org.apache.sis.metadata.iso.constraint.DefaultConstraints;
 import org.apache.sis.metadata.iso.constraint.DefaultLegalConstraints;
 import org.apache.sis.metadata.iso.constraint.DefaultSecurityConstraints;
+import org.apache.sis.metadata.iso.content.DefaultAttributeGroup;
+import org.apache.sis.metadata.iso.content.DefaultCoverageDescription;
+import org.apache.sis.metadata.iso.content.DefaultSampleDimension;
 import org.apache.sis.metadata.iso.distribution.DefaultDigitalTransferOptions;
 import org.apache.sis.metadata.iso.distribution.DefaultDistribution;
 import org.apache.sis.metadata.iso.distribution.DefaultFormat;
@@ -97,6 +103,7 @@ import org.apache.sis.metadata.iso.extent.DefaultTemporalExtent;
 import org.apache.sis.metadata.iso.extent.DefaultVerticalExtent;
 import org.apache.sis.metadata.iso.identification.DefaultDataIdentification;
 import org.apache.sis.metadata.iso.identification.DefaultKeywords;
+import org.apache.sis.metadata.iso.identification.DefaultRepresentativeFraction;
 import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.metadata.iso.identification.DefaultUsage;
 import org.apache.sis.metadata.iso.lineage.DefaultLineage;
@@ -104,6 +111,7 @@ import org.apache.sis.metadata.iso.lineage.DefaultSource;
 import org.apache.sis.metadata.iso.maintenance.DefaultMaintenanceInformation;
 import org.apache.sis.metadata.iso.maintenance.DefaultScope;
 import org.apache.sis.metadata.iso.quality.DefaultCompletenessCommission;
+import org.apache.sis.metadata.iso.quality.DefaultCompletenessOmission;
 import org.apache.sis.metadata.iso.quality.DefaultConfidence;
 import org.apache.sis.metadata.iso.quality.DefaultConformanceResult;
 import org.apache.sis.metadata.iso.quality.DefaultDataQuality;
@@ -113,6 +121,8 @@ import org.apache.sis.metadata.iso.quality.DefaultFullInspection;
 import org.apache.sis.metadata.iso.quality.DefaultMeasureReference;
 import org.apache.sis.metadata.iso.quality.DefaultQuantitativeResult;
 import org.apache.sis.referencing.AbstractReferenceSystem;
+import org.apache.sis.metadata.iso.spatial.DefaultDimension;
+import org.apache.sis.metadata.iso.spatial.DefaultGridSpatialRepresentation;
 import org.apache.sis.storage.geojson.binding.GeoJSONFeature;
 import org.apache.sis.storage.geojson.binding.GeoJSONFeatureCollection;
 import org.apache.sis.util.SimpleInternationalString;
@@ -372,7 +382,14 @@ public final class MetadataJSONTest {
         assertEquals("MD_LegalConstraints",    identification.path("resourceConstraints").path(0).path("type").asText());
         assertEquals("MD_SecurityConstraints", identification.path("resourceConstraints").path(1).path("type").asText());
         assertEquals("PT6H", identification.path("temporalResolution").path(0).asText());
+        assertEquals(mapper.readTree("{\"value\": 250.0, \"uom\": \"m\"}"),
+                     identification.path("spatialResolution").path(0).path("distance"));
+        assertEquals("theme", identification.path("descriptiveKeywords").path(0).path("type").asText());
+        assertEquals(mapper.readTree("[\"2020-01-01\", \"2020-06-30\"]"),
+                     identification.path("resourceSpecificUsage").path(0).path("usageDateTime").path(0));
 
+        assertEquals("Quality evaluation report", properties.path("dataQualityInfo").path(0)
+                     .path("qualityEvaluationReport").path("reportReference").path("title").asText());
         final JsonNode report = properties.path("dataQualityInfo").path(0).path("report");
         assertEquals("Commission", report.path(0).path("type").asText());
         assertEquals("FullInspection", report.path(0).path("evaluationMethod").path(0).path("type").asText());
@@ -380,6 +397,70 @@ public final class MetadataJSONTest {
         assertEquals(2.0, report.path(0).path("result").path(0).path("value").path(0).asDouble());
         assertEquals("Confidence", report.path(1).path("type").asText());
         assertEquals("Commission", report.path(1).path("derivedElement").path(0).path("type").asText());
+    }
+
+    /**
+     * Verifies the encoding of properties outside the ISO 19115-4 Core profile,
+     * with a {@code type} member for subtypes of the property types.
+     */
+    @Test
+    public void testExtendedProperties() throws IOException {
+        final DefaultGridSpatialRepresentation grid = new DefaultGridSpatialRepresentation();
+        grid.setNumberOfDimensions(2);
+        grid.setAxisDimensionProperties(List.of(new DefaultDimension(DimensionNameType.ROW, 100)));
+        grid.setCellGeometry(CellGeometry.AREA);
+        final DefaultSampleDimension band = new DefaultSampleDimension();
+        band.setMaxValue(255.0);
+        band.setUnits(Units.METRE);
+        final DefaultCoverageDescription coverage = new DefaultCoverageDescription();
+        coverage.setAttributeGroups(List.of(new DefaultAttributeGroup(CoverageContentType.PHYSICAL_MEASUREMENT, band)));
+        final DefaultDataIdentification identification = new DefaultDataIdentification(new DefaultCitation("Grid"), null, null, null);
+        identification.setEnvironmentDescription(new SimpleInternationalString("Linux"));
+        identification.setSpatialResolutions(List.of(new DefaultResolution(new DefaultRepresentativeFraction(25000))));
+        final DefaultMetadata original = new DefaultMetadata();
+        original.setSpatialRepresentationInfo(List.of(grid));
+        original.setContentInfo(List.of(coverage));
+        original.setIdentificationInfo(List.of(identification));
+
+        final byte[] json = write(original);
+        final JsonNode properties = mapper.readTree(json).path("properties");
+        assertEquals(mapper.readTree("[{"
+                + "\"type\": \"MD_GridSpatialRepresentation\","
+                + "\"axisDimensionProperties\": [{\"dimensionName\": \"row\", \"dimensionSize\": 100}],"
+                + "\"cellGeometry\": \"area\","
+                + "\"transformationParameterAvailability\": false,"
+                + "\"numberOfDimensions\": 2}]"), properties.path("spatialRepresentationInfo"));
+        assertEquals(mapper.readTree("[{"
+                + "\"type\": \"MD_CoverageDescription\","
+                + "\"attributeGroup\": [{"
+                +     "\"contentType\": [\"physicalMeasurement\"],"
+                +     "\"attribute\": [{\"type\": \"MD_SampleDimension\", \"maxValue\": 255.0, \"units\": \"m\"}]}]}]"),
+                properties.path("contentInfo"));
+        assertEquals(mapper.readTree("{"
+                + "\"citation\": {\"title\": \"Grid\"},"
+                + "\"spatialResolution\": [{\"equivalentScale\": {\"denominator\": 25000}}],"
+                + "\"environmentDescription\": \"Linux\"}"), properties.path("identificationInfo"));
+
+        final DefaultMetadata metadata = MetadataJSON.read(new ByteArrayInputStream(json));
+        assertEquals(original, metadata);
+    }
+
+    /**
+     * Verifies the reading of a related quality element and of a keyword type, which is not an object type.
+     */
+    @Test
+    public void testReadSpecialMembers() throws IOException {
+        final String json = "{\"type\": \"Feature\", \"geometry\": null, \"properties\": {"
+                + "\"identificationInfo\": {\"descriptiveKeywords\": {\"keyword\": [\"soils\"], \"type\": \"theme\"}},"
+                + "\"dataQualityInfo\": [{\"report\": [{\"type\": \"Confidence\","
+                + "\"relatedQualityElement\": {\"type\": \"Omission\"}}]}]}}";
+        final DefaultMetadata metadata = MetadataJSON.read(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
+        final Keywords keywords = single(single(metadata.getIdentificationInfo()).getDescriptiveKeywords());
+        assertEquals(KeywordType.THEME, keywords.getType());
+        assertEquals(List.of("soils"), toStrings(keywords.getKeywords()));
+        final Element confidence = single(single(metadata.getDataQualityInfo()).getReports());
+        assertInstanceOf(DefaultConfidence.class, confidence);
+        assertInstanceOf(DefaultCompletenessOmission.class, single(confidence.getDerivedElements()));
     }
 
     /**

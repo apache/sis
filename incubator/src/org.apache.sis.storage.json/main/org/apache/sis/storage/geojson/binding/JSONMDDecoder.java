@@ -16,124 +16,176 @@
  */
 package org.apache.sis.storage.geojson.binding;
 
+import java.lang.reflect.Method;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.Charset;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAmount;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashSet;
+import java.util.IllformedLocaleException;
 import java.util.List;
-import java.util.Set;
-import java.util.function.Function;
+import java.util.Locale;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.measure.IncommensurableException;
+import javax.measure.UnconvertibleException;
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
-import org.opengis.metadata.identification.TopicCategory;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.opengis.metadata.citation.CitationDate;
+import org.opengis.metadata.citation.DateType;
+import org.opengis.metadata.citation.Telephone;
+import org.opengis.metadata.citation.TelephoneType;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.temporal.TemporalPrimitive;
 import org.opengis.util.CodeList;
 import org.opengis.util.FactoryException;
 import org.opengis.util.InternationalString;
+import org.opengis.util.Record;
+import org.apache.sis.measure.Angle;
 import org.apache.sis.measure.Units;
+import org.apache.sis.metadata.iso.citation.DefaultCitationDate;
+import org.apache.sis.metadata.iso.citation.DefaultTelephone;
 import org.apache.sis.referencing.CRS;
 import org.apache.sis.temporal.GeneralDuration;
 import org.apache.sis.util.SimpleInternationalString;
+import org.apache.sis.util.iso.DefaultRecord;
+import org.apache.sis.util.iso.DefaultRecordType;
 import org.apache.sis.util.iso.Types;
+import org.apache.sis.xml.ValueConverter;
 
 
 /**
- * Context for converting JSON values to SIS metadata values.
+ * Converts JSON values to SIS metadata values which are not metadata objects.
  *
- * <p>The decoder logs the values which cannot be decoded and skips them.
+ * <p>The decoder logs the values which cannot be decoded, and returns {@code null} for them.
  *
  * @author Johann Sorel (Geomatys)
+ * @see "OGC 24-017r1 table 4"
  * @see "ISO-19115-4:2026 section 5.1.3"
  */
-public final class JSONMDDecoder {
+final class JSONMDDecoder {
 
-    private static final Logger LOGGER = Logger.getLogger(JSONMDEncoder.LOGGER_NAME);
+    private static final Logger LOGGER = Logger.getLogger(JSONMDWriter.LOGGER_NAME);
 
-    public JSONMDDecoder() {
+    JSONMDDecoder() {
     }
 
     /**
-     * Returns the text as an international string in the language of the JSON representation.
+     * Returns the SIS value of the given type, or {@code null} with a warning if the value cannot be decoded.
      *
-     * @see "ISO-19115-4:2026 section 4.8"
+     * @param  node  the JSON value, not null.
+     * @param  type  the type of the SIS value.
      */
-    public InternationalString text(final String value) {
-        return (value == null) ? null : new SimpleInternationalString(value);
+    Object value(final JsonNode node, final Class<?> type) {
+        if (node.isValueNode() && !node.isNull()) {
+            if (CharSequence.class.isAssignableFrom(type)) {
+                return InternationalString.class.isAssignableFrom(type)
+                        ? new SimpleInternationalString(node.asText()) : node.asText();
+            } else if (CodeList.class.isAssignableFrom(type)) {
+                return code(type.asSubclass(CodeList.class), node.asText());
+            } else if (Enum.class.isAssignableFrom(type)) {
+                return enumeration(type.asSubclass(Enum.class), node.asText());
+            } else if (type == Boolean.class && node.isBoolean()) {
+                return node.booleanValue();
+            } else if (Number.class.isAssignableFrom(type) && node.isNumber()) {
+                return number(node, type);
+            } else if (Angle.class.isAssignableFrom(type) && node.isNumber()) {
+                return node.doubleValue();          // Converted to longitude or latitude by SIS.
+            } else if (type == Temporal.class) {
+                return date(node.asText());
+            } else if (type == TemporalAmount.class) {
+                return duration(node.asText());
+            } else if (type == Unit.class) {
+                return unit(node.asText());
+            } else if (type == URI.class) {
+                return uri(node.asText());
+            } else if (CoordinateReferenceSystem.class.isAssignableFrom(type)) {
+                return crs(node.asText());
+            } else if (type == Locale.class) {
+                return locale(node.asText(), null);
+            } else if (type == Charset.class) {
+                return charset(node.asText());
+            }
+        }
+        if (type == TemporalPrimitive.class) {
+            return time(node);
+        } else if (type == Record.class) {
+            return record(node);
+        }
+        warning("Value " + node + " can not be decoded as " + type.getSimpleName() + '.');
+        return null;
     }
 
-    public List<InternationalString> texts(final Collection<String> values) {
-        return list(values, this::text);
+    private Object number(final JsonNode node, final Class<?> type) {
+        if (type == Double.class)  return node.doubleValue();
+        if (type == Float.class)   return node.floatValue();
+        if (type == Long.class)    return node.longValue();
+        if (type == Integer.class) return node.intValue();
+        if (type == Short.class)   return node.shortValue();
+        return node.numberValue();
     }
 
     /**
-     * Returns the texts as a set of character sequences.
-     */
-    public Set<CharSequence> textSet(final Collection<String> values) {
-        return (values == null) ? Set.of() : new LinkedHashSet<>(values);
-    }
-
-    /**
-     * Returns the code list value for the given code.
+     * Returns the code list value, creating a new code with a warning if the name is unknown.
      *
-     * <p>Unknown codes are created with the given constructor, and a warning is logged.
-     *
-     * @param type        code list type.
-     * @param value       code, UML identifier or name of the value.
-     * @param constructor creates a new code when the value is unknown, usually {@code CodeType::valueOf}.
      * @see "ISO-19115-4:2026 section 5.1.4"
      */
-    public <T extends CodeList<T>> T code(final Class<T> type, final String value,
-                                         final Function<? super String, ? extends T> constructor)
-    {
-        if (value == null) {
-            return null;
-        }
-        T code = Types.forCodeName(type, value, null);
-        if (code == null) {
-            warning("Unknown " + type.getSimpleName() + " code \"" + value + "\", a new code is created.");
-            code = constructor.apply(value);
-        }
-        return code;
-    }
-
-    public <T extends CodeList<T>> List<T> codes(final Class<T> type, final Collection<String> values,
-                                                final Function<? super String, ? extends T> constructor)
-    {
-        return list(values, (String value) -> code(type, value, constructor));
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private Object code(final Class<? extends CodeList> type, final String name) {
+        return Types.forCodeName((Class) type, name, (String unknown) -> {
+            warning("Unknown " + type.getSimpleName() + " code \"" + unknown + "\", a new code is created.");
+            try {
+                final Method valueOf = type.getMethod("valueOf", String.class);
+                return (CodeList) valueOf.invoke(null, unknown);
+            } catch (ReflectiveOperationException e) {
+                warning("Can not create code \"" + unknown + "\": " + e);
+                return null;
+            }
+        });
     }
 
     /**
-     * Returns the topic category, or {@code null} with a warning if the value is unknown.
+     * Returns the enumeration value, or {@code null} with a warning if the name is unknown.
      *
-     * <p>{@code TopicCategory} is an enumeration and cannot be extended.
+     * <p>Enumerations such as {@code TopicCategory} cannot be extended.
      */
-    public TopicCategory topic(final String value) {
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private Object enumeration(final Class<? extends Enum> type, final String name) {
+        final Object value = Types.forEnumName((Class) type, name);
         if (value == null) {
-            return null;
+            warning("Unknown " + type.getSimpleName() + " value \"" + name + "\".");
         }
-        final TopicCategory topic = Types.forEnumName(TopicCategory.class, value);
-        if (topic == null) {
-            warning("Unknown topic category \"" + value + "\".");
-        }
-        return topic;
+        return value;
     }
 
     /**
-     * Returns the URI, or {@code null} with a warning if the text is not a valid URI.
+     * Returns the date or date-time, or {@code null} with a warning if the text cannot be parsed.
+     *
+     * @see "ISO-19115-4:2026 section 5.1.3 d)"
      */
-    public URI uri(final String value) {
-        if (value == null) {
+    private Temporal date(final String text) {
+        try {
+            return new JSONMDDateOrDateTime(text).getValue();
+        } catch (IllegalArgumentException | DateTimeParseException e) {
+            warning("Invalid date \"" + text + "\": " + e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Returns the instant or interval, or {@code null} with a warning if the value cannot be parsed.
+     *
+     * @see "ISO-19115-4:2026 section 5.1.5"
+     */
+    private TemporalPrimitive time(final JsonNode node) {
         try {
-            return new URI(value);
-        } catch (URISyntaxException e) {
-            warning("Invalid URI \"" + value + "\": " + e.getMessage());
+            return new JSONMDInstantOrInterval(node).toTemporal();
+        } catch (IllegalArgumentException | DateTimeParseException e) {
+            warning("Invalid instant or interval " + node + ": " + e.getMessage());
             return null;
         }
     }
@@ -143,14 +195,11 @@ public final class JSONMDDecoder {
      *
      * @see "ISO-19115-4:2026 section 5.1.5"
      */
-    public TemporalAmount duration(final String value) {
-        if (value == null) {
-            return null;
-        }
+    private TemporalAmount duration(final String text) {
         try {
-            return GeneralDuration.parse(value);
+            return GeneralDuration.parse(text);
         } catch (DateTimeParseException e) {
-            warning("Invalid duration \"" + value + "\": " + e.getMessage());
+            warning("Invalid duration \"" + text + "\": " + e.getMessage());
             return null;
         }
     }
@@ -158,69 +207,176 @@ public final class JSONMDDecoder {
     /**
      * Returns the unit of measurement, or {@code null} with a warning if the symbol cannot be parsed.
      */
-    public Unit<?> unit(final String value) {
-        if (value == null) {
-            return null;
-        }
+    private Unit<?> unit(final String symbol) {
         try {
-            return Units.valueOf(value);
+            return Units.valueOf(symbol);
         } catch (MeasurementParseException e) {
-            warning("Invalid unit of measurement \"" + value + "\": " + e.getMessage());
+            warning("Invalid unit of measurement \"" + symbol + "\": " + e.getMessage());
             return null;
         }
     }
 
     /**
-     * Returns the coordinate reference system for the given URI or code.
-     *
-     * <p>Returns {@code null} with a warning if the reference system cannot be created.
+     * Returns the URI, or {@code null} with a warning if the text is not a valid URI.
+     */
+    private URI uri(final String text) {
+        try {
+            return new URI(text);
+        } catch (URISyntaxException e) {
+            warning("Invalid URI \"" + text + "\": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Returns the coordinate reference system for the given URI or code,
+     * or {@code null} with a warning if the reference system cannot be created.
      *
      * @see "ISO-19115-4:2026 section 5.1.5"
      */
-    public CoordinateReferenceSystem crs(final String value) {
-        if (value == null) {
-            return null;
-        }
+    CoordinateReferenceSystem crs(final String code) {
         try {
-            return CRS.forCode(value);
+            return CRS.forCode(code);
         } catch (FactoryException e) {
-            warning("Can not create reference system \"" + value + "\": " + e.getMessage());
+            warning("Can not create reference system \"" + code + "\": " + e.getMessage());
             return null;
         }
     }
 
     /**
-     * Converts all elements of a list.
+     * Returns a record of a single number or text.
      *
      * <p>Constraints:
      * <ul>
-     *   <li>{@code null} elements are skipped with a warning (Jackson produces them for unknown {@code type} values),</li>
-     *   <li>{@code null} conversion results are skipped silently, the converter is responsible for warnings,</li>
-     *   <li>returns an empty list if {@code values} is {@code null}.</li>
+     *   <li>only numbers and texts are supported, other values are ignored with a warning.</li>
      * </ul>
      */
-    public <S,T> List<T> list(final Collection<? extends S> values, final Function<? super S, ? extends T> converter) {
-        if (values == null || values.isEmpty()) {
-            return new ArrayList<>();
+    private Record record(final JsonNode node) {
+        final DefaultRecord record;
+        if (node.isNumber()) {
+            record = new DefaultRecord(DefaultRecordType.SINGLE_REAL);
+            record.setAll(node.doubleValue());
+        } else if (node.isTextual()) {
+            record = new DefaultRecord(DefaultRecordType.SINGLE_STRING);
+            record.setAll(node.textValue());
+        } else {
+            warning("Record value is not supported: " + node);
+            return null;
         }
-        final List<T> result = new ArrayList<>(values.size());
-        for (final S value : values) {
-            if (value != null) {
-                final T converted = converter.apply(value);
-                if (converted != null) {
-                    result.add(converted);
-                }
-            } else {
-                warning("Skipped a null or unrecognized value.");
+        return record;
+    }
+
+    /**
+     * Returns a value with its unit of measurement converted to the given unit.
+     *
+     * <p>The value can be a number in the target unit, or an object with {@code value} and {@code uom} members.
+     * A single-element array as value (as in the ISO 19115-4 reference example) is also accepted.
+     * Returns {@code null} with a warning if the value or the unit is invalid.
+     *
+     * @see "OGC 24-017r1 requirement 4 B"
+     */
+    Double measure(final JsonNode node, final Unit<?> target) {
+        if (node.isNumber()) {
+            return node.doubleValue();
+        }
+        JsonNode number = node.path(JSONMDEncoder.PROPERTY_VALUE);
+        if (number.isArray() && number.size() == 1) {
+            number = number.get(0);
+        }
+        if (!number.isNumber()) {
+            warning("Expected a numeric value, found: " + node);
+            return null;
+        }
+        final JsonNode symbol = node.path(JSONMDEncoder.PROPERTY_UOM);
+        if (!symbol.isTextual()) {
+            return number.doubleValue();
+        }
+        final Unit<?> unit = unit(symbol.textValue());
+        if (unit == null) {
+            return null;
+        }
+        try {
+            return unit.getConverterToAny(target).convert(number.doubleValue());
+        } catch (IncommensurableException | UnconvertibleException e) {
+            warning("Unit \"" + unit + "\" can not be converted to " + target + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Returns the dates of an object having the date type codes as keys.
+     *
+     * @see "ISO-19115-4:2026 section 5.1.3 c)"
+     */
+    List<CitationDate> dates(final JsonNode node) {
+        final List<CitationDate> result = new ArrayList<>();
+        for (final Map.Entry<String, JsonNode> entry : node.properties()) {
+            final Temporal date = date(entry.getValue().asText());
+            if (date != null) {
+                final DateType type = (DateType) code(DateType.class, entry.getKey());
+                result.add(new DefaultCitationDate(date, type));
             }
         }
         return result;
     }
 
     /**
+     * Returns the telephones of an object having the telephone type codes as keys.
+     *
+     * @see "ISO-19115-4:2026 section 5.1.3 c)"
+     */
+    List<Telephone> phones(final JsonNode node) {
+        final List<Telephone> result = new ArrayList<>();
+        for (final Map.Entry<String, JsonNode> entry : node.properties()) {
+            if (entry.getValue().isTextual()) {
+                final TelephoneType type = (TelephoneType) code(TelephoneType.class, entry.getKey());
+                result.add(new DefaultTelephone(entry.getValue().textValue(), type));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Adds a locale and its character encoding to the given map.
+     *
+     * <p>Invalid language, country or encoding codes are ignored with a warning.
+     *
+     * @see <a href="https://schemas.isotc211.org/json/19115/-4/mdj/1.0.0/mdj.json">mdj.json#PT_Locale</a>
+     */
+    void addLocale(final JsonNode node, final Map<Locale, Charset> target) {
+        final JsonNode language = node.path(JSONMDEncoder.PROPERTY_LANGUAGE);
+        final JsonNode country  = node.path(JSONMDEncoder.PROPERTY_COUNTRY);
+        final JsonNode encoding = node.path(JSONMDEncoder.PROPERTY_CHARACTER_ENCODING);
+        final Locale locale = language.isTextual() ? locale(language.textValue(), country.textValue()) : null;
+        final Charset charset = encoding.isTextual() ? charset(encoding.textValue()) : null;
+        if (locale != null || charset != null) {
+            target.putIfAbsent(locale, charset);
+        }
+    }
+
+    private Locale locale(final String language, final String country) {
+        final String code = (country == null) ? language : language + '_' + country;
+        try {
+            return ValueConverter.DEFAULT.toLocale(null, code);
+        } catch (IllformedLocaleException e) {
+            warning("Invalid locale \"" + code + "\": " + e.getMessage());
+            return null;
+        }
+    }
+
+    private Charset charset(final String code) {
+        try {
+            return ValueConverter.DEFAULT.toCharset(null, code);
+        } catch (IllegalArgumentException e) {
+            warning("Invalid character encoding \"" + code + "\": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Logs a value which cannot be decoded.
      */
-    public void warning(final String message) {
+    void warning(final String message) {
         LOGGER.log(Level.WARNING, message);
     }
 }
