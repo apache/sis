@@ -202,8 +202,8 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
                      */
                     final Raster raster = r.read(null).render(null).getData();
                     double sum = 0;
-                    for (int y=0; y<raster.getHeight(); y++) {
-                        for (int x=0; x<raster.getWidth(); x++) {
+                    for (int y = raster.getHeight(); --y >= 0;) {
+                        for (int x = raster.getWidth(); --x >= 0;) {
                             sum += raster.getSampleDouble(x, y, 0);
                         }
                     }

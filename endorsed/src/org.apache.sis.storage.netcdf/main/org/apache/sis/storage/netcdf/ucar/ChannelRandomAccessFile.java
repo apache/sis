@@ -70,21 +70,21 @@ final class ChannelRandomAccessFile extends RandomAccessFile {
      * @param  pos     position in the file of the first byte to read.
      * @param  b       the array where to store the bytes.
      * @param  offset  index in the array of the first byte to write.
-     * @param  len     maximal number of bytes to read.
+     * @param  length  maximal number of bytes to read.
      * @return number of bytes read, or -1 if the given position is at the end of file.
      * @throws IOException if an error occurred while reading the bytes.
      */
     @Override
-    protected int read_(final long pos, final byte[] b, final int offset, final int len) throws IOException {
-        final ByteBuffer buffer = ByteBuffer.wrap(b, offset, len);
+    protected int read_(final long pos, final byte[] b, final int offset, final int length) throws IOException {
+        final ByteBuffer bb = ByteBuffer.wrap(b, offset, length);
         channel.position(pos);
-        while (buffer.hasRemaining()) {
-            if (channel.read(buffer) < 0) {
-                final int n = buffer.position() - offset;
+        while (bb.hasRemaining()) {
+            if (channel.read(bb) < 0) {
+                final int n = bb.position() - offset;
                 return (n != 0) ? n : -1;
             }
         }
-        return len;
+        return length;
     }
 
     /**
@@ -93,6 +93,7 @@ final class ChannelRandomAccessFile extends RandomAccessFile {
      * @throws IOException if an error occurred while closing the channel.
      */
     @Override
+    @SuppressWarnings("ConvertToTryWithResources")
     public synchronized void close() throws IOException {
         try {
             super.close();

@@ -113,7 +113,7 @@ public class NetcdfStoreProvider extends DataStoreProvider {
      * will be performed when first needed since the UCAR library is optional. If not found, then this field
      * will be assigned the {@link Void#TYPE} sentinel value, meaning "No UCAR library on the module path".
      */
-    private static Class<?> netcdfFileClass;
+    private static volatile Class<?> netcdfFileClass;
 
     /**
      * If the {@value #FACTORY_CLASSNAME} class has been found,
@@ -441,12 +441,17 @@ public class NetcdfStoreProvider extends DataStoreProvider {
             Throwable cause = null;                             // Cause of the failure (may stay null).
             synchronized (NetcdfStoreProvider.class) {
                 /*
-                 * No double-check because it is not a big deal if the constructors are fetched twice.
-                 * The sychronization is mostly a safety against concurrent execution of 'reset()'.
+                 * Double-check because another thread may have completed the initialization while this
+                 * thread was waiting for the lock. The `netcdfFileClass` field is assigned only after
+                 * all other fields, because other threads use its non-null value as a sign that the
+                 * fields are ready to use.
                  */
+                if (netcdfFileClass != null) {
+                    return;
+                }
                 try {
                     final Class<?> netcdfFactoryClass;
-                    netcdfFileClass    = Class.forName(UCAR_CLASSNAME);
+                    final Class<?> fileClass = Class.forName(UCAR_CLASSNAME);
                     netcdfFactoryClass = Class.forName(FACTORY_CLASSNAME);
                     canOpenFromPath    = netcdfFactoryClass.getMethod("canOpen", String.class);
                     if (canOpenFromPath.getReturnType() == Boolean.TYPE) {
@@ -456,13 +461,14 @@ public class NetcdfStoreProvider extends DataStoreProvider {
                          */
                         final Class<? extends Decoder> wrapper =
                                 Class.forName("org.apache.sis.storage.netcdf.ucar.DecoderWrapper").asSubclass(Decoder.class);
-                        final Class<?>[] parameterTypes = new Class<?>[] {netcdfFileClass, GeometryLibrary.class, StoreListeners.class};
+                        final Class<?>[] parameterTypes = new Class<?>[] {fileClass, GeometryLibrary.class, StoreListeners.class};
                         createFromUCAR = wrapper.getConstructor(parameterTypes);
                         parameterTypes[0] = String.class;
                         createFromPath = wrapper.getConstructor(parameterTypes);
                         parameterTypes[0] = Path.class;
                         createFromNioPath = wrapper.getConstructor(parameterTypes);
-                        return;                                                                         // Success
+                        netcdfFileClass = fileClass;            // Shall be last (see above comment).
+                        return;                                 // Success
                     }
                 } catch (ClassNotFoundException e) {
                     /*

@@ -152,6 +152,7 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
      * @param  listeners  where to send the warnings.
      * @throws IOException if an error occurred while opening the netCDF file.
      */
+    @SuppressWarnings("LeakingThisInConstructor")
     public DecoderWrapper(final String filename, final GeometryLibrary geomlib, final StoreListeners listeners)
             throws IOException
     {
@@ -177,6 +178,7 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
      * @param  listeners  where to send the warnings.
      * @throws IOException if an error occurred while opening the netCDF file.
      */
+    @SuppressWarnings("LeakingThisInConstructor")
     public DecoderWrapper(final Path path, final GeometryLibrary geomlib, final StoreListeners listeners)
             throws IOException
     {
@@ -744,11 +746,12 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     @Override
     public void close(final DataStore lock) throws IOException {
         synchronized (lock) {
-            if (features != null) {
-                features.close();
-                features = null;
+            try (NetcdfFile toClose = file) {
+                if (features != null) {
+                    features.close();
+                    features = null;
+                }
             }
-            file.close();
         }
     }
 
