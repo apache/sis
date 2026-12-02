@@ -82,9 +82,16 @@ sealed interface Nearest {
      */
     static Nearest of(final Geometry geometry) {
         return switch (geometry) {
-            case Point      cdt -> new Balls(cdt.getPosition(), cdt.getPosition(), 0, 0, cdt);
-            case Sphere     cdt -> new Balls(cdt.getCenter(), cdt.getCenter(), cdt.getRadius(), cdt.getRadius(), cdt);
-            case Capsule    cdt -> new Balls(cdt.getDataPoints().getPosition(0), cdt.getDataPoints().getPosition(1),
+            case Point cdt -> {
+                final Vector<?> position = cdt.getPosition().copy(DataType.DOUBLE);
+                yield new Balls(position, position, 0, 0, cdt);
+            }
+            case Sphere cdt -> {
+                final Vector<?> center = cdt.getCenter().copy(DataType.DOUBLE);
+                yield new Balls(center, center, cdt.getRadius(), cdt.getRadius(), cdt);
+            }
+            case Capsule    cdt -> new Balls(cdt.getDataPoints().getPosition(0).copy(DataType.DOUBLE),
+                                             cdt.getDataPoints().getPosition(1).copy(DataType.DOUBLE),
                                              cdt.getRadiusBottom(), cdt.getRadiusTop(), cdt);
             case BBox       cdt -> Box.of(cdt);
             case OBBox      cdt -> Box.of(cdt);
@@ -98,8 +105,8 @@ sealed interface Nearest {
      * The union of the balls whose centers and radii are interpolated between two ends.
      * A sphere has the same center at both ends, a point has also a radius of zero.
      *
-     * @param start        center of the ball at the start.
-     * @param end          center of the ball at the end.
+     * @param start        center of the ball at the start, with double values.
+     * @param end          center of the ball at the end, with double values.
      * @param startRadius  radius of the ball at the start.
      * @param endRadius    radius of the ball at the end.
      * @param geometry     the point, sphere or capsule.
@@ -123,7 +130,7 @@ sealed interface Nearest {
          * @return center of the ball.
          */
         Vector<?> center(final double t) {
-            return start.copy(DataType.DOUBLE).lerp(end, t);
+            return start.lerp(end, t);
         }
 
         /**
@@ -172,7 +179,7 @@ sealed interface Nearest {
          * @return ratio from 0 at the start to 1 at the end.
          */
         double nearestRatio(final Vector<?> position) {
-            final Vector<?> axis = end.copy(DataType.DOUBLE).subtract(start);
+            final Vector<?> axis = end.subtract(start);
             final double l2 = axis.lengthSquare();
             if (l2 == 0) {
                 return 0;
@@ -204,7 +211,7 @@ sealed interface Nearest {
             if (!Double.isNaN(exact)) {
                 return exact;
             }
-            final Vector<?> axis = end.copy(DataType.DOUBLE).subtract(start);
+            final Vector<?> axis = end.subtract(start);
             if (axis.lengthSquare() == 0) {
                 return 0;
             }
@@ -341,8 +348,8 @@ sealed interface Nearest {
     /**
      * A box of any orientation.
      *
-     * @param center     center of the box.
-     * @param axes       unit vectors along the edges of the box, orthogonal to each other.
+     * @param center     center of the box, with double values.
+     * @param axes       unit vectors along the edges of the box, orthogonal to each other, with double values.
      * @param halfSizes  half of the size of the box along each axis.
      * @param geometry   the {@link BBox} or {@link OBBox}.
      */
@@ -387,7 +394,7 @@ sealed interface Nearest {
                 halfSizes[i] = axes[i].length();
                 axes[i] = axes[i].copy(DataType.DOUBLE).normalize();
             }
-            return new Box(box.getCenter(), axes, halfSizes, box);
+            return new Box(box.getCenter().copy(DataType.DOUBLE), axes, halfSizes, box);
         }
 
         @Override
@@ -416,7 +423,7 @@ sealed interface Nearest {
             final int count = 1 << axes.length;
             final List<Vector<?>> corners = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
-                Vector<?> corner = center.copy(DataType.DOUBLE);
+                Vector<?> corner = center;
                 for (int k = 0; k < axes.length; k++) {
                     corner = corner.combine(1, axes[k], ((i & (1 << k)) != 0) ? halfSizes[k] : -halfSizes[k]);
                 }
@@ -460,7 +467,7 @@ sealed interface Nearest {
         /**
          * An axis which may separate two boxes.
          *
-         * @param direction  unit direction of the axis.
+         * @param direction  unit direction of the axis, with double values.
          * @param axis       index of the axis of the first box normal to its faces or parallel to its edges, or -1.
          * @param otherAxis  index of the axis of the other box normal to its faces or parallel to its edges, or -1.
          */
@@ -519,7 +526,7 @@ sealed interface Nearest {
          */
         double overlap(final Box other, final SeparatingAxis axis) {
             final Vector<?> direction = axis.direction();
-            final double between = other.center.copy(DataType.DOUBLE).subtract(center).dot(direction);
+            final double between = other.center.subtract(center).dot(direction);
             return projectedRadius(direction) + other.projectedRadius(direction) - Math.abs(between);
         }
 
@@ -561,7 +568,7 @@ sealed interface Nearest {
          * @return the position.
          */
         Vector<?> world(final double[] local) {
-            Vector<?> position = center.copy(DataType.DOUBLE);
+            Vector<?> position = center;
             for (int k = 0; k < axes.length; k++) {
                 position = position.combine(1, axes[k], local[k]);
             }

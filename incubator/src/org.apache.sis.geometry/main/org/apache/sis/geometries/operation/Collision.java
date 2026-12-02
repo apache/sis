@@ -206,7 +206,7 @@ public final class Collision {
         for (int i = 0; i < depths.length; i++) {
             if (depths[i] >= threshold) {
                 // Halfway between the deepest point of the sphere and the boundary of the plane.
-                final Vector<?> point = centers.get(i).copy(DataType.DOUBLE).combine(1, normal, depths[i] / 2 - radii[i]);
+                final Vector<?> point = centers.get(i).combine(1, normal, depths[i] / 2 - radii[i]);
                 sum = (sum == null) ? point : sum.add(point);
                 count++;
             }
@@ -299,13 +299,13 @@ public final class Collision {
         {
             return deepest;
         }
-        final Vector<?> axis = balls.end().copy(DataType.DOUBLE).subtract(balls.start());
-        final Vector<?> otherAxis = other.end().copy(DataType.DOUBLE).subtract(other.start());
+        final Vector<?> axis = balls.end().subtract(balls.start());
+        final Vector<?> otherAxis = other.end().subtract(other.start());
         if (isParallel(axis, otherAxis)) {
             // Ratios on the other axis of the projections of the two ends of the balls axis.
             final double l2 = otherAxis.lengthSquare();
-            final double s0 = balls.start().copy(DataType.DOUBLE).subtract(other.start()).dot(otherAxis) / l2;
-            final double s1 = balls.end()  .copy(DataType.DOUBLE).subtract(other.start()).dot(otherAxis) / l2;
+            final double s0 = balls.start().subtract(other.start()).dot(otherAxis) / l2;
+            final double s1 = balls.end()  .subtract(other.start()).dot(otherAxis) / l2;
             if (s1 != s0) {
                 final double t0 = -s0 / (s1 - s0);
                 final double t1 = (1 - s0) / (s1 - s0);
@@ -355,7 +355,7 @@ public final class Collision {
                         face = k;
                     }
                 }
-                final Vector<?> axis = box.axes()[face].copy(DataType.DOUBLE);
+                final Vector<?> axis = box.axes()[face];
                 return (local[face] < 0) ? axis.negate() : axis;
             }
             case Nearest.Balls other -> {
@@ -380,8 +380,8 @@ public final class Collision {
      * @return unit direction from the first balls toward the second.
      */
     private static Vector<?> crossing(final Nearest.Balls other, final Nearest.Balls balls) {
-        final Vector<?> axis = balls.end().copy(DataType.DOUBLE).subtract(balls.start());
-        final Vector<?> otherAxis = other.end().copy(DataType.DOUBLE).subtract(other.start());
+        final Vector<?> axis = balls.end().subtract(balls.start());
+        final Vector<?> otherAxis = other.end().subtract(other.start());
         final int dimension = axis.getDimension();
         if (dimension == 3) {
             if (!isParallel(otherAxis, axis)) {
@@ -431,8 +431,8 @@ public final class Collision {
                 best = axis;
             }
         }
-        final Vector<?> between = other.center().copy(DataType.DOUBLE).subtract(box.center());
-        Vector<?> normal = best.direction().copy(DataType.DOUBLE);
+        final Vector<?> between = other.center().subtract(box.center());
+        Vector<?> normal = best.direction();
         if (between.dot(normal) < 0) {
             normal = normal.negate();
         }
@@ -462,7 +462,7 @@ public final class Collision {
         final double[] depths = new double[corners.size()];
         double deepest = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < depths.length; i++) {
-            depths[i] = reference.halfSizes()[face] - corners.get(i).copy(DataType.DOUBLE).subtract(reference.center()).dot(normal);
+            depths[i] = reference.halfSizes()[face] - corners.get(i).subtract(reference.center()).dot(normal);
             deepest = Math.max(deepest, depths[i]);
         }
         final double threshold = deepest - FLATNESS * Vector.of(incident.halfSizes()).length();
