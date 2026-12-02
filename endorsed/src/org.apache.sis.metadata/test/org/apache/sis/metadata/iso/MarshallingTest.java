@@ -43,7 +43,6 @@ import org.opengis.metadata.extent.*;
 import org.opengis.metadata.identification.*;
 import org.opengis.metadata.maintenance.*;
 import org.opengis.metadata.spatial.*;
-import org.opengis.geometry.primitive.Point;
 import org.apache.sis.metadata.iso.citation.*;
 import org.apache.sis.metadata.iso.constraint.*;
 import org.apache.sis.metadata.iso.content.*;
@@ -68,6 +67,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.metadata.xml.TestUsingFile;
 import org.apache.sis.util.iso.DefaultRecordSchemaTest;
+
+// Specific to the geoapi-4.0 branch:
+import org.opengis.geometry.Point;
 
 
 /**
