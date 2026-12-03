@@ -192,7 +192,7 @@ final class ImageResource extends TiledGridCoverageResource implements StoreReso
      */
     final GridGeometry setPyramidLevelOf(GridGeometry base) throws DataStoreException, TransformException {
         if (base == null) {
-            return gridGeometry = getGridGeometryWithDefaults();
+            return gridGeometry = getDomainWithDefaults();
         }
         if (!gridGeometry.isDefined(GridGeometry.GRID_TO_CRS)) {
             final GridExtent levelExtent = gridGeometry.getExtent();

@@ -743,7 +743,7 @@ public abstract class Variable extends Node {
                  * If they do not match, then there is a scale factor between the two that
                  * needs to be applied.
                  */
-                GridGeometry grid = info.getGridGeometry(decoder);
+                GridGeometry grid = info.getDomain(decoder);
                 if (grid != null) {
                     if (grid.isDefined(GridGeometry.EXTENT)) {
                         GridExtent extent = grid.getExtent();

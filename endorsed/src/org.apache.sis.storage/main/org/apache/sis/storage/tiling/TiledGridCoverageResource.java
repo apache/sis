@@ -173,7 +173,7 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
      * is set to a grid geometry with a resolution of 1. The corresponding "grid to <abbr>CRS</abbr>"
      * (an identity transform) is added only if an engineering <abbr>CRS</abbr> for the grid can be built.
      *
-     * @see #getGridGeometryWithDefaults()
+     * @see #getDomainWithDefaults()
      */
     private GridGeometry gridGeometryWithDefaults;
 
@@ -529,7 +529,7 @@ check:  if (dataType.isInteger()) {
                     try {
                         TiledGridCoverageResource c = pyramid.forPyramidLevel(level);
                         if (c != null) {
-                            return c.getGridGeometryWithDefaults().getResolution(false);
+                            return c.getDomainWithDefaults().getResolution(false);
                         }
                     } catch (DataStoreException e) {
                         throw new BackingStoreException(e);
@@ -784,7 +784,7 @@ check:  if (dataType.isInteger()) {
              */
             final int[] tileSize = getTileSize();
             final int dimension = tileSize.length;          // May be shorter than the grid geometry dimension.
-            GridGeometry gridGeometry = getGridGeometryWithDefaults();
+            GridGeometry gridGeometry = getDomainWithDefaults();
             if ((domain == null || domain.getDimension() == dimension) && gridGeometry.getDimension() > dimension) {
                 gridGeometry = gridGeometry.selectDimensions(ArraysExt.range(0, dimension));
             }
@@ -1311,7 +1311,7 @@ check:  if (dataType.isInteger()) {
                     bestFit = c;
                     level++;
                     if (request != null) {
-                        final double[] resolution = c.getGridGeometryWithDefaults().getResolution(true);
+                        final double[] resolution = c.getDomainWithDefaults().getResolution(true);
                         if (!(request[xDimension] < resolution[xDimension] ||  // Use `!` for catching NaN.
                               request[yDimension] < resolution[yDimension])) break;
                     }
@@ -1535,7 +1535,7 @@ check:  if (dataType.isInteger()) {
      * @see #getTileMatrixSets()
      */
     protected List<Pyramid> getPyramids() throws DataStoreException {
-        final GridGeometry gridGeometry = getGridGeometryWithDefaults();
+        final GridGeometry gridGeometry = getDomainWithDefaults();
         if (gridGeometry.isDefined(GridGeometry.EXTENT | GridGeometry.RESOLUTION)) {
             if (isTiled(gridGeometry.getExtent())) {
                 return List.of(new Pyramid() {
@@ -1563,8 +1563,10 @@ check:  if (dataType.isInteger()) {
      *
      * @return grid geometry potentially completed with the addition of resolution and engineering <abbr>CRS</abbr>.
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
+     *
+     * @since SIS 1.8
      */
-    protected GridGeometry getGridGeometryWithDefaults() throws DataStoreException {
+    protected GridGeometry getDomainWithDefaults() throws DataStoreException {
         synchronized (getSynchronizationLock()) {
             GridGeometry gridGeometry = gridGeometryWithDefaults;
             if (gridGeometry == null) {
@@ -1576,6 +1578,17 @@ check:  if (dataType.isInteger()) {
             }
             return gridGeometry;
         }
+    }
+
+    /**
+     * @deprecated Renamed {@link #getDomainWithDefaults()} for consistency.
+     *
+     * @return grid geometry potentially completed with the addition of resolution and engineering <abbr>CRS</abbr>.
+     * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
+     */
+    @Deprecated(since="1.8")
+    protected final GridGeometry getGridGeometryWithDefaults() throws DataStoreException {
+        return getDomainWithDefaults();
     }
 
     /**
@@ -1685,7 +1698,7 @@ check:  if (dataType.isInteger()) {
          * @throws DataStoreException if an error occurred while creating the resource.
          *
          * @see #getAvailableResolutions()
-         * @see #getGridGeometryWithDefaults()
+         * @see #getDomainWithDefaults()
          */
         TiledGridCoverageResource forPyramidLevel(int level) throws DataStoreException;
 

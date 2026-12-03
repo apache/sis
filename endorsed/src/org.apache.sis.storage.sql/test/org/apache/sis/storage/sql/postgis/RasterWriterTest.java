@@ -62,7 +62,7 @@ public final class RasterWriterTest extends TestCase {
         final var writer = new RasterWriter(null);
         final var buffer = new ByteArrayOutputStream(test.length);
         final ChannelDataOutput output = test.output(buffer);
-        writer.setGridToCRS(TestRaster.getGridGeometry());
+        writer.setGridToCRS(TestRaster.getDomain());
         writer.write(raster, output);
         output.flush();
         assertArrayEquals(test.getEncoded(), buffer.toByteArray());

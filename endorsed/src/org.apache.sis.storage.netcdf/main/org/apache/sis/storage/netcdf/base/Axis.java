@@ -882,15 +882,15 @@ public final class Axis extends NamedElement {
         } finally {
             handler.putAndUnlock(tr);
         }
-        decoder.performance(Grid.class, "getGridGeometry", Resources.Keys.ComputeLocalizationGrid_2, time);
+        decoder.performance(Grid.class, "getDomain", Resources.Keys.ComputeLocalizationGrid_2, time);
         return tr;
     }
 
     /**
-     * Reports a non-fatal error that occurred while constructing the grid geometry. This method is invoked
-     * by methods that are themselves invoked (indirectly) by {@link Grid#getGridGeometry(Decoder)}, which
-     * is invoked by {@link Variable#getGridGeometry()}. We pretend that the warning come from the latter
-     * since it is a bit closer to a public API.
+     * Reports a non-fatal error that occurred while constructing the grid geometry.
+     * This method is invoked by methods that are themselves invoked (indirectly) by
+     * {@link Grid#getDomain(Decoder)}, which is invoked by {@link Variable#getGridGeometry()}.
+     * We pretend that the warning come from the latter since it is a bit closer to a public API.
      *
      * @param  exception  the exception that occurred, or {@code null} if none.
      * @param  key        one or {@link Errors.Keys} constants.

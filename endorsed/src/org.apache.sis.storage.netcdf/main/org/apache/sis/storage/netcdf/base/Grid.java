@@ -378,7 +378,7 @@ public abstract class Grid extends NamedElement {
      * @throws  IOException if an I/O operation was necessary but failed.
      * @throws  DataStoreException if the CRS cannot be constructed.
      */
-    final GridGeometry getGridGeometry(final Decoder decoder) throws IOException, DataStoreException {
+    final GridGeometry getDomain(final Decoder decoder) throws IOException, DataStoreException {
         if (!isGeometryDetermined) try {
             isGeometryDetermined = true;                    // Set now for avoiding new attempts if creation fail.
             /*
@@ -529,7 +529,7 @@ findFree:       for (int srcDim : axis.gridDimensionIndices) {                  
             }
             geometry = new GridGeometry(getExtent(axes), anchor, gridToCRS, crs);
         } catch (FactoryException | TransformException | RuntimeException ex) {
-            canNotCreate(decoder, "getGridGeometry", Resources.Keys.CanNotCreateGridGeometry_3, ex);
+            canNotCreate(decoder, "getDomain", Resources.Keys.CanNotCreateGridGeometry_3, ex);
         }
         return geometry;
     }
@@ -537,7 +537,7 @@ findFree:       for (int srcDim : axis.gridDimensionIndices) {                  
     /**
      * Returns whether we computed a "grid to CRS" transform relative to pixel center or pixel corner.
      * The default value is {@link PixelInCell#CELL_CENTER}, but may be modified after invocation of
-     * {@link #getGridGeometry(Decoder)}.
+     * {@link #getDomain(Decoder)}.
      */
     final PixelInCell getAnchor() {
         return anchor;
@@ -546,7 +546,7 @@ findFree:       for (int srcDim : axis.gridDimensionIndices) {                  
     /**
      * Logs a warning about a CRS or grid geometry that cannot be created.
      *
-     * @param  caller  one of {@code "getCRSFromAxes"} or {@code "getGridGeometry"}.
+     * @param  caller  one of {@code "getCRSFromAxes"} or {@code "getDomain"}.
      * @param  key     one of {@link Resources.Keys#CanNotCreateCRS_3} or {@link Resources.Keys#CanNotCreateGridGeometry_3}.
      */
     private void canNotCreate(final Decoder decoder, final String caller, final short key, final Exception ex) {

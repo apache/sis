@@ -199,7 +199,7 @@ class WritableStore extends WorldFileStore {
      * @throws IncompatibleResourceException if the "grid to CRS" is not affine,
      *         or if a different grid geometry already exists.
      *
-     * @see #getGridGeometry(int)
+     * @see #getDomain(int)
      */
     @Override
     String setGridGeometry(final int index, GridGeometry gg)
@@ -216,7 +216,7 @@ class WritableStore extends WorldFileStore {
          * must be identical to the existing one, in which case there is nothing to do.
          */
         if (index != MAIN_IMAGE || isMultiImages() > 1) {
-            if (!getGridGeometry(MAIN_IMAGE).equals(gg, ComparisonMode.COMPATIBILITY)) {
+            if (!getDomain(MAIN_IMAGE).equals(gg, ComparisonMode.COMPATIBILITY)) {
                 String message = resources().getString(Resources.Keys.IncompatibleGridGeometry);
                 throw new IncompatibleResourceException(message).addAspect("gridGeometry");
             }
@@ -272,7 +272,7 @@ writeCoeffs:    for (int i=0;; i++) {
      */
     @Override
     WorldFileResource createImageResource(final int index) throws DataStoreException, URISyntaxException, IOException {
-        return new WritableResource(this, listeners, index, getGridGeometry(index));
+        return new WritableResource(this, listeners, index, getDomain(index));
     }
 
     /**
@@ -299,7 +299,7 @@ writeCoeffs:    for (int i=0;; i++) {
              */
             GridGeometry domain = null;
             if (numImages != 0) {
-                domain = getGridGeometry(MAIN_IMAGE);
+                domain = getDomain(MAIN_IMAGE);
             }
             final GridCoverage coverage = ((GridCoverageResource) resource).read(domain, null);
             if (domain == null) {

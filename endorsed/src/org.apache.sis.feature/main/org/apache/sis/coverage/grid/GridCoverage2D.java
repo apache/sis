@@ -66,7 +66,7 @@ import org.opengis.coverage.CannotEvaluateException;
  * The only restriction is that the {@linkplain GridGeometry#getExtent() grid extent} has a
  * {@linkplain GridExtent#getSize(int) size} equals to 1 in all dimensions except two of them.
  *
- * <h2>Example</h2>
+ * <p><b>Example</b>
  * A remote sensing image may be valid only over some time range
  * (the temporal period of the satellite passing over observed area).
  * Envelopes for such grid coverage can have three dimensions:
@@ -74,17 +74,16 @@ import org.opengis.coverage.CannotEvaluateException;
  * and a third dimension for start time and end time (temporal extent along <var>t</var>).
  * This "two-dimensional" grid coverage can have any number of columns along <var>x</var> axis
  * and any number of rows along <var>y</var> axis, but only one plan along <var>t</var> axis.
- * This single plan can have a lower bound (the start time) and an upper bound (the end time).
+ * This single plan can have a lower bound (the start time) and an upper bound (the end time).</p>
  *
- * <h2>Image size and location</h2>
+ * <h2>Domain and ranges of a two-dimensional coverage</h2>
  * The {@linkplain RenderedImage#getWidth() image width} and {@linkplain RenderedImage#getHeight() height}
  * must be equal to the {@linkplain GridExtent#getSize(int) grid extent size} in the two dimensions of the slice.
  * However, the image origin ({@linkplain RenderedImage#getMinX() minimal x} and {@linkplain RenderedImage#getMinY() y}
  * values) does not need to be equal to the {@linkplain GridExtent#getLow(int) grid extent low values};
  * a translation will be applied as needed.
  *
- * <h2>Image bands</h2>
- * Each band in an image is represented as a {@link SampleDimension}.
+ * <p>Each band in an image is represented as a {@link SampleDimension}.</p>
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Johann Sorel (Geomatys)
@@ -119,7 +118,7 @@ public class GridCoverage2D extends GridCoverage {
      * dimension indices {@link #xDimension} and {@link #yDimension}. The same {@link AtomicReference}
      * instance may be shared with {@link #convertedView} and {@link #packedView}.
      *
-     * @see #getGridGeometry2D()
+     * @see #getDomain2D()
      */
     private final AtomicReference<GridGeometry> gridGeometry2D;
 
@@ -481,8 +480,10 @@ public class GridCoverage2D extends GridCoverage {
      *
      * @see #getDomain()
      * @see GridGeometry#selectDimensions(int[])
+     *
+     * @since SIS 1.8
      */
-    public GridGeometry getGridGeometry2D() {
+    public GridGeometry getDomain2D() {
         GridGeometry g = gridGeometry2D.get();
         if (g == null) {
             g = gridGeometry.selectDimensions(xDimension, yDimension);
@@ -492,6 +493,16 @@ public class GridCoverage2D extends GridCoverage {
             }
         }
         return g;
+    }
+
+    /**
+     * @deprecated Renamed {@link #getDomain2D()} for consistency.
+     *
+     * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
+     */
+    @Deprecated(since="1.8")
+    public GridGeometry getGridGeometry2D() {
+        return getDomain2D();
     }
 
     /**

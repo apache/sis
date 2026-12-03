@@ -2123,7 +2123,7 @@ final class ImageFileDirectory extends DataCube {
                          * which is the image at full resolution. Information about bands are also copied if compatible.
                          */
                         if (image.referencing == null) {
-                            final GridGeometry geometry = getGridGeometryWithDefaults();
+                            final GridGeometry geometry = getDomainWithDefaults();
                             final GridExtent fullExtent = geometry.getExtent();
                             final int dimension = fullExtent.getDimension();
                             final var scales    = new double[dimension];

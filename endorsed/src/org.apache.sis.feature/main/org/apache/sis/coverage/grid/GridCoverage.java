@@ -195,7 +195,7 @@ public abstract class GridCoverage extends BandedCoverage {
      * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
      */
     @Deprecated(since="1.8")
-    public GridGeometry getGridGeometry() {
+    public final GridGeometry getGridGeometry() {
         return getDomain();
     }
 
