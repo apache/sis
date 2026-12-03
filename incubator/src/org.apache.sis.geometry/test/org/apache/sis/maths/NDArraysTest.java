@@ -197,4 +197,15 @@ public class NDArraysTest {
         assertArrayEquals(new double[] {1.5, 100}, NDArrays.kMeans(array, 2, 10).toArrayDouble());
         assertArrayEquals(new double[] {0.5, 0.5,  10.5, 0.5}, NDArrays.kMeans(twoClusters(), 2, 10).toArrayDouble());
     }
+
+    /**
+     * Tests {@link Array#stream(boolean)} and {@link Array#toArray(long, long)} on an empty array.
+     */
+    @Test
+    public void testStreamEmpty() {
+        final Array array = NDArrays.of(3, new double[0]);
+        assertEquals(0, array.stream(false).count());
+        assertEquals(0, array.toArray().length);
+        assertEquals(0, array.toArray(0, 0).length);
+    }
 }
