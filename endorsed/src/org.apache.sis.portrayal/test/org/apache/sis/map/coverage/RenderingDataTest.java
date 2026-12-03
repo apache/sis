@@ -172,7 +172,7 @@ public final class RenderingDataTest extends TestCase {
          * Because the ROI is in the middle of the data domain,
          * the envelope center should be invariant.
          */
-        GridGeometry domain = resource.getGridGeometry();
+        GridGeometry domain = resource.getDomain();
         final var zoomArea = new GeneralEnvelope(domain.getEnvelope());
         for (int i = 0; i < RenderingData.BIDIMENSIONAL; i++) {
             final double margin = zoomArea.getSpan (i) / 4;

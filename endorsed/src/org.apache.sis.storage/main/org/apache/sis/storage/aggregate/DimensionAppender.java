@@ -73,7 +73,7 @@ final class DimensionAppender implements GridCoverageResource {
      * The grid geometry with dimensions appended.
      * Created when first requested.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private volatile GridGeometry gridGeometry;
 
@@ -155,10 +155,10 @@ final class DimensionAppender implements GridCoverageResource {
      * Returns the grid geometry of the original resource augmented with the dimensions to append.
      */
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         GridGeometry gg = gridGeometry;
         if (gg == null) try {
-            gg = new GridGeometry(source.getGridGeometry(), dimToAdd);
+            gg = new GridGeometry(source.getDomain(), dimToAdd);
             gridGeometry = gg;
         } catch (FactoryException | RuntimeException e) {
             throw new DataStoreReferencingException(e.getMessage(), e);

@@ -108,7 +108,7 @@ public final class RasterResource extends AbstractGridCoverageResource implement
      * The grid geometry (size, CRS…) of the {@linkplain #data} cube.
      * This defines the "domain" in "coverage function" terminology.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private final GridGeometry gridGeometry;
 
@@ -385,8 +385,7 @@ public final class RasterResource extends AbstractGridCoverageResource implement
 
     /**
      * Invoked the first time that {@link #getMetadata()} is invoked. Computes metadata based on information
-     * provided by {@link #getIdentifier()}, {@link #getGridGeometry()}, {@link #getSampleDimensions()} and
-     * variable names.
+     * provided by {@link #getIdentifier()}, {@link #getDomain()}, {@link #getSampleDimensions()} and variable names.
      *
      * @throws DataStoreException if an error occurred while reading metadata from this resource.
      */
@@ -419,7 +418,7 @@ public final class RasterResource extends AbstractGridCoverageResource implement
      * @return extent of grid coordinates together with their mapping to "real world" coordinates.
      */
     @Override
-    public GridGeometry getGridGeometry() {
+    public GridGeometry getDomain() {
         return gridGeometry;
     }
 

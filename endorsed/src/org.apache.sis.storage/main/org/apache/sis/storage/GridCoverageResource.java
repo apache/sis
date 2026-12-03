@@ -33,7 +33,7 @@ import org.apache.sis.util.ArraysExt;
  *
  * <ul class="verbose">
  *   <li>The function input is a position valid in the coverage <i>domain</i>. In the particular case of
- *       {@link GridCoverage}, the domain is described by a {@linkplain #getGridGeometry() grid geometry}.</li>
+ *       {@link GridCoverage}, the domain is described by a {@linkplain #getDomain() grid geometry}.</li>
  *   <li>The function output is a record of values in the coverage <i>range</i>. In the particular case of
  *       {@link GridCoverage}, the range is described by a list of {@linkplain #getSampleDimensions() sample dimensions}.</li>
  * </ul>
@@ -48,7 +48,7 @@ import org.apache.sis.util.ArraysExt;
 public interface GridCoverageResource extends DataSet {
     /**
      * Returns the spatiotemporal extent of this resource in its most natural coordinate reference system.
-     * The default implementation fetches this information from the {@linkplain #getGridGeometry() grid geometry},
+     * The default implementation fetches this information from the {@linkplain #getDomain() grid geometry},
      * if present.
      *
      * @return the spatiotemporal resource extent. May be absent if none or too costly to compute.
@@ -58,11 +58,21 @@ public interface GridCoverageResource extends DataSet {
      */
     @Override
     default Optional<Envelope> getEnvelope() throws DataStoreException {
-        final GridGeometry gg = getGridGeometry();
+        final GridGeometry gg = getDomain();
         if (gg != null && gg.isDefined(GridGeometry.ENVELOPE)) {
             return Optional.of(gg.getEnvelope());
         }
         return Optional.empty();
+    }
+
+    /**
+     * @deprecated Renamed {@link #getDomain()} for generalization.
+     *
+     * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
+     */
+    @Deprecated(since="1.8")
+    default GridGeometry getGridGeometry() throws DataStoreException {
+        return getDomain();
     }
 
     /**
@@ -93,8 +103,10 @@ public interface GridCoverageResource extends DataSet {
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      *
      * @see GridCoverage#getDomain()
+     *
+     * @since SIS 1.8
      */
-    GridGeometry getGridGeometry() throws DataStoreException;
+    GridGeometry getDomain() throws DataStoreException;
 
     /**
      * Returns the ranges of sample values together with the conversion from samples to real values.
@@ -136,7 +148,7 @@ public interface GridCoverageResource extends DataSet {
      * which is itself based on the order specified by <abbr>OGC</abbr> tile matrix specifications.
      *
      * <p>If the storage does not support pyramid, then the returned list contains a single element which
-     * is the {@linkplain #getGridGeometry() grid geometry} resolution, or an empty list if no resolution
+     * is the {@linkplain #getDomain() grid geometry} resolution, or an empty list if no resolution
      * is applicable to the coverage (e.g. because non-constant).</p>
      *
      * <p>Each element shall be an array with a length equals to the number of <abbr>CRS</abbr> dimensions.
@@ -157,7 +169,7 @@ public interface GridCoverageResource extends DataSet {
      * @since SIS 1.7
      */
     default List<double[]> getAvailableResolutions() throws DataStoreException {
-        final GridGeometry gg = getGridGeometry();
+        final GridGeometry gg = getDomain();
         if (gg != null && gg.isDefined(GridGeometry.RESOLUTION)) {      // Should never be null but we are paranoiac.
             final double[] resolution = gg.getResolution(false);
             if (!ArraysExt.allEquals(resolution, Double.NaN)) {

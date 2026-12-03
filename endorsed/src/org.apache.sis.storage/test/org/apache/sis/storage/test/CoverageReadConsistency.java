@@ -351,7 +351,7 @@ public abstract class CoverageReadConsistency<S extends DataStore> extends TestC
      */
     private void readAndCompareRandomRegions(final String label) throws DataStoreException {
         randomConfigureResource();
-        final GridGeometry gg = resource.getGridGeometry();
+        final GridGeometry gg = resource.getDomain();
         final int    dimension   = gg.getDimension();
         final long[] low         = new long[dimension];
         final long[] high        = new long[dimension];

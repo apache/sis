@@ -105,7 +105,7 @@ final class GridSlice implements Comparable<GridSlice> {
     {
         this.order    = order;
         this.resource = resource;
-        final GridGeometry  geometry  = resource.getGridGeometry();
+        final GridGeometry  geometry  = resource.getDomain();
         final MathTransform gridToCRS = geometry.getGridToCRS(CELL_ANCHOR);
         final MathTransform crsToGrid = gridToCRS.inverse();
         /*

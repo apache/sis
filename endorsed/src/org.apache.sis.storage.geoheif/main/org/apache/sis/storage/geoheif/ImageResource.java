@@ -88,7 +88,7 @@ final class ImageResource extends TiledGridCoverageResource implements StoreReso
     /**
      * The grid geometry of this grid coverage resource.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private GridGeometry gridGeometry;
 
@@ -211,7 +211,7 @@ final class ImageResource extends TiledGridCoverageResource implements StoreReso
      * coordinates to real world coordinates.
      */
     @Override
-    public final GridGeometry getGridGeometry() {
+    public final GridGeometry getDomain() {
         return gridGeometry;
     }
 

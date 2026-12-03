@@ -85,8 +85,8 @@ final class WritableSingleImageStore extends WritableStore implements WritableGr
      * and/or world auxiliary file has not been found.
      */
     @Override
-    public final GridGeometry getGridGeometry() throws DataStoreException {
-        return delegate().getGridGeometry();
+    public final GridGeometry getDomain() throws DataStoreException {
+        return delegate().getDomain();
     }
 
     /**

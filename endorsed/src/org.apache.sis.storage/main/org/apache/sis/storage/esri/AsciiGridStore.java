@@ -312,7 +312,7 @@ cellsize:       if (value != null) {
              * Read the auxiliary PRJ file after we finished parsing the header file.
              * A future version could skip this step if we add a non-standard "CRS" property in the header.
              */
-            readPRJ(AsciiGridStore.class, "getGridGeometry");
+            readPRJ(AsciiGridStore.class, "getDomain");
             gridGeometry = new GridGeometry(new GridExtent(width, height), anchor, MathTransforms.linear(gridToCRS), crs);
             /*
              * If there is any unprocessed properties, log a warning about them.
@@ -383,7 +383,7 @@ cellsize:       if (value != null) {
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      */
     @Override
-    public synchronized GridGeometry getGridGeometry() throws DataStoreException {
+    public synchronized GridGeometry getDomain() throws DataStoreException {
         readHeader();
         return gridGeometry;
     }

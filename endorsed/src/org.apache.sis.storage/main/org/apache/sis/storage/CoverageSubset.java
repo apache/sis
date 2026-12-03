@@ -63,7 +63,7 @@ final class CoverageSubset extends AbstractGridCoverageResource {
      * Sometime but not always the same as {@link #areaOfInterest}.
      * If {@link #reduction} is non-null, then this is the reduced grid geometry.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private GridGeometry gridGeometry;
 
@@ -163,7 +163,7 @@ final class CoverageSubset extends AbstractGridCoverageResource {
      *         or if the grid geometry cannot be clipped to the query area.
      */
     @Override
-    public synchronized GridGeometry getGridGeometry() throws DataStoreException {
+    public synchronized GridGeometry getDomain() throws DataStoreException {
         GridGeometry domain = gridGeometry;
         if (domain == null) {
             /*
@@ -171,7 +171,7 @@ final class CoverageSubset extends AbstractGridCoverageResource {
              * including margin expansion (if any), because data may not exist outside that area.
              * This requirement is specified by `GridClippingMode.STRICT`.
              */
-            domain = clip(source.getGridGeometry(), GridRoundingMode.NEAREST, GridClippingMode.STRICT);
+            domain = clip(source.getDomain(), GridRoundingMode.NEAREST, GridClippingMode.STRICT);
             if (reduction != null) {
                 domain = reduction.apply(domain);
             }
@@ -288,7 +288,7 @@ final class CoverageSubset extends AbstractGridCoverageResource {
             domain = reduction.reverse(domain);
         }
         if (domain == null) {
-            domain = source.getGridGeometry();
+            domain = source.getDomain();
         }
         /*
          * Relax the clipping mode because we would need to clip not inside the

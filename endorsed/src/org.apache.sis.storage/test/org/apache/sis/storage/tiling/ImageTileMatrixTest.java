@@ -74,7 +74,7 @@ public final class ImageTileMatrixTest extends TestCase {
                              NUM_SLICES  = 2;
 
     /**
-     * Value returned by {@link MockTiledResource#getGridGeometry()}.
+     * Value returned by {@link MockTiledResource#getDomain()}.
      * Shared by each test method since this value is unmodifiable.
      */
     private final GridGeometry gridGeometry;
@@ -291,7 +291,7 @@ public final class ImageTileMatrixTest extends TestCase {
          * Returns the same grid geometry for all mocks.
          */
         @Override
-        public GridGeometry getGridGeometry() {
+        public GridGeometry getDomain() {
             return gridGeometry;
         }
 

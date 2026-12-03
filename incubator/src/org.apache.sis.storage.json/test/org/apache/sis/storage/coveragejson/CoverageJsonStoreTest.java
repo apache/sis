@@ -70,7 +70,7 @@ public class CoverageJsonStoreTest {
             final GridCoverageResource gcr = (GridCoverageResource) candidate;
 
             { //test grid geometry
-                final GridGeometry result = gcr.getGridGeometry();
+                final GridGeometry result = gcr.getDomain();
 
                 assertEquals(4, result.getDimension());
 

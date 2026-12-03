@@ -546,7 +546,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
 
         try (final WritableCodeIterator iterator = target.createWritableIterator()) {
 
-            final GridGeometry sourceGrid = source.getGridGeometry();
+            final GridGeometry sourceGrid = source.getDomain();
             final CoordinateSystem cs = sourceGrid.getReferenceSystem().getCoordinateSystem();
 
             int cellDimensionId = -1;

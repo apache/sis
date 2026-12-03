@@ -363,7 +363,7 @@ public final class CoverageMosaicTest extends TestCase {
     @Test
     public void testReadWithSubsampling() throws DataStoreException {
         assertTrue(aggregation.setLoadingStrategy(RasterLoadingStrategy.AT_READ_TIME));
-        GridGeometry aoi = aggregation.getGridGeometry().derive().subgrid(null, new long[] {2, 3}).build();
+        GridGeometry aoi = aggregation.getDomain().derive().subgrid(null, new long[] {2, 3}).build();
         GridCoverage coverage = aggregation.read(aoi);
         assertEquals(ranges, coverage.getSampleDimensions());
         GridExtent extent = coverage.getDomain().getExtent();

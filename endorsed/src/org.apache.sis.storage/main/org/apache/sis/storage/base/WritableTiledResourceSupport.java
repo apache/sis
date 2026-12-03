@@ -62,7 +62,7 @@ public final class WritableTiledResourceSupport implements OverviewIterator {
      */
     public WritableTiledResourceSupport(final GridCoverageResource resource, final TileMatrixSet tiling) throws DataStoreException {
         this.resource = resource;
-        this.baseGrid = resource.getGridGeometry();
+        this.baseGrid = resource.getDomain();
         this.matrices = tiling.getTileMatrices().values().toArray(TileMatrix[]::new);
         index = matrices.length - 1;
     }

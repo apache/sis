@@ -126,14 +126,14 @@ public class ReaderTest extends TestCase {
     private void readAndVerify(final boolean tiled, final String filename) throws DataStoreException {
         try (GeoTiffStore ds = createStore(filename)) {
             final GridCoverageResource resource = assertInstanceOf(GridCoverageResource.class, assertSingleton(ds.components()));
-            assertInstanceOf(ProjectedCRS.class, resource.getGridGeometry().getReferenceSystem());
+            assertInstanceOf(ProjectedCRS.class, resource.getDomain().getReferenceSystem());
             if (!tiled) {
                 assertTrue(assertInstanceOf(TiledResource.class, resource).getTileMatrixSets().isEmpty());
                 return;
             }
             final String name = filename.substring(0, filename.lastIndexOf('.'));
             final TileMatrixSet pyramid = assertSingleton(assertInstanceOf(TiledResource.class, resource).getTileMatrixSets());
-            assertSame(resource.getGridGeometry().getReferenceSystem(), pyramid.getCoordinateReferenceSystem());
+            assertSame(resource.getDomain().getReferenceSystem(), pyramid.getCoordinateReferenceSystem());
             assertEquals(name + ":1:TMS", pyramid.getIdentifier().toString());
             assertFalse(pyramid.getEnvelope().isEmpty());
 
@@ -147,7 +147,7 @@ public class ReaderTest extends TestCase {
             assertEquals(name + ":1:TMS:L0", matrix.getIdentifier().toFullyQualifiedName().toString());
             assertEquals("TMS:L0", matrix.getIdentifier().toString());
             assertEquals(assertSingleton(matrices.keySet()), matrix.getIdentifier());
-            assertArrayEquals(resource.getGridGeometry().getResolution(false), matrix.getResolution());
+            assertArrayEquals(resource.getDomain().getResolution(false), matrix.getResolution());
             assertSame(TileStatus.OUTSIDE_EXTENT, matrix.getTileStatus(3, 0));
             assertSame(TileStatus.OUTSIDE_EXTENT, matrix.getTileStatus(0, 2));
             assertSame(TileStatus.UNKNOWN,        matrix.getTileStatus(0, 0));  // Because the tile has not yet been loaded.

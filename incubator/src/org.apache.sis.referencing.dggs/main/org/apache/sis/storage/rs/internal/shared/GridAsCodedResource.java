@@ -81,7 +81,7 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
         this.source = resource;
 
         //create matching reference grid geometry replacing the horizontal crs
-        final GridGeometry sourceGridGeometry = resource.getGridGeometry();
+        final GridGeometry sourceGridGeometry = resource.getDomain();
         final List<SingleCRS> singles = (List) ReferenceSystems.getSingleComponents(sourceGridGeometry.getReferenceSystem(), true);
         final List<CodedGeometry> parts = new ArrayList<>();
 
@@ -97,7 +97,7 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
         }
         gridGeometry = CodedGeometry.compound(parts.toArray(CodedGeometry[]::new));
 
-        Quantity<?> res = GridAsDiscreteGlobalGridResource.computeAverageResolution(resource.getGridGeometry());
+        Quantity<?> res = GridAsDiscreteGlobalGridResource.computeAverageResolution(resource.getDomain());
         DiscreteGlobalGridReferenceSystem.Coder coder = dggrs.createCoder();
         coder.setPrecision(res, null);
     }
@@ -145,12 +145,12 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
         } catch (FactoryException ex) {
             throw new DataStoreException(ex.getMessage(), ex);
         }
-        if (source.getGridGeometry().isDefined(GridGeometry.EXTENT | GridGeometry.GRID_TO_CRS)) {
+        if (source.getDomain().isDefined(GridGeometry.EXTENT | GridGeometry.GRID_TO_CRS)) {
             //append dimensions we did not have in the query and remove those we don't have
             //bug coverageQuery = source.getGridGeometry().derive().rounding(GridRoundingMode.ENCLOSING).subgrid(coverageQuery).build();
 
             try {
-                coverageQuery = smartIntersect(source.getGridGeometry(), coverageQuery);
+                coverageQuery = smartIntersect(source.getDomain(), coverageQuery);
             } catch (FactoryException ex) {
                 throw new DataStoreException(ex.getMessage(), ex);
             } catch (DisjointExtentException ex) {

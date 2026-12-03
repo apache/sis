@@ -147,7 +147,7 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
     public void testFileWithGDALEncoding() throws DataStoreException {
         try (NetcdfStore store = create("transverse-mercator-wrong-geotransform.nc")) {
             final var r = assertInstanceOf(GridCoverageResource.class, store.findResource("evi"));
-            final GridGeometry gg = r.getGridGeometry();
+            final GridGeometry gg = r.getDomain();
             assertEquals(3, gg.getDimension());
 
             final GridExtent extent = gg.getExtent();
@@ -195,7 +195,7 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
                 try (NetcdfStore store = new NetcdfStore(provider, new StorageConnector(file))) {
                     listenToWarnings(store);
                     final var r = assertInstanceOf(GridCoverageResource.class, assertSingleton(store.components()));
-                    assertExtentEquals(new long[2], new long[] {3, 2}, r.getGridGeometry().getExtent());
+                    assertExtentEquals(new long[2], new long[] {3, 2}, r.getDomain().getExtent());
                     /*
                      * Verify the sum of all values instead of individual values,
                      * because the row order depends on the direction of latitude axis.

@@ -472,7 +472,7 @@ public class GridCoverage2D extends GridCoverage {
 
     /**
      * Returns the two-dimensional part of this grid geometry.
-     * If the {@link #getDomain() complete geometry} is already two-dimensional,
+     * If the {@linkplain #getDomain() complete domain} is already two-dimensional,
      * then this method returns the same geometry. Otherwise it returns a geometry for the two first
      * axes having a {@linkplain GridExtent#getSize(int) size} greater than 1 in the grid envelope.
      * Note that those axes are guaranteed to appear in the same order as in the complete geometry.

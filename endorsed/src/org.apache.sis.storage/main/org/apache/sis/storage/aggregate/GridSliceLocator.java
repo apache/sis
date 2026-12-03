@@ -44,7 +44,7 @@ final class GridSliceLocator {
      * The {@link #sliceLows}, {@link #sliceHighs} and {@link GridSlice#offset}
      * arrays are expressed in units of cells of this grid geometry.
      *
-     * @see ConcatenatedGridResource#getGridGeometry()
+     * @see ConcatenatedGridResource#getDomain()
      */
     final GridGeometry gridGeometry;
 

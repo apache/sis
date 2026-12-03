@@ -224,7 +224,7 @@ final class RawRasterStore extends RasterStore {
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      */
     @Override
-    public synchronized GridGeometry getGridGeometry() throws DataStoreException {
+    public synchronized GridGeometry getDomain() throws DataStoreException {
         if (reader == null) try {
             readHeader();
         } catch (URISyntaxException | IOException e) {
@@ -442,7 +442,7 @@ final class RawRasterStore extends RasterStore {
                 throw missingProperty(header, keyword);
             }
         }
-        readPRJ(RawRasterStore.class, "getGridGeometry");
+        readPRJ(RawRasterStore.class, "getDomain");
         final GridGeometry gg = new GridGeometry(new GridExtent(ncols, nrows), CELL_ANCHOR,
                 new AffineTransform2D(xdim, 0, 0, -ydim, ulxmap, ulymap), crs);
         /*

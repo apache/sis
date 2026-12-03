@@ -194,7 +194,7 @@ final class ConcatenatedGridCoverage extends GridCoverage {
                 for (int i=0; i<count; i++) {
                     final int j = selection[i];
                     final GridSlice slice = locator.slices[j];
-                    candidates[i] = slice.resource.getGridGeometry();
+                    candidates[i] = slice.resource.getDomain();
                 }
             } catch (DataStoreException | TransformException e) {
                 throw new CannotEvaluateException(Resources.format(Resources.Keys.CanNotSelectSlice), e);

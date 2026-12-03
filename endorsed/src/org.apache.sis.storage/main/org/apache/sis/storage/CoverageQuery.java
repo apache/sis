@@ -215,7 +215,7 @@ public class CoverageQuery extends Query implements Cloneable, Serializable {
      */
     final DimensionalityReduction getAxisSelection(final GridCoverageResource source) throws DataStoreException {
         if (reduction != null) {
-            DimensionalityReduction r = reduction.apply(source.getGridGeometry());
+            DimensionalityReduction r = reduction.apply(source.getDomain());
             if (!r.isIdentity()) return r;
         }
         return null;

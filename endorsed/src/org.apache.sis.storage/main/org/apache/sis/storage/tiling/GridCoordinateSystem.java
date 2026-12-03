@@ -48,7 +48,7 @@ public enum GridCoordinateSystem {
      * and represented by a {@link GridCoverageResource}.
      * The origin with (0, 0, …) coordinates is often (but not necessarily) the upper-left corner of the whole file.
      *
-     * @see GridCoverageResource#getGridGeometry()
+     * @see GridCoverageResource#getDomain()
      */
     RESOURCE,
 

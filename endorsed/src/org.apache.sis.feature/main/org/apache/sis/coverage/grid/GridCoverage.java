@@ -180,7 +180,7 @@ public abstract class GridCoverage extends BandedCoverage {
      * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
      *
      * @see #gridGeometry
-     * @see org.apache.sis.storage.GridCoverageResource#getGridGeometry()
+     * @see org.apache.sis.storage.GridCoverageResource#getDomain()
      *
      * @since SIS 1.8
      */

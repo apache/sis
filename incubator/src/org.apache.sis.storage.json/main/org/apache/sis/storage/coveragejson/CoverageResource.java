@@ -153,7 +153,7 @@ final class CoverageResource extends AbstractGridCoverageResource {
     }
 
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         return gridGeometry;
     }
 

@@ -137,7 +137,7 @@ public class MemoryGridCoverageResource extends AbstractGridCoverageResource {
      * @return extent of grid coordinates together with their mapping to "real world" coordinates.
      */
     @Override
-    public GridGeometry getGridGeometry() {
+    public GridGeometry getDomain() {
         return coverage.getDomain();
     }
 

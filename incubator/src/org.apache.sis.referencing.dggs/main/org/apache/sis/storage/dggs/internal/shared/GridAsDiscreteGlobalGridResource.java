@@ -60,13 +60,13 @@ public final class GridAsDiscreteGlobalGridResource extends AbstractResource imp
     public GridAsDiscreteGlobalGridResource(DiscreteGlobalGridReferenceSystem dggrs, GridCoverageResource resource)
             throws DataStoreException, IncommensurableException, TransformException {
         super(null);
-        if (resource.getGridGeometry().getDimension() != 2) {
+        if (resource.getDomain().getDimension() != 2) {
             throw new IllegalArgumentException("Only 2D coverage resources are supported. Use GridAsReferencedGridResource for N dimensions.");
         }
         this.source = resource;
         this.gridGeometry = DiscreteGlobalGridGeometry.unstructured(dggrs, null, null);
 
-        Quantity<?> res = computeAverageResolution(resource.getGridGeometry());
+        Quantity<?> res = computeAverageResolution(resource.getDomain());
         DiscreteGlobalGridReferenceSystem.Coder coder = dggrs.createCoder();
         coder.setPrecision(res, null);
         maxLevel = coder.getPrecisionLevel();

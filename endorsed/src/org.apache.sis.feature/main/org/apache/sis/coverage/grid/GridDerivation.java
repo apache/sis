@@ -510,7 +510,7 @@ public class GridDerivation {
      *     class MyDataStorage extends GridCoverageResource {
      *         @Override
      *         public GridCoverage read(GridGeometry domain, int... range) throws DataStoreException {
-     *             GridDerivation change = getGridGeometry().derive().subgrid(domain);
+     *             GridDerivation change = getDomain().derive().subgrid(domain);
      *             GridExtent toRead = change.buildExtent();
      *             long[] subsampling = change.getSubsampling());
      *             // Do reading here.

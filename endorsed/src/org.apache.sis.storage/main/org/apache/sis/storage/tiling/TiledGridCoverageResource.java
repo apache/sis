@@ -76,7 +76,7 @@ import org.opengis.coverage.CannotEvaluateException;
  * Subclasses need to implement the following methods:
  *
  * <ul>
- *   <li>{@link #getGridGeometry()}</li>
+ *   <li>{@link #getDomain()}</li>
  *   <li>{@link #getSampleDimensions()}</li>
  *   <li>{@link #getTileSize()}</li>
  *   <li>{@link #getSampleModel(int[])} (optional but recommended)</li>
@@ -168,7 +168,7 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
     /**
      * Grid geometry with the addition of a default resolution if the latter was missing.
      * In the normal situation where this {@code TiledGridCoverageResource} is georeferenced,
-     * the value of this field should be identical to the value returned by {@link #getGridGeometry()}.
+     * the value of this field should be identical to the value returned by {@link #getDomain()}.
      * However, if the latter has no resolution, no transform and no <abbr>CRS</abbr>, then this field
      * is set to a grid geometry with a resolution of 1. The corresponding "grid to <abbr>CRS</abbr>"
      * (an identity transform) is added only if an engineering <abbr>CRS</abbr> for the grid can be built.
@@ -211,7 +211,7 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
     /**
      * Returns whether a resource with the given extent contains more than one tile.
      *
-     * @param  extent  value of {@code getGridGeometry().getExtent()}.
+     * @param  extent  value of {@code getDomain().getExtent()}.
      * @return whether a resource with the given extent contains more than one tile.
      * @throws DataStoreException if an error occurred while fetching the tile size.
      */
@@ -588,7 +588,7 @@ check:  if (dataType.isInteger()) {
     public class Subset {
         /**
          * The full size of the coverage in the enclosing {@link TiledGridCoverageResource}.
-         * This is taken from {@link #getGridGeometry()} and does not take sub-sampling in account.
+         * This is taken from {@link #getDomain()} and does not take sub-sampling in account.
          */
         final GridExtent sourceExtent;
 
@@ -604,7 +604,7 @@ check:  if (dataType.isInteger()) {
         /**
          * The sub-region extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
          * This is the domain of the grid coverage to create. The <abbr>CRS</abbr> of this domain is the
-         * <abbr>CRS</abbr> of the {@linkplain #getGridGeometry() base grid geometry}, or a subset of it.
+         * <abbr>CRS</abbr> of the {@linkplain #getDomain() base grid geometry}, or a subset of it.
          *
          * <p>This value is derived from the {@code domain} argument given to the constructor,
          * but is not necessarily identical since it has been converted to the <abbr>CRS</abbr>
@@ -1507,7 +1507,7 @@ check:  if (dataType.isInteger()) {
      * @see GridExtent#getSubspaceDimensions(int)
      */
     protected void setRasterSubspaceDimensions(final int xDimension, final int yDimension) throws DataStoreException {
-        final int max = getGridGeometry().getDimension() - 1;
+        final int max = getDomain().getDimension() - 1;
         ArgumentChecks.ensureBetween("xDimension", 0, max, xDimension);
         ArgumentChecks.ensureBetween("yDimension", 0, max, yDimension);
         if (xDimension == yDimension) {
@@ -1551,7 +1551,7 @@ check:  if (dataType.isInteger()) {
 
     /**
      * Returns the grid geometry with missing properties defaulting to the properties of a grid <abbr>CRS</abbr>.
-     * This method usually returns {@link #getGridGeometry()} unchanged, except in the following rare circumstance:
+     * This method usually returns {@link #getDomain()} unchanged, except in the following rare circumstance:
      * if the grid geometry has no resolution, no "grid to <abbr>CRS</abbr>" transform and no <abbr>CRS</abbr>,
      * then this method returns a grid geometry with the resolution set to 1,
      * <i>i.e.</i> the resolution is defined as one unit of grid cell.
@@ -1568,7 +1568,7 @@ check:  if (dataType.isInteger()) {
         synchronized (getSynchronizationLock()) {
             GridGeometry gridGeometry = gridGeometryWithDefaults;
             if (gridGeometry == null) {
-                gridGeometry = getGridGeometry();
+                gridGeometry = getDomain();
                 if (!gridGeometry.isDefined(GridGeometry.GRID_TO_CRS)) {
                     gridGeometry = gridGeometry.defaultToGridCRS(StoreUtilities.gridCrsName(this, gridGeometry));
                 }
@@ -1677,7 +1677,7 @@ check:  if (dataType.isInteger()) {
          * then this method shall return {@code null}.
          *
          * <p>If this method returns a non-null instance <var>r</var>, then the following condition should hold:
-         * {@code r.getGridGeometry().getResolution(false)} should be equal, ignoring NaN values and rounding errors,
+         * {@code r.getDomain().getResolution(false)} should be equal, ignoring NaN values and rounding errors,
          * to {@code getAvailableResolutions().get(level)}.</p>
          *
          * @param  level  the pyramid level where 0 is the level with the coarsest resolution (the overview).

@@ -201,7 +201,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
      * Returns the grid geometry of this aggregated resource.
      */
     @Override
-    public final GridGeometry getGridGeometry() {
+    public final GridGeometry getDomain() {
         return locator.gridGeometry;
     }
 
@@ -395,7 +395,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
         if (ranges != null) {
             ranges = RangeArgument.validate(sampleDimensions.size(), ranges, listeners).getSelectedBands();
         }
-        final GridGeometry gridGeometry = getGridGeometry();
+        final GridGeometry gridGeometry = getDomain();
         final GridExtent areaOfInterest;    // In units of `gridGeometry` cells.
         final long[] subsampling;           // Null if no subsampling is applied.
         final int[]  selection;             // Indexes of slices in `locator`.

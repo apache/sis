@@ -220,7 +220,7 @@ public final class CFCoverageResource extends AbstractGridCoverageResource imple
     }
 
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         return outerGridGeometry;
     }
 

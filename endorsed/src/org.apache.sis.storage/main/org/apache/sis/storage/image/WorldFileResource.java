@@ -90,7 +90,7 @@ class WorldFileResource extends AbstractGridCoverageResource implements StoreRes
     /**
      * The grid geometry of this resource. The grid extent is the image size.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private GridGeometry gridGeometry;
 
@@ -200,7 +200,7 @@ class WorldFileResource extends AbstractGridCoverageResource implements StoreRes
      * not been found.
      */
     @Override
-    public final GridGeometry getGridGeometry() throws DataStoreException {
+    public final GridGeometry getDomain() throws DataStoreException {
         synchronized (store()) {
             return gridGeometry;
         }

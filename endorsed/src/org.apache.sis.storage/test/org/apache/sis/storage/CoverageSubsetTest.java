@@ -112,7 +112,7 @@ public final class CoverageSubsetTest extends TestCase {
     private static void verifyAxisSelection(final GridCoverageResource reduced,
             final int dimension, final CoordinateReferenceSystem crs) throws DataStoreException
     {
-        final GridGeometry domain = reduced.getGridGeometry();
+        final GridGeometry domain = reduced.getDomain();
         assertEquals(dimension, domain.getDimension());
         assertEquivalent(crs, domain.getReferenceSystem());
 
