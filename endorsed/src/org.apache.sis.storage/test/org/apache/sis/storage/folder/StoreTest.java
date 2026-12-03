@@ -82,6 +82,8 @@ public final class StoreTest extends TestCaseWithLogs {
         }
         loggings.skipNextLogIfContains("ucar.unidata");
         loggings.skipNextLogIfContains("ucar.unidata");     // Logs emitted by UCAR. There are two files to skip.
+        loggings.skipNextLogIfContains("storage.netcdf");   // Logs emitted by UCAR using an Apache SIS provider.
+        loggings.skipNextLogIfContains("storage.netcdf");
         loggings.assertNoUnexpectedLog();
     }
 

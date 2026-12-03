@@ -40,6 +40,7 @@
  * Care must be taken for avoiding confusion when using SIS and UCAR libraries together.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
+ * @author  Quentin Bialota (Geomatys)
  * @version 1.8
  * @since SIS 0.3
  */

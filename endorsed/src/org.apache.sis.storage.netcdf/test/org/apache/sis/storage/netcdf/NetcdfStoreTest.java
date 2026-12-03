@@ -180,35 +180,33 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
     public void testNetcdf4FromOtherFileSystem() throws IOException, DataStoreException {
         final String filename = "netcdf4-geographic.nc";
         final Path zip = Files.createTempFile("sis-test-", ".zip");
-        try {
-            Files.delete(zip);          // The ZIP file system creates the file only if it does not exist.
-            try (FileSystem fs = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of("create", "true"))) {
-                final Path file = fs.getPath(filename);
-                try (InputStream in = NetcdfStoreTest.class.getResourceAsStream(filename)) {
-                    assertNotNull(in, filename);
-                    Files.copy(in, file);
-                }
-                final var provider = new NetcdfStoreProvider();
-                final ProbeResult probe = provider.probeContent(new StorageConnector(file));
-                assertTrue  (probe.isSupported());
-                assertEquals(NetcdfStoreProvider.MIME_TYPE, probe.getMimeType());
-                try (NetcdfStore store = new NetcdfStore(provider, new StorageConnector(file))) {
-                    listenToWarnings(store);
-                    final var r = assertInstanceOf(GridCoverageResource.class, assertSingleton(store.components()));
-                    assertExtentEquals(new long[2], new long[] {3, 2}, r.getGridGeometry().getExtent());
-                    /*
-                     * Verify the sum of all values instead of individual values,
-                     * because the row order depends on the direction of latitude axis.
-                     */
-                    final Raster raster = r.read(null).render(null).getData();
-                    double sum = 0;
-                    for (int y = raster.getHeight(); --y >= 0;) {
-                        for (int x = raster.getWidth(); --x >= 0;) {
-                            sum += raster.getSampleDouble(x, y, 0);
-                        }
+        Files.delete(zip);          // The ZIP file system creates the file only if it does not exist.
+        try (FileSystem fs = FileSystems.newFileSystem(URI.create("jar:" + zip.toUri()), Map.of("create", "true"))) {
+            final Path file = fs.getPath(filename);
+            try (InputStream in = NetcdfStoreTest.class.getResourceAsStream(filename)) {
+                assertNotNull(in, filename);
+                Files.copy(in, file);
+            }
+            final var provider = new NetcdfStoreProvider();
+            final ProbeResult probe = provider.probeContent(new StorageConnector(file));
+            assertTrue  (probe.isSupported());
+            assertEquals(NetcdfStoreProvider.MIME_TYPE, probe.getMimeType());
+            try (NetcdfStore store = new NetcdfStore(provider, new StorageConnector(file))) {
+                listenToWarnings(store);
+                final var r = assertInstanceOf(GridCoverageResource.class, assertSingleton(store.components()));
+                assertExtentEquals(new long[2], new long[] {3, 2}, r.getGridGeometry().getExtent());
+                /*
+                 * Verify the sum of all values instead of individual values,
+                 * because the row order depends on the direction of latitude axis.
+                 */
+                final Raster raster = r.read(null).render(null).getData();
+                double sum = 0;
+                for (int y = raster.getHeight(); --y >= 0;) {
+                    for (int x = raster.getWidth(); --x >= 0;) {
+                        sum += raster.getSampleDouble(x, y, 0);
                     }
-                    assertEquals(78, sum);
                 }
+                assertEquals(78, sum);
             }
         } finally {
             Files.deleteIfExists(zip);
