@@ -31,13 +31,11 @@ module org.apache.sis.storage.netcdf {
     requires static udunits;
     requires static com.google.common;
 
-    uses org.apache.sis.storage.netcdf.base.Convention;
-
     provides org.apache.sis.storage.DataStoreProvider
         with org.apache.sis.storage.netcdf.NetcdfStoreProvider;
 
     exports org.apache.sis.storage.netcdf;
 
-    exports org.apache.sis.storage.netcdf.base to
-            org.apache.sis.profile.japan;
+    opens org.apache.sis.storage.netcdf
+       to org.apache.sis.storage.ndarray;
 }

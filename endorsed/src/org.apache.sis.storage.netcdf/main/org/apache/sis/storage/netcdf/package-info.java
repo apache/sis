@@ -18,7 +18,7 @@
 /**
  * Multi-dimensional array storage backed by the <abbr>UCAR</abbr> netCDF library.
  * The netCDF attributes recognized by this package are listed in the
- * {@link org.apache.sis.storage.netcdf.AttributeNames} class.
+ * {@link org.apache.sis.storage.ndarray.AttributeNames} class.
  *
  * <h2>Terminology in <abbr>UCAR</abbr> library compared to <abbr>ISO</abbr></h2>
  * The <q>domain</q>, <q>range</q> and <q>coordinate system</q> words are used in the <abbr>UCAR</abbr>

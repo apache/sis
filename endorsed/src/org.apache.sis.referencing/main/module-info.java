@@ -182,7 +182,7 @@ module org.apache.sis.referencing {
             org.apache.sis.geometry,                        // In the "incubator" sub-project.
             org.apache.sis.storage,
             org.apache.sis.storage.sql,
-            org.apache.sis.storage.netcdf,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,
             org.apache.sis.storage.earthobservation,
@@ -195,7 +195,7 @@ module org.apache.sis.referencing {
     exports org.apache.sis.referencing.operation.provider to
             org.apache.sis.referencing.gazetteer,
             org.apache.sis.storage.geotiff,
-            org.apache.sis.storage.netcdf,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.gdal,                    // In the "optional" sub-project.
             org.apache.sis.storage.earthobservation,
             org.apache.sis.profile.japan;

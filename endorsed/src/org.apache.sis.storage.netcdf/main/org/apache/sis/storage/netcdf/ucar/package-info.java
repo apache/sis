@@ -16,7 +16,7 @@
  */
 
 /**
- * Implementation of the {@link org.apache.sis.storage.netcdf.base} API
+ * Implementation of the {@link org.apache.sis.storage.ndarray.base} API
  * as wrappers around the UCAR netCDF library.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)

@@ -31,4 +31,18 @@
  */
 module org.apache.sis.storage.ndarray {
     requires transitive org.apache.sis.storage;
+    requires static cdm.core;   // We use only constants inlined by the compiler.
+
+    uses org.apache.sis.storage.ndarray.base.Convention;
+
+    exports org.apache.sis.storage.ndarray;
+    exports org.apache.sis.storage.ndarray.base to
+            org.apache.sis.storage.netcdf,
+            org.apache.sis.profile.japan;
+
+    exports org.apache.sis.storage.netcdf.classic to
+            org.apache.sis.storage.netcdf;
+
+    exports org.apache.sis.storage.ndarray.internal to  // Temporary export.
+            org.apache.sis.storage.netcdf;
 }
