@@ -118,7 +118,7 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
     }
 
     @Override
-    public CodedGeometry getGridGeometry() {
+    public CodedGeometry getDomain() {
         return gridGeometry;
     }
 
@@ -147,7 +147,7 @@ public final class GridAsCodedResource extends AbstractResource implements Coded
         }
         if (source.getDomain().isDefined(GridGeometry.EXTENT | GridGeometry.GRID_TO_CRS)) {
             //append dimensions we did not have in the query and remove those we don't have
-            //bug coverageQuery = source.getGridGeometry().derive().rounding(GridRoundingMode.ENCLOSING).subgrid(coverageQuery).build();
+            //bug coverageQuery = source.getDomain().derive().rounding(GridRoundingMode.ENCLOSING).subgrid(coverageQuery).build();
 
             try {
                 coverageQuery = smartIntersect(source.getDomain(), coverageQuery);

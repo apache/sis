@@ -50,7 +50,7 @@ public final class MemoryDiscreteGlobalGridResource extends AbstractResource imp
     }
 
     @Override
-    public DiscreteGlobalGridGeometry getGridGeometry() {
+    public DiscreteGlobalGridGeometry getDomain() {
         return (DiscreteGlobalGridGeometry) coverage.getGeometry();
     }
 

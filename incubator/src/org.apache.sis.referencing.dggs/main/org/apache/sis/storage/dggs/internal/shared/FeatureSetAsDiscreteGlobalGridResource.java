@@ -106,7 +106,7 @@ public final class FeatureSetAsDiscreteGlobalGridResource extends AbstractResour
     }
 
     @Override
-    public DiscreteGlobalGridGeometry getGridGeometry() {
+    public DiscreteGlobalGridGeometry getDomain() {
         return (DiscreteGlobalGridGeometry) gridGeometries.get(0);
     }
 

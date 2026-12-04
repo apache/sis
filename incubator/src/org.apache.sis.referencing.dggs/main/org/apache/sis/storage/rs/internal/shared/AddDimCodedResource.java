@@ -49,7 +49,7 @@ public final class AddDimCodedResource extends AbstractResource implements Coded
         super(null);
         this.source = source;
         this.slice = slice;
-        compound = CodedGeometry.compound(source.getGridGeometry(), new CodedGeometry(slice));
+        compound = CodedGeometry.compound(source.getDomain(), new CodedGeometry(slice));
 
         for (CodedGeometry g : source.getAlternateGridGeometry()) {
             alternates.add(CodedGeometry.compound(g, new CodedGeometry(slice)));
@@ -86,7 +86,7 @@ public final class AddDimCodedResource extends AbstractResource implements Coded
     }
 
     @Override
-    public CodedGeometry getGridGeometry() throws DataStoreException {
+    public CodedGeometry getDomain() throws DataStoreException {
         return compound;
     }
 

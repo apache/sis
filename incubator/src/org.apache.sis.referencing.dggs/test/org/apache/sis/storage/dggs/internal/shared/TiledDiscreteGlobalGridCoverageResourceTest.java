@@ -77,7 +77,7 @@ public class TiledDiscreteGlobalGridCoverageResourceTest {
         }
 
         @Override
-        public DiscreteGlobalGridGeometry getGridGeometry() {
+        public DiscreteGlobalGridGeometry getDomain() {
             return DiscreteGlobalGridGeometry.unstructured(dggrs, null, null);
         }
 

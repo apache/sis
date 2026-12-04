@@ -55,7 +55,7 @@ public final class MemoryCodedResource extends AbstractResource implements Coded
     }
 
     @Override
-    public CodedGeometry getGridGeometry() {
+    public CodedGeometry getDomain() {
         return coverage.getGeometry();
     }
 

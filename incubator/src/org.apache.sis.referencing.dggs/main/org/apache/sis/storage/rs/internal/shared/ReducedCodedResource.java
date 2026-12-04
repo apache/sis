@@ -84,7 +84,7 @@ public final class ReducedCodedResource extends AbstractResource implements Code
         this.name = name;
         this.resource = resource;
 
-        final CodedGeometry resourceGeometry = resource.getGridGeometry();
+        final CodedGeometry resourceGeometry = resource.getDomain();
         components = ReferenceSystems.getSingleComponents(resourceGeometry.getReferenceSystem(), true);
         keptSlices = new CodedGeometry[components.size()];
         hiddenSlices = new CodedGeometry[components.size()];
@@ -149,7 +149,7 @@ public final class ReducedCodedResource extends AbstractResource implements Code
     }
 
     @Override
-    public CodedGeometry getGridGeometry() throws DataStoreException {
+    public CodedGeometry getDomain() throws DataStoreException {
         return geometry;
     }
 

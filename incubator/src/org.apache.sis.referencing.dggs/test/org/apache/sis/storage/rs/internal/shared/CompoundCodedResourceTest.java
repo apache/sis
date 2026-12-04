@@ -93,7 +93,7 @@ public class CompoundCodedResourceTest {
 
         @Override public Optional<GenericName>  getIdentifier()       throws DataStoreException {return source.getIdentifier();}
         @Override public List<SampleDimension>  getSampleDimensions() throws DataStoreException {return source.getSampleDimensions();}
-        @Override public CodedGeometry          getGridGeometry()     throws DataStoreException {return source.getGridGeometry();}
+        @Override public CodedGeometry          getDomain()           throws DataStoreException {return source.getDomain();}
 
         @Override
         public CodedCoverage read(final CodedGeometry geometry, final int... range) throws DataStoreException {
@@ -114,7 +114,7 @@ public class CompoundCodedResourceTest {
                 new SampleDimension.Builder().setName("b0").build()));
         final CompoundCodedResource compound = new CompoundCodedResource(Names.createLocalName(null, null, "compound"), List.of(a, b));
 
-        final CodedCoverage coverage = compound.read(a.getGridGeometry(), 1, 0);
+        final CodedCoverage coverage = compound.read(a.getDomain(), 1, 0);
         assertArrayEquals(new int[] {1, 0}, a.lastRange);
         assertNull(b.lastRange, "Resource b provides no requested band.");
 
@@ -145,9 +145,9 @@ public class CompoundCodedResourceTest {
         final List<SampleDimension> bands = compound.getSampleDimensions();
         final CodedResource a = createResource("a", new double[] {10, 20}, new SampleDimension.Builder().setName("a0").build(),
                                                                           new SampleDimension.Builder().setName("a1").build());
-        assertEquals(bands, compound.read(a.getGridGeometry()).getSampleDimensions());
+        assertEquals(bands, compound.read(a.getDomain()).getSampleDimensions());
 
-        final List<SampleDimension> selected = compound.read(a.getGridGeometry(), 2, 0).getSampleDimensions();
+        final List<SampleDimension> selected = compound.read(a.getDomain(), 2, 0).getSampleDimensions();
         assertEquals(List.of("b:b0", "a:a0"), selected.stream().map((s) -> s.getName().toString()).toList());
         assertEquals(List.of(bands.get(2), bands.get(0)), selected);
     }
@@ -160,7 +160,7 @@ public class CompoundCodedResourceTest {
         final CompoundCodedResource compound = createCompound();
         final CodedResource a = createResource("a", new double[] {10, 20}, new SampleDimension.Builder().setName("a0").build(),
                                                                           new SampleDimension.Builder().setName("a1").build());
-        final CodedCoverage coverage = compound.read(a.getGridGeometry(), 2, 0);
+        final CodedCoverage coverage = compound.read(a.getDomain(), 2, 0);
         assertEquals(2, coverage.getSampleDimensions().size());
         final CodeIterator iterator = coverage.createIterator();
         assertEquals(2, iterator.getNumBands());

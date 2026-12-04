@@ -56,16 +56,16 @@ public interface CodedResource extends BandedCoverageResource {
      * Get default resource geometry.
      * @return resource geometry
      */
-    CodedGeometry getGridGeometry() throws DataStoreException;
+    CodedGeometry getDomain() throws DataStoreException;
 
     /**
      * List alternative geometry available.
-     * First entry is the default ReferencedGridGeometry from getGridGeometry().
+     * First entry is the default ReferencedGridGeometry from getDomain().
      *
      * @return list of alternative geometry available.
      */
     default List<CodedGeometry> getAlternateGridGeometry() throws DataStoreException{
-        return List.of(getGridGeometry());
+        return List.of(getDomain());
     }
 
     /**
@@ -73,7 +73,7 @@ public interface CodedResource extends BandedCoverageResource {
      */
     @Override
     public default CodedCoverage read(GridGeometry domain, int... range) throws DataStoreException {
-        final CodedGeometry resourceGeometry = getGridGeometry();
+        final CodedGeometry resourceGeometry = getDomain();
 
 
         //cut domain in single crs grid geometries
@@ -171,7 +171,7 @@ public interface CodedResource extends BandedCoverageResource {
      *
      * <p>The given geometry does not need to match the resource geometry exactly.
      * Implementations shall align it on the resource geometry, using
-     * {@code getGridGeometry().derive().subgrid(geometry).build()}.
+     * {@code getDomain().derive().subgrid(geometry).build()}.
      * Components of the geometry which are not in the resource are ignored,
      * components of the resource which are not in the geometry are read entirely.</p>
      *

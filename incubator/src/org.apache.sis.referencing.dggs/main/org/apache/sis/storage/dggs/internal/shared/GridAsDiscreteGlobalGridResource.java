@@ -88,7 +88,7 @@ public final class GridAsDiscreteGlobalGridResource extends AbstractResource imp
     }
 
     @Override
-    public DiscreteGlobalGridGeometry getGridGeometry() {
+    public DiscreteGlobalGridGeometry getDomain() {
         return gridGeometry;
     }
 
