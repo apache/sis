@@ -56,13 +56,13 @@ import org.apache.sis.storage.DataStore;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.metadata.MetadataBuilder;
 import org.apache.sis.storage.event.StoreListeners;
-import org.apache.sis.storage.netcdf.base.Decoder;
-import org.apache.sis.storage.netcdf.base.Variable;
-import org.apache.sis.storage.netcdf.base.Dimension;
-import org.apache.sis.storage.netcdf.base.Node;
-import org.apache.sis.storage.netcdf.base.Grid;
-import org.apache.sis.storage.netcdf.base.Convention;
-import org.apache.sis.storage.netcdf.base.DiscreteSampling;
+import org.apache.sis.storage.ndarray.base.Decoder;
+import org.apache.sis.storage.ndarray.base.Variable;
+import org.apache.sis.storage.ndarray.base.Dimension;
+import org.apache.sis.storage.ndarray.base.Node;
+import org.apache.sis.storage.ndarray.base.Grid;
+import org.apache.sis.storage.ndarray.base.Convention;
+import org.apache.sis.storage.ndarray.base.DiscreteSampling;
 import org.apache.sis.setup.GeometryLibrary;
 
 
@@ -321,7 +321,7 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
      * where we can filter the attributes to be read.
      *
      * <p>The {@code name} argument is typically (but is not restricted too) one of the constants
-     * defined in the {@link org.apache.sis.storage.netcdf.AttributeNames} class.</p>
+     * defined in the {@link org.apache.sis.storage.ndarray.AttributeNames} class.</p>
      *
      * @param  group  the group in which to search the attribute, or {@code null} for global attributes.
      * @param  name   the name of the attribute to search (cannot be null).
@@ -652,8 +652,8 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     }
 
     /**
-     * Adds the given attributes to the given node. This is used for building the tree
-     * returned by {@link org.apache.sis.storage.netcdf.NetcdfStore#getNativeMetadata()}.
+     * Adds the given attributes to the given node. This is used for building the tree returned
+     * by {@link org.apache.sis.storage.ndarray.MultiDimensionalArrayStore#getNativeMetadata()}.
      * This tree is for information purpose only.
      *
      * @param  branch      where to add new nodes for the given attributes.
@@ -756,8 +756,9 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     }
 
     /**
-     * Returns a string representation to be inserted in {@link org.apache.sis.storage.netcdf.NetcdfStore#toString()}
-     * result. This is for debugging purpose only any may change in any future SIS version.
+     * Returns a string representation to be inserted in
+     * {@link org.apache.sis.storage.ndarray.MultiDimensionalArrayStore#toString()} result.
+     * This is for debugging purpose only any may change in any future SIS version.
      */
     @Override
     public String toString() {

@@ -29,11 +29,11 @@ import ucar.nc2.Dimension;
  * @author  Johann Sorel (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
  */
-final class DimensionWrapper extends org.apache.sis.storage.netcdf.base.Dimension {
+final class DimensionWrapper extends org.apache.sis.storage.ndarray.base.Dimension {
     /**
      * Wraps all given dimensions.
      */
-    static List<org.apache.sis.storage.netcdf.base.Dimension> wrap(final Collection<Dimension> dimensions) {
+    static List<org.apache.sis.storage.ndarray.base.Dimension> wrap(final Collection<Dimension> dimensions) {
         final var wrappers = new DimensionWrapper[dimensions.size()];
         int i = 0;
         for (final Dimension dim : dimensions) {
@@ -46,7 +46,7 @@ final class DimensionWrapper extends org.apache.sis.storage.netcdf.base.Dimensio
     /**
      * Unwraps all given dimensions.
      */
-    static Dimension[] unwrap(final org.apache.sis.storage.netcdf.base.Dimension[] dimensions) {
+    static Dimension[] unwrap(final org.apache.sis.storage.ndarray.base.Dimension[] dimensions) {
         final var ncd = new Dimension[dimensions.length];
         for (int i=0; i<ncd.length; i++) {
             ncd[i] = ((DimensionWrapper) dimensions[i]).netcdf;
@@ -110,7 +110,7 @@ final class DimensionWrapper extends org.apache.sis.storage.netcdf.base.Dimensio
      * @return a dimension equals to this one but with its list index (if any) decremented.
      */
     @Override
-    protected org.apache.sis.storage.netcdf.base.Dimension decrementIndex() {
+    protected org.apache.sis.storage.ndarray.base.Dimension decrementIndex() {
         return new DimensionWrapper(netcdf, index - 1);
     }
 

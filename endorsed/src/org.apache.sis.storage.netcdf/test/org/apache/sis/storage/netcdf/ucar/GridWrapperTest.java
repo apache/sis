@@ -1,0 +1,53 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.apache.sis.storage.netcdf.ucar;
+
+import java.io.IOException;
+import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.ndarray.base.Decoder;
+
+// Test dependencies
+import org.apache.sis.storage.ndarray.base.GridTestCase;
+
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import org.opengis.test.dataset.TestData;
+
+
+/**
+ * Tests the {@link GridWrapper} implementation.
+ *
+ * @author  Martin Desruisseaux (Geomatys)
+ */
+public final class GridWrapperTest extends GridTestCase {
+    /**
+     * Creates a new test.
+     */
+    public GridWrapperTest() {
+    }
+
+    /**
+     * Creates a new decoder for the specified dataset.
+     *
+     * @return the decoder for the specified dataset.
+     * @throws IOException if an I/O error occurred while opening the file.
+     * @throws DataStoreException if a logical error occurred.
+     */
+    @Override
+    protected Decoder createDecoder(final TestData file) throws IOException, DataStoreException {
+        return DecoderWrapperTest.createDecoderWrapper(file);
+    }
+}

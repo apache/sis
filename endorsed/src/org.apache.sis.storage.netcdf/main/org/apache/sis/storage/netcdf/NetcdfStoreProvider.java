@@ -39,8 +39,8 @@ import org.apache.sis.storage.GridCoverageResource;
 import org.apache.sis.storage.FeatureSet;
 import org.apache.sis.storage.Aggregate;
 import org.apache.sis.storage.ProbeResult;
-import org.apache.sis.storage.netcdf.base.Decoder;
-import org.apache.sis.storage.netcdf.internal.Resources;
+import org.apache.sis.storage.ndarray.base.Decoder;
+import org.apache.sis.storage.ndarray.internal.Resources;
 import org.apache.sis.storage.netcdf.classic.ChannelDecoder;
 import org.apache.sis.storage.netcdf.ucar.DecoderWrapper;
 import org.apache.sis.storage.base.StoreMetadata;
@@ -49,8 +49,9 @@ import org.apache.sis.storage.base.URIDataStoreOption;
 import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.io.stream.ChannelDataInput;
 import org.apache.sis.io.stream.IOUtilities;
-import org.apache.sis.system.SystemListener;
 import org.apache.sis.setup.GeometryLibrary;
+import org.apache.sis.system.SystemListener;
+import org.apache.sis.system.Modules;
 import org.apache.sis.util.Version;
 import org.apache.sis.util.logging.Logging;
 import org.apache.sis.util.internal.shared.Constants;
@@ -91,6 +92,12 @@ public class NetcdfStoreProvider extends DataStoreProvider {
      * The MIME type for netCDF files.
      */
     static final String MIME_TYPE = "application/x-netcdf";
+
+    /**
+     * The logger to use for messages other than warnings specific to the file being read.
+     * This is rarely used directly because {@code listeners.getLogger()} should be preferred.
+     */
+    private static final Logger LOGGER = Logger.getLogger(Modules.NETCDF);
 
     /**
      * The parameter descriptor to be returned by {@link #getOpenParameters()}.
@@ -519,6 +526,6 @@ public class NetcdfStoreProvider extends DataStoreProvider {
      */
     @Override
     public Logger getLogger() {
-        return Decoder.LOGGER;
+        return LOGGER;
     }
 }

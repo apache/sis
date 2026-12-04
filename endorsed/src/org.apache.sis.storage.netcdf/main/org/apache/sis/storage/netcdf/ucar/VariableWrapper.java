@@ -46,10 +46,10 @@ import org.opengis.referencing.operation.Matrix;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.math.Vector;
 import org.apache.sis.storage.DataStoreException;
-import org.apache.sis.storage.netcdf.base.DataType;
-import org.apache.sis.storage.netcdf.base.Decoder;
-import org.apache.sis.storage.netcdf.base.Grid;
-import org.apache.sis.storage.netcdf.base.GridAdjustment;
+import org.apache.sis.storage.ndarray.base.DataType;
+import org.apache.sis.storage.ndarray.base.Decoder;
+import org.apache.sis.storage.ndarray.base.Grid;
+import org.apache.sis.storage.ndarray.base.GridAdjustment;
 import org.apache.sis.util.internal.shared.Strings;
 import org.apache.sis.measure.MeasurementRange;
 import org.apache.sis.measure.NumberRange;
@@ -58,12 +58,12 @@ import org.apache.sis.pending.jdk.JDK19;
 
 
 /**
- * A {@link org.apache.sis.storage.netcdf.base.Variable} backed by the UCAR netCDF library.
+ * A {@link org.apache.sis.storage.ndarray.base.Variable} backed by the UCAR netCDF library.
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Johann Sorel (Geomatys)
  */
-final class VariableWrapper extends org.apache.sis.storage.netcdf.base.Variable {
+final class VariableWrapper extends org.apache.sis.storage.ndarray.base.Variable {
     /**
      * Strings used in UCAR netCDF API for meaning that an information is not available.
      * Some {@link ucar.nc2} methods return this value instead of {@code null}.
@@ -333,7 +333,7 @@ final class VariableWrapper extends org.apache.sis.storage.netcdf.base.Variable 
      * @see #getNumDimensions()
      */
     @Override
-    public List<org.apache.sis.storage.netcdf.base.Dimension> getGridDimensions() {
+    public List<org.apache.sis.storage.ndarray.base.Dimension> getGridDimensions() {
         return DimensionWrapper.wrap(variable.getDimensions());
     }
 

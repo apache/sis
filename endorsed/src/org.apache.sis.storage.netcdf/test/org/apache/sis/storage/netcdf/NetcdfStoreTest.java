@@ -45,6 +45,7 @@ import org.apache.sis.util.Version;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.storage.DataStoreTestCase;
+import org.apache.sis.storage.ndarray.MetadataReaderTest;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.test.dataset.TestData;

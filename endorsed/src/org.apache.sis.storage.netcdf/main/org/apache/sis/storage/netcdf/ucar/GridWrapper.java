@@ -27,10 +27,10 @@ import ucar.nc2.dataset.CoordinateAxis;
 import ucar.nc2.dataset.CoordinateAxis2D;
 import ucar.nc2.dataset.CoordinateSystem;
 import org.apache.sis.storage.DataStoreException;
-import org.apache.sis.storage.netcdf.base.Axis;
-import org.apache.sis.storage.netcdf.base.Grid;
-import org.apache.sis.storage.netcdf.base.Decoder;
-import org.apache.sis.storage.netcdf.base.Variable;
+import org.apache.sis.storage.ndarray.base.Axis;
+import org.apache.sis.storage.ndarray.base.Grid;
+import org.apache.sis.storage.ndarray.base.Decoder;
+import org.apache.sis.storage.ndarray.base.Variable;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.collection.Containers;
 
@@ -127,12 +127,12 @@ final class GridWrapper extends Grid {
      * Returns {@code null} if this grid contains a dimension not in the given list.
      */
     @Override
-    protected Grid forDimensions(final org.apache.sis.storage.netcdf.base.Dimension[] dimensions) {
+    protected Grid forDimensions(final org.apache.sis.storage.ndarray.base.Dimension[] dimensions) {
         return forDimensions(Containers.viewAsUnmodifiableList(DimensionWrapper.unwrap(dimensions)));
     }
 
     /**
-     * Implementation of {@link #forDimensions(org.apache.sis.storage.netcdf.base.Dimension[])}
+     * Implementation of {@link #forDimensions(org.apache.sis.storage.ndarray.base.Dimension[])}
      * after the Apache SIS objects have been unwrapped into UCAR objects.
      *
      * @param  dimensions  the desired dimensions, in order. May contain more dimensions than this grid.
@@ -204,7 +204,7 @@ final class GridWrapper extends Grid {
      * Returns the dimensions of this grid, in netCDF (reverse of "natural") order.
      */
     @Override
-    protected List<org.apache.sis.storage.netcdf.base.Dimension> getDimensions() {
+    protected List<org.apache.sis.storage.ndarray.base.Dimension> getDimensions() {
         return DimensionWrapper.wrap(domain);
     }
 
@@ -280,7 +280,7 @@ next:       for (final String name : axisNames) {
                 case RadialDistance:  abbreviation = 'r'; break;    // Geocentric radius
             }
             if (abbreviation == 0) {
-                abbreviation = org.apache.sis.storage.netcdf.base.AxisType.abbreviation(wrapper, true);
+                abbreviation = org.apache.sis.storage.ndarray.base.AxisType.abbreviation(wrapper, true);
             }
             /*
              * Get the grid dimensions (part of the "domain" in UCAR terminology) used for computing

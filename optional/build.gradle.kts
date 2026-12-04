@@ -64,6 +64,7 @@ dependencies {
     api           (files("${mainDepPath}/org.apache.sis.feature"))
     api           (files("${mainDepPath}/org.apache.sis.storage"))
     implementation(files("${mainDepPath}/org.apache.sis.storage.xml"))
+    runtimeOnly   (files("${mainDepPath}/org.apache.sis.storage.ndarray"))
     runtimeOnly   (files("${mainDepPath}/org.apache.sis.storage.netcdf"))
     runtimeOnly   (files("${mainDepPath}/org.apache.sis.storage.geotiff"))
     runtimeOnly   (files("${mainDepPath}/org.apache.sis.storage.earthobservation"))
