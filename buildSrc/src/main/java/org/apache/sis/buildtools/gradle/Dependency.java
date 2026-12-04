@@ -59,6 +59,7 @@ public final class Dependency {
         Map.entry("storage",                  "storage:sis-storage"),
         Map.entry("storage.sql",              "storage:sis-sqlstore"),
         Map.entry("storage.xml",              "storage:sis-xmlstore"),
+        Map.entry("storage.ndarray",          "storage:sis-ndarray"),
         Map.entry("storage.netcdf",           "storage:sis-netcdf"),
         Map.entry("storage.geotiff",          "storage:sis-geotiff"),
         Map.entry("storage.earthobservation", "storage:sis-earth-observation"),
