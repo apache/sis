@@ -23,7 +23,6 @@ import java.time.ZoneOffset;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import ucar.nc2.constants.CDM;
 import javax.measure.Unit;
 import javax.measure.UnitConverter;
 import javax.measure.quantity.Time;
@@ -256,7 +255,7 @@ final class VariableTransformer {
             if (unit == null) try {
                 unit = t.asType(Time.class);
             } catch (ClassCastException e) {
-                decoder.illegalAttributeValue(CDM.UNITS, axis.getUnitsString(), e);
+                decoder.illegalAttributeValue(CF.units, axis.getUnitsString(), e);
             }
             if (axis.epoch != null) {
                 epoch = axis.epoch;         // Need to be after the call to `getUnit()`.

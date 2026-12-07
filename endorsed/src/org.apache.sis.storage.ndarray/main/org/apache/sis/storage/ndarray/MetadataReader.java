@@ -28,9 +28,6 @@ import java.util.Collection;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.temporal.Temporal;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.CDM;      // idem
-import ucar.nc2.constants.ACDD;     // idem
 import javax.measure.Unit;
 import javax.measure.UnitConverter;
 import javax.measure.IncommensurableException;
@@ -54,6 +51,7 @@ import org.apache.sis.metadata.iso.identification.*;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.metadata.MetadataBuilder;
 import org.apache.sis.storage.event.StoreListeners;
+import org.apache.sis.storage.ndarray.base.CF;
 import org.apache.sis.storage.ndarray.base.Axis;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.ndarray.base.Variable;
@@ -842,7 +840,7 @@ split:  while ((start = CharSequences.skipLeadingWhitespaces(value, start, lengt
                     reverse = AxisDirections.opposite(positive).equals(Axis.direction(symbol));
                 } else if (dim.POSITIVE != null) {
                     // For now, only the vertical axis have a "positive" attribute.
-                    reverse = CF.POSITIVE_DOWN.equals(stringValue(dim.POSITIVE));
+                    reverse = Axis.POSITIVE_DOWN.equals(stringValue(dim.POSITIVE));
                 }
                 if (reverse) {
                     final double tmp = min;
@@ -991,16 +989,16 @@ split:  while ((start = CharSequences.skipLeadingWhitespaces(value, start, lengt
         }
         final String id = Strings.trimOrNull(variable.getStandardName());
         if (!id.equals(name)) {
-            addBandName(variable.getAttributeAsString(ACDD.standard_name_vocabulary), id);
+            addBandName(variable.getAttributeAsString(CF.standard_name_vocabulary), id);
         }
         final String description = Strings.trimOrNull(variable.getDescription());
         if (description != null && !description.equals(name) && !description.equals(id)) {
             addBandDescription(description);
         }
         setSampleUnits(variable.getUnit());
-        setTransferFunction(variable.getAttributeAsDouble(CDM.SCALE_FACTOR),
-                            variable.getAttributeAsDouble(CDM.ADD_OFFSET));
-        addContentType(forCodeName(CoverageContentType.class, stringValue(ACDD.coverage_content_type)));
+        setTransferFunction(variable.getAttributeAsDouble(CF.scale_factor),
+                            variable.getAttributeAsDouble(CF.add_offset));
+        addContentType(forCodeName(CoverageContentType.class, stringValue(CF.coverage_content_type)));
     }
 
     /**
