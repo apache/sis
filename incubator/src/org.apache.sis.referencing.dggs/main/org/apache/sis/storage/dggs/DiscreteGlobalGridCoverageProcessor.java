@@ -234,7 +234,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
         try (final WritableCodeIterator iterator = target.createWritableIterator()) {
 
             final Envelope env = target.getEnvelope().get();
-            final double[] resolution = target.getResolution(true);
+            final double[] resolution = target.getDomain().getResolution(true);
 
             final GridExtent extent = new GridExtent(
                     (long) Math.ceil((env.getSpan(0) / resolution[0])*2),
@@ -628,7 +628,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
             final DiscreteGlobalGridReferenceSystem dggrs = dggGrid.getReferenceSystem();
             final List<SampleDimension> sampleDimensions = CodedResources.selectBands(coverage.getSampleDimensions(), range);
 
-            final CodeOperation op = ReferenceSystems.findOperation(dggrs, coverage.getGeometry().getReferenceSystem(), null);
+            final CodeOperation op = ReferenceSystems.findOperation(dggrs, coverage.getDomain().getReferenceSystem(), null);
             final CodeTransform toCode = dggGrid.getGridToRS();
             final CodedCoverage.CodeEvaluator eva = coverage.codeEvaluator();
             eva.setNullIfOutside(true);
@@ -655,7 +655,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
         final List<SampleDimension> sampleDimensions = CodedResources.selectBands(coverage.getSampleDimensions(), range);
         final CodedCoverage target = new ArrayCodedCoverage(Names.createLocalName(null, null, "Resampled"), query, sampleDimensions.toArray(SampleDimension[]::new));
 
-        final CodeOperation op = ReferenceSystems.findOperation(dggrs, coverage.getGeometry().getReferenceSystem(), null);
+        final CodeOperation op = ReferenceSystems.findOperation(dggrs, coverage.getDomain().getReferenceSystem(), null);
         final CodeTransform toCode = query.getGridToRS();
         final CodedCoverage.CodeEvaluator eva = coverage.codeEvaluator();
         eva.setNullIfOutside(true);

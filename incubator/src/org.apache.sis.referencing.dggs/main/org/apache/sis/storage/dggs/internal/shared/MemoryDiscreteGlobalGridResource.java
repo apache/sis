@@ -51,7 +51,7 @@ public final class MemoryDiscreteGlobalGridResource extends AbstractResource imp
 
     @Override
     public DiscreteGlobalGridGeometry getDomain() {
-        return (DiscreteGlobalGridGeometry) coverage.getGeometry();
+        return (DiscreteGlobalGridGeometry) coverage.getDomain();
     }
 
     @Override
@@ -70,10 +70,10 @@ public final class MemoryDiscreteGlobalGridResource extends AbstractResource imp
     }
 
     @Override
-    public CodedCoverage read(CodedGeometry geometry, int... range) throws DataStoreException {
-        geometry = CodedResources.align(this, geometry);
+    public CodedCoverage read(CodedGeometry domain, int... range) throws DataStoreException {
+        final CodedGeometry geometry = CodedResources.align(this, domain);
         CodedCoverage result = coverage;
-        if (!geometry.equals(coverage.getGeometry())) {
+        if (!geometry.equals(coverage.getDomain())) {
             //view restricted to the requested zones
             try {
                 result = new ResampledCodedCoverage(null, coverage, geometry);

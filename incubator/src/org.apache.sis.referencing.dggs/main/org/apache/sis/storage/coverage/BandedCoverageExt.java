@@ -16,12 +16,7 @@
  */
 package org.apache.sis.storage.coverage;
 
-import org.opengis.coverage.CannotEvaluateException;
 import org.apache.sis.coverage.BandedCoverage;
-import org.apache.sis.coverage.grid.GridCoverage;
-import org.apache.sis.coverage.grid.GridGeometry;
-import org.apache.sis.storage.DataStoreException;
-
 
 /**
  * Subclass of BandedCoverage to support missing capabilities.
@@ -30,14 +25,7 @@ import org.apache.sis.storage.DataStoreException;
  */
 public abstract class BandedCoverageExt extends BandedCoverage {
 
-    public abstract double[] getResolution(boolean allowEstimate) throws DataStoreException;
-
-    /**
-     *
-     * @param fullArea the globe area being generated, this information is provided to ensure
-     *                 continuity between tiles.
-     * @param tileArea the area to create
-     */
-    public abstract GridCoverage sample(GridGeometry fullArea, GridGeometry tileArea) throws CannotEvaluateException;
+    @Override
+    public abstract DomainExt getDomain();
 
 }

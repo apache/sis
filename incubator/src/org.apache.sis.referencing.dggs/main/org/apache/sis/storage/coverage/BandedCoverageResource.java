@@ -16,26 +16,10 @@
  */
 package org.apache.sis.storage.coverage;
 
-import java.awt.Dimension;
-import java.awt.image.DataBufferDouble;
 import java.util.List;
-import java.util.stream.IntStream;
-import org.opengis.coverage.CannotEvaluateException;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.operation.MathTransform;
-import org.opengis.referencing.operation.TransformException;
-import org.opengis.util.FactoryException;
-import org.apache.sis.coverage.BandedCoverage;
-import org.apache.sis.coverage.BandedCoverage.Evaluator;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
-import org.apache.sis.coverage.grid.GridCoverage;
-import org.apache.sis.coverage.grid.GridCoverageBuilder;
-import org.apache.sis.coverage.grid.GridExtent;
-import org.apache.sis.coverage.grid.GridGeometry;
-import org.apache.sis.coverage.grid.PixelInCell;
-import org.apache.sis.geometry.DirectPosition2D;
-import org.apache.sis.referencing.CRS;
-import org.apache.sis.referencing.operation.transform.MathTransforms;
+import org.apache.sis.storage.CoverageQuery;
 import org.apache.sis.storage.DataSet;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.Query;
@@ -50,6 +34,8 @@ import org.apache.sis.util.ArgumentChecks;
  * @author Johann Sorel (Geomatys)
  */
 public interface BandedCoverageResource extends DataSet {
+
+    Domain getDomain() throws DataStoreException;
 
     /**
      * Returns the ranges of sample values together with the conversion from samples to real values.
@@ -74,28 +60,6 @@ public interface BandedCoverageResource extends DataSet {
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      */
     List<SampleDimension> getSampleDimensions() throws DataStoreException;
-
-    /**
-     * Returns the preferred resolutions (in units of CRS axes) for read operations in this data store.
-     * If the storage supports pyramid, then the list should contain the resolution at each pyramid level
-     * ordered from finest (smallest numbers) to coarsest (largest numbers) resolution.
-     * Otherwise the list contains a single element which is the TIN usage resolution,
-     * or an empty list if no resolution is not known.
-     *
-     * <p>Each element shall be an array with a length equals to the number of CRS dimensions.
-     * In each array, value at index <var>i</var> is the cell size along CRS dimension <var>i</var>
-     * in units of the CRS axis <var>i</var>.</p>
-     *
-     * <p>Note that arguments given to {@link #subset(CoverageQuery) subset(…)} or {@link #read read(…)} methods
-     * are <em>not</em> constrained to the resolutions returned by this method. Those resolutions are only hints
-     * about resolution values where read operations are likely to be more efficient.</p>
-     *
-     * @return preferred resolutions for read operations in this data store, or an empty array if none.
-     * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
-     */
-    default List<double[]> getResolutions() throws DataStoreException {
-        return List.of();
-    }
 
     /**
      * Requests a subset of the coverage.
@@ -136,92 +100,6 @@ public interface BandedCoverageResource extends DataSet {
      * @return the coverage for the specified domain and range.
      * @throws DataStoreException if an error occurred while reading the coverage data.
      */
-    BandedCoverage read(GridGeometry domain, int... range) throws DataStoreException;
-
-    /**
-     *
-     * @param resource
-     * @param domain desired grid extent and resolution, not null.
-     * @param range 0-based indices of sample dimensions to read, or {@code null} or an empty sequence for reading them all.
-     * @return
-     * @throws CannotEvaluateException
-     * @throws DataStoreException
-     */
-    public static GridCoverage sample(BandedCoverageResource resource, final GridGeometry domain, int... range) throws CannotEvaluateException, DataStoreException {
-        ArgumentChecks.ensureNonNull("resource", resource);
-        ArgumentChecks.ensureNonNull("domain", domain);
-
-        try {
-            final BandedCoverage coverage = resource.read(domain, range);
-
-            if (coverage instanceof BandedCoverageExt bce) {
-                return bce.sample(domain, domain);
-            }
-
-            if (coverage.getSampleDimensions().size() != 1) {
-                throw new CannotEvaluateException("Only single band sampling supported in current implementation.");
-            }
-
-            final GridExtent extent = domain.getExtent();
-            final int width = Math.toIntExact(extent.getSize(0));
-            final int height = Math.toIntExact(extent.getSize(1));
-            final long lowX = extent.getLow(0);
-            final long lowY = extent.getLow(1);
-            final MathTransform gridToCRS = domain.getGridToCRS(PixelInCell.CELL_CENTER);
-
-            // Verify no overflow is possible before allowing any array
-            final int nbPts = Math.multiplyExact(width, height);
-            final int xyLength = Math.multiplyExact(nbPts, 2);
-            final double[] xyGrid = new double[xyLength];
-            final double[] z = new double[nbPts];
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int idx = (y * width + x) * 2;
-                    xyGrid[idx] = lowX + x;
-                    xyGrid[idx+1] = lowY + y;
-                }
-            }
-
-            //convert to resulting coverage crs
-            final double[] xyResult;
-            final CoordinateReferenceSystem crs2d = CRS.getHorizontalComponent(resource.getEnvelope().get().getCoordinateReferenceSystem());
-            final CoordinateReferenceSystem gridCrs2d = CRS.getHorizontalComponent(domain.getReferenceSystem());
-            if (!CRS.equivalent(gridCrs2d, crs2d)) {
-                MathTransform trs = CRS.findOperation(gridCrs2d, crs2d, null).getMathTransform();
-                trs = MathTransforms.concatenate(gridToCRS, trs);
-                xyResult = xyGrid;
-                trs.transform(xyResult, 0, xyResult, 0, xyResult.length/2);
-            } else {
-                gridToCRS.transform(xyGrid, 0, xyGrid, 0, xyGrid.length/2);
-                xyResult = xyGrid;
-            }
-
-            final ThreadLocal<Evaluator> tl = new ThreadLocal<>();
-            IntStream.range(0, xyResult.length/2).parallel().forEach((int i) -> {
-                Evaluator evaluator = tl.get();
-                if (evaluator == null) {
-                    evaluator = coverage.evaluator();
-                    evaluator.setNullIfOutside(true);
-                    tl.set(evaluator);
-                }
-                final DirectPosition2D dp = new DirectPosition2D();
-                dp.x = xyResult[i*2];
-                dp.y = xyResult[i*2+1];
-                final double[] sample = evaluator.apply(dp);
-                if (sample != null) {
-                    z[i] = sample[0];
-                } else {
-                    z[i] = Double.NaN;
-                }
-            });
-            return new GridCoverageBuilder()
-                    .setDomain(domain)
-                    .setRanges(coverage.getSampleDimensions())
-                    .setValues(new DataBufferDouble(z, z.length), new Dimension(width, height))
-                    .build();
-        } catch (TransformException | FactoryException ex) {
-            throw new CannotEvaluateException(ex.getMessage(), ex);
-        }
-    }
+    BandedCoverageExt read(Domain domain, int... range) throws DataStoreException;
 
 }

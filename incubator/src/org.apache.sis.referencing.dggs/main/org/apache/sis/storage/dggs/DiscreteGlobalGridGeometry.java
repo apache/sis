@@ -17,6 +17,7 @@
 package org.apache.sis.storage.dggs;
 
 import java.util.List;
+import java.util.Optional;
 import javax.measure.IncommensurableException;
 import javax.measure.Quantity;
 import org.opengis.geometry.Envelope;
@@ -241,8 +242,8 @@ public class DiscreteGlobalGridGeometry extends CodedGeometry {
     }
 
     @Override
-    public synchronized GeographicExtent getGeographicExtent() {
-        if (bboxComputed) return geoExtent;
+    public synchronized Optional<GeographicExtent> getGeographicExtent() {
+        if (bboxComputed) return Optional.ofNullable(geoExtent);
         bboxComputed = true;
         final DiscreteGlobalGridReferenceSystem.Coder coder = getReferenceSystem().createCoder();
         final List<Object> candidates = coveringZoneIds();
@@ -270,7 +271,7 @@ public class DiscreteGlobalGridGeometry extends CodedGeometry {
             }
             geoExtent = S2.toGeographicExtent(S2.toS2Polygon(all));
         }
-        return geoExtent;
+        return Optional.ofNullable(geoExtent);
     }
 
     /**
@@ -363,14 +364,14 @@ public class DiscreteGlobalGridGeometry extends CodedGeometry {
             }
 
             if (relativeTileDepth == null) {
-                final List<Object> zids = bestGrid.getZones(getGeographicExtent()).map(Zone::getIdentifier).toList();
+                final List<Object> zids = bestGrid.getZones(getGeographicExtent().get()).map(Zone::getIdentifier).toList();
                 return DiscreteGlobalGridGeometry.unstructured(targetDggrs, zids, null);
             } else {
                 //get the grid at parent level
                 bestGrid = targetDggh.getGrids().get(bestLevel - relativeTileDepth);
 
                 //rebuild the query in target dggrs at existing levels
-                Object[] baseZoneIds = bestGrid.getZones(getGeographicExtent()).map(Zone::getIdentifier).toArray();
+                Object[] baseZoneIds = bestGrid.getZones(getGeographicExtent().get()).map(Zone::getIdentifier).toArray();
                 return DiscreteGlobalGridGeometry.subZones(targetDggrs, baseZoneIds, relativeTileDepth);
             }
         }
@@ -391,14 +392,14 @@ public class DiscreteGlobalGridGeometry extends CodedGeometry {
                 DiscreteGlobalGrid bestGrid = dggh.getGrids().get(bestLevel);
 
                 if (relativeTileDepth == null) {
-                    final List<Object> zids = bestGrid.getZones(getGeographicExtent()).map(Zone::getIdentifier).toList();
+                    final List<Object> zids = bestGrid.getZones(getGeographicExtent().get()).map(Zone::getIdentifier).toList();
                     return DiscreteGlobalGridGeometry.unstructured(targetDggrs, zids, null);
                 } else {
                     //get the grid at parent level
                     bestGrid = dggh.getGrids().get(bestLevel - relativeTileDepth);
 
                     //rebuild the query in target dggrs at existing levels
-                    Object[] baseZoneIds = bestGrid.getZones(getGeographicExtent()).map(Zone::getIdentifier).toArray();
+                    Object[] baseZoneIds = bestGrid.getZones(getGeographicExtent().get()).map(Zone::getIdentifier).toArray();
                     return DiscreteGlobalGridGeometry.subZones(targetDggrs, baseZoneIds, relativeTileDepth);
                 }
             }

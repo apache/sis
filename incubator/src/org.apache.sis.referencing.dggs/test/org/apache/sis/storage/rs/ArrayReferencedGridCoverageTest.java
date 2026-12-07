@@ -86,7 +86,7 @@ public class ArrayReferencedGridCoverageTest {
 
 
         final CodedCoverage coverage = resource.read(query);
-        final CodeTransform gridToRS = coverage.getGeometry().getGridToRS();
+        final CodeTransform gridToRS = coverage.getDomain().getGridToRS();
         final CodeIterator iterator = coverage.createIterator();
 
         while (iterator.next()) {

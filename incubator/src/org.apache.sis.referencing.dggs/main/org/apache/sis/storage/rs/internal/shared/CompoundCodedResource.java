@@ -163,7 +163,7 @@ public final class CompoundCodedResource extends AbstractResource implements Cod
             for (int i = 0; i < coverages.length; i++) {
                 final int[] resourceRange = usedBands.get(i).stream().mapToInt((band) -> bandToResourceBand[band]).toArray();
                 coverages[i] = used.get(i).read(geometry, resourceRange);
-                geometries[i+1] = coverages[i].getGeometry();
+                geometries[i+1] = coverages[i].getDomain();
             }
             //sources may have added dimensions which are not in the query, aggregate them
             final CodedGeometry target;
@@ -173,7 +173,7 @@ public final class CompoundCodedResource extends AbstractResource implements Cod
                 throw new DataStoreException(ex.getMessage(), ex);
             }
             for (int i = 0; i < coverages.length; i++) {
-                if (!target.equals(coverages[i].getGeometry())) {
+                if (!target.equals(coverages[i].getDomain())) {
                     coverages[i] = new ResampledCodedCoverage(used.get(i).getIdentifier().get(), coverages[i], target);
                 }
             }

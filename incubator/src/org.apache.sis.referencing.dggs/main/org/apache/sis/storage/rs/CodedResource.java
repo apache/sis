@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import javax.measure.IncommensurableException;
 import javax.measure.Quantity;
+import org.apache.sis.coverage.Domain;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.crs.SingleCRS;
@@ -56,6 +57,7 @@ public interface CodedResource extends BandedCoverageResource {
      * Get default resource geometry.
      * @return resource geometry
      */
+    @Override
     CodedGeometry getDomain() throws DataStoreException;
 
     /**
@@ -72,80 +74,87 @@ public interface CodedResource extends BandedCoverageResource {
      * {@inheritDoc }
      */
     @Override
-    public default CodedCoverage read(GridGeometry domain, int... range) throws DataStoreException {
-        final CodedGeometry resourceGeometry = getDomain();
+    public default CodedCoverage read(Domain domain, int... range) throws DataStoreException {
 
+        final CodedGeometry query;
+        if (domain instanceof GridGeometry gg) {
+            final CodedGeometry resourceGeometry = getDomain();
 
-        //cut domain in single crs grid geometries
-        final CoordinateReferenceSystem queryCrs = domain.getReferenceSystem();
-        final List<SingleCRS> queryCrss = CRS.getSingleComponents(queryCrs);
-        final List<CodedGeometry> domainSlices = new ArrayList<>();
-        for (SingleCRS scrs : queryCrss) {
-            GridGeometry slice;
-            try {
-                slice = CodeTransforms.slice(domain, scrs);
-            } catch (FactoryException ex) {
-                throw new DataStoreException(ex);
-            }
-            CodedGeometry d = new CodedGeometry(slice);
-            domainSlices.add(d);
-        }
-
-
-
-        //ensure we extract a single slice on axes where no range has been defined
-        final List<CodedGeometry> querySlices = new ArrayList<>();
-        final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(resourceGeometry.getReferenceSystem(), true);
-        loop:
-        for (ReferenceSystem rs : singleComponents) {
-            if (rs instanceof DiscreteGlobalGridReferenceSystem dggrs) {
+            //cut domain in single crs grid geometries
+            final CoordinateReferenceSystem queryCrs = gg.getReferenceSystem();
+            final List<SingleCRS> queryCrss = CRS.getSingleComponents(queryCrs);
+            final List<CodedGeometry> domainSlices = new ArrayList<>();
+            for (SingleCRS scrs : queryCrss) {
+                GridGeometry slice;
                 try {
-                    final DiscreteGlobalGridGeometry dgggeom = toDiscreteGlobalGridGeometry(domain, dggrs);
-                    querySlices.add(dgggeom);
-                } catch (TransformException | IncommensurableException ex) {
+                    slice = CodeTransforms.slice(gg, scrs);
+                } catch (FactoryException ex) {
                     throw new DataStoreException(ex);
                 }
-            } else {
-                for (CodedGeometry slicegeom : domainSlices) {
-                    if (slicegeom.getReferenceSystem().equals(rs)) {
-                        continue loop;
+                CodedGeometry d = new CodedGeometry(slice);
+                domainSlices.add(d);
+            }
+
+            //ensure we extract a single slice on axes where no range has been defined
+            final List<CodedGeometry> querySlices = new ArrayList<>();
+            final List<ReferenceSystem> singleComponents = ReferenceSystems.getSingleComponents(resourceGeometry.getReferenceSystem(), true);
+            loop:
+            for (ReferenceSystem rs : singleComponents) {
+                if (rs instanceof DiscreteGlobalGridReferenceSystem dggrs) {
+                    try {
+                        final DiscreteGlobalGridGeometry dgggeom = toDiscreteGlobalGridGeometry(gg, dggrs);
+                        querySlices.add(dgggeom);
+                    } catch (TransformException | IncommensurableException ex) {
+                        throw new DataStoreException(ex);
                     }
+                } else {
+                    for (CodedGeometry slicegeom : domainSlices) {
+                        if (slicegeom.getReferenceSystem().equals(rs)) {
+                            continue loop;
+                        }
+                    }
+                    //not found
+                    final Optional<CodedGeometry> slice = resourceGeometry.slice(rs);
+                    if (!slice.isPresent()) continue;
+                    final CodedGeometry slicegeom = slice.get();
+                    final Optional<GridGeometry> regularGrid = slicegeom.isRegularGrid();
+                    if (!regularGrid.isPresent()) continue;
+                    double ratio = 1.0;
+                    if (rs instanceof VerticalCRS) {
+                        ratio = 0.0; //prefer the lowest level
+                    }
+                    GridGeometry build = regularGrid.get().derive().sliceByRatio(ratio).build();
+                    querySlices.add(new CodedGeometry(build));
                 }
-                //not found
-                final Optional<CodedGeometry> slice = resourceGeometry.slice(rs);
-                if (!slice.isPresent()) continue;
-                final CodedGeometry slicegeom = slice.get();
-                final Optional<GridGeometry> regularGrid = slicegeom.isRegularGrid();
-                if (!regularGrid.isPresent()) continue;
-                double ratio = 1.0;
-                if (rs instanceof VerticalCRS) {
-                    ratio = 0.0; //prefer the lowest level
-                }
-                GridGeometry build = regularGrid.get().derive().sliceByRatio(ratio).build();
-                querySlices.add(new CodedGeometry(build));
             }
+
+
+            //place RS in order : horiontal > vertical > others
+            querySlices.sort(new Comparator<CodedGeometry>() {
+                @Override
+                public int compare(CodedGeometry o1, CodedGeometry o2) {
+                    final ReferenceSystem rs1 = o1.getReferenceSystem();
+                    final ReferenceSystem rs2 = o2.getReferenceSystem();
+                    if (rs1 instanceof DiscreteGlobalGridReferenceSystem) return -1;
+                    if (rs2 instanceof DiscreteGlobalGridReferenceSystem) return +1;
+
+                    final CoordinateReferenceSystem crs1 = (CoordinateReferenceSystem) rs1;
+                    final CoordinateReferenceSystem crs2 = (CoordinateReferenceSystem) rs2;
+                    if (CRS.isHorizontalCRS(crs1)) return -1;
+                    if (CRS.isHorizontalCRS(crs2)) return +1;
+                    if (crs1 instanceof VerticalCRS) return -1;
+                    if (crs2 instanceof VerticalCRS) return +1;
+                    return 0;
+                }
+            });
+
+            query = CodedGeometry.compound(querySlices.toArray(CodedGeometry[]::new));
+
+        } else if (domain instanceof CodedGeometry cg) {
+            query = cg;
+        } else {
+            throw new DataStoreException("Domain type " + domain.getClass().getName() + " not supported yet");
         }
-
-
-        //place RS in order : horiontal > vertical > others
-        querySlices.sort(new Comparator<CodedGeometry>() {
-            @Override
-            public int compare(CodedGeometry o1, CodedGeometry o2) {
-                final ReferenceSystem rs1 = o1.getReferenceSystem();
-                final ReferenceSystem rs2 = o2.getReferenceSystem();
-                if (rs1 instanceof DiscreteGlobalGridReferenceSystem) return -1;
-                if (rs2 instanceof DiscreteGlobalGridReferenceSystem) return +1;
-
-                final CoordinateReferenceSystem crs1 = (CoordinateReferenceSystem) rs1;
-                final CoordinateReferenceSystem crs2 = (CoordinateReferenceSystem) rs2;
-                if (CRS.isHorizontalCRS(crs1)) return -1;
-                if (CRS.isHorizontalCRS(crs2)) return +1;
-                if (crs1 instanceof VerticalCRS) return -1;
-                if (crs2 instanceof VerticalCRS) return +1;
-                return 0;
-            }
-        });
-        final CodedGeometry query = CodedGeometry.compound(querySlices.toArray(CodedGeometry[]::new));
 
         return read(query, range);
     }

@@ -165,7 +165,7 @@ public final class ReducedCodedResource extends AbstractResource implements Code
         final CodedCoverage baseCoverage = resource.read(CodedGeometry.compound(parts), range);
 
         //map reduced grid dimensions to source grid dimensions
-        final CodedGeometry baseGeometry = baseCoverage.getGeometry();
+        final CodedGeometry baseGeometry = baseCoverage.getDomain();
         final int[] sourcePosition = new int[baseGeometry.getExtent().getDimension()];
         int[] targetToSource = new int[sourcePosition.length];
         final List<CodedGeometry> kept = new ArrayList<>();
