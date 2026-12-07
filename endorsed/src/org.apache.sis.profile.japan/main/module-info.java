@@ -24,7 +24,10 @@
  */
 module org.apache.sis.profile.japan {
     requires transitive org.apache.sis.storage.netcdf;
+
+    requires udunits;
     requires cdm.core;
+    requires com.google.common;
 
     provides org.apache.sis.storage.ndarray.base.Convention
         with org.apache.sis.profile.japan.netcdf.GCOM_C,
