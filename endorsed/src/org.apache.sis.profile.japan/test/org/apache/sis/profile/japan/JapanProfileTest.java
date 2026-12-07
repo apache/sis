@@ -17,7 +17,7 @@
 package org.apache.sis.profile.japan;
 
 import org.apache.sis.profile.japan.netcdf.GCOM_C;
-import org.apache.sis.storage.netcdf.base.Convention;
+import org.apache.sis.storage.ndarray.base.Convention;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;

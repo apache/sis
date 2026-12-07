@@ -139,8 +139,8 @@ public abstract class GridResourceWrapper implements GridCoverageResource {
      * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      */
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
-        return source().getGridGeometry();
+    public GridGeometry getDomain() throws DataStoreException {
+        return source().getDomain();
     }
 
     /**

@@ -16,19 +16,16 @@
  */
 
 /**
- * Reads netCDF files conforming to the <a href="http://www.cfconventions.org">Climate and Forecast (CF)</a>.
+ * Multi-dimensional array storage backed by the <abbr>UCAR</abbr> netCDF library.
  * The netCDF attributes recognized by this package are listed in the
- * {@link org.apache.sis.storage.netcdf.AttributeNames} class.
+ * {@link org.apache.sis.storage.ndarray.AttributeNames} class.
  *
- * <h2>Note on the definition of terms</h2>
- * The UCAR library sometimes uses the same words as the ISO/OGC standards for different things.
- * In particular the words <q>domain</q> and <q>range</q> can be applied to arbitrary functions,
- * and the UCAR library chooses to apply it to the function that converts grid indices to geodetic coordinates.
- * This is a different usage than ISO 19123 which uses the <i>domain</i> and <i>range</i> words
- * for the coverage function. More specifically:
+ * <h2>Terminology in <abbr>UCAR</abbr> library compared to <abbr>ISO</abbr></h2>
+ * The <q>domain</q>, <q>range</q> and <q>coordinate system</q> words are used in the <abbr>UCAR</abbr>
+ * library and in the <abbr>OGC</abbr>/<abbr>ISO</abbr> standards for different things:
  *
  * <ul>
- *   <li>UCAR <q>coordinate system</q> is actually a mix of <i>coordinate system</i>,
+ *   <li>UCAR <q>coordinate system</q> is a mix of <i>coordinate system</i>,
  *       <i>coordinate reference system</i> and <i>grid geometry</i> in OGC sense.</li>
  *   <li>UCAR coordinate system <q>domain</q> is not equivalent to ISO 19123 coverage domain,
  *       but is rather related to <i>grid envelope</i>.</li>
@@ -36,8 +33,6 @@
  *   <li>ISO 19123 coverage <i>range</i> is not equivalent to UCAR <q>range</q>,
  *       but is rather related to the netCDF variable's minimum and maximum values.</li>
  * </ul>
- *
- * Care must be taken for avoiding confusion when using SIS and UCAR libraries together.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @version 1.8

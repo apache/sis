@@ -64,11 +64,24 @@ public abstract class BandedCoverage {
      * @return the coordinate reference system to which the cells are referenced.
      *
      * @since SIS 1.2
+     *
+     * @deprecated Replaced by {@link Domain#getReferenceSystem()}.
      */
+    @Deprecated(since="1.8")
     public abstract CoordinateReferenceSystem getCoordinateReferenceSystem();
 
     /**
-     * Returns the bounding box for the coverage domain in CRS coordinates.
+     * Returns information about the <i>domain</i> of this coverage.
+     * Information includes the reference system, extent and resolution.
+     *
+     * @return the coverage domain.
+     *
+     * @since SIS 1.8
+     */
+    public abstract Domain getDomain();
+
+    /**
+     * Returns the bounding box for the coverage domain in <abbr>CRS</abbr> coordinates.
      * The envelope encompasses all cell surfaces, from the left border of leftmost cell
      * to the right border of the rightmost cell and similarly along other axes.
      *

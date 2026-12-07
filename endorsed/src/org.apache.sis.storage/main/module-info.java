@@ -51,6 +51,7 @@ module org.apache.sis.storage {
     exports org.apache.sis.storage.base to
             org.apache.sis.storage.xml,
             org.apache.sis.storage.sql,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.netcdf,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,
@@ -69,6 +70,7 @@ module org.apache.sis.storage {
     exports org.apache.sis.storage.metadata to
             org.apache.sis.storage.xml,
             org.apache.sis.storage.sql,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.netcdf,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,
@@ -82,6 +84,7 @@ module org.apache.sis.storage {
     exports org.apache.sis.io.stream to
             org.apache.sis.storage.xml,
             org.apache.sis.storage.sql,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.netcdf,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,
@@ -104,7 +107,7 @@ module org.apache.sis.storage {
             org.apache.sis.gui;                         // In the "optional" sub-project.
 
     exports org.apache.sis.storage.wkt to
-            org.apache.sis.storage.netcdf,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.earthobservation,
             org.apache.sis.gui;                         // In the "optional" sub-project.
 

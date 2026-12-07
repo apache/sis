@@ -143,7 +143,7 @@ enum TestRaster {
      *
      * @see #SRID
      */
-    static GridGeometry getGridGeometry() {
+    static GridGeometry getDomain() {
         return new GridGeometry(null, RasterFormat.ANCHOR, getGridToCRS(), CommonCRS.WGS84.geographic());
     }
 }

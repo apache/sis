@@ -48,7 +48,7 @@ import org.apache.sis.util.collection.Containers;
  * <h2>Restrictions</h2>
  * <ul>
  *   <li>All resources shall use the same coordinate reference system (CRS).</li>
- *   <li>All resources shall have the same {@linkplain GridCoverageResource#getGridGeometry() domain}, except
+ *   <li>All resources shall have the same {@link GridCoverageResource#getDomain() domain}, except
  *       for the grid extent and the translation terms which can vary by integer numbers of grid cells.</li>
  *   <li>All grid extents shall intersect and the intersection area shall be non-empty.</li>
  *   <li>If coverage data are stored in {@link java.awt.image.RenderedImage} instances,
@@ -70,7 +70,7 @@ final class BandAggregateGridResource extends AggregatedResource implements Grid
      * The grid geometry of this resources, computed from all sources.
      * All sources shall have this grid geometry except for grid extent and translation terms.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private final GridGeometry gridGeometry;
 
@@ -220,7 +220,7 @@ final class BandAggregateGridResource extends AggregatedResource implements Grid
      */
     private static GridGeometry domain(final GridCoverageResource source) {
         try {
-            return source.getGridGeometry();
+            return source.getDomain();
         } catch (DataStoreException e) {
             throw new BackingStoreException(e);
         }
@@ -269,7 +269,7 @@ final class BandAggregateGridResource extends AggregatedResource implements Grid
      * @throws DataStoreException if the grid geometry cannot be obtained.
      */
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         return gridGeometry;
     }
 

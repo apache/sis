@@ -123,8 +123,8 @@ public final class ClippedGridCoverageTest extends TestCase {
         final var processor = new GridCoverageProcessor();
         final GridCoverage source = createCoverage(hide ? processor : null);
         final GridCoverage target = processor.clip(source, clip);
-        assertExtentStarts(source.getGridGeometry().getExtent(), OX, OY,   WIDTH,   HEIGHT);
-        assertExtentStarts(target.getGridGeometry().getExtent(), OX, OY+1, WIDTH-4, HEIGHT-2);
+        assertExtentStarts(source.getDomain().getExtent(), OX, OY,   WIDTH,   HEIGHT);
+        assertExtentStarts(target.getDomain().getExtent(), OX, OY+1, WIDTH-4, HEIGHT-2);
         /*
          * Verifications on the source as a matter of principle.
          * This is for making sure that the verifications on the target are okay.

@@ -107,7 +107,7 @@ abstract class OperationFinder extends Task<MathTransform> {
         if (canvas instanceof CoverageCanvas) {
             final GridCoverage coverage = ((CoverageCanvas) canvas).getCoverage();
             if (coverage != null) {
-                return coverage.getGridGeometry();
+                return coverage.getDomain();
             }
         }
         return null;

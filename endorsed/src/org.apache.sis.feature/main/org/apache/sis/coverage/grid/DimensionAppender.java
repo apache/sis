@@ -59,7 +59,7 @@ final class DimensionAppender extends GridCoverage {
      *         {@linkplain GridExtent#getAxisType(int) grid axis types}.
      */
     private DimensionAppender(final GridCoverage source, final GridGeometry dimToAdd) throws FactoryException {
-        super(source, new GridGeometry(source.getGridGeometry(), dimToAdd));
+        super(source, new GridGeometry(source.getDomain(), dimToAdd));
         this.source   = source;
         this.dimToAdd = dimToAdd;
     }
@@ -104,7 +104,7 @@ final class DimensionAppender extends GridCoverage {
      * @throws FactoryException if the compound CRS cannot be created.
      */
     final GridCoverage selectDimensions(final int[] gridAxesToPass) throws FactoryException {
-        final int sourceDim = source.getGridGeometry().getDimension();
+        final int sourceDim = source.getDomain().getDimension();
         final int dimension = gridAxesToPass.length;
         if (dimension < sourceDim || gridAxesToPass[0] != 0 || gridAxesToPass[sourceDim - 1] != sourceDim - 1) {
             return null;
@@ -160,7 +160,7 @@ final class DimensionAppender extends GridCoverage {
     @Override
     public RenderedImage render(GridExtent sliceExtent) {
         if (sliceExtent != null) {
-            final int sourceDim = source.getGridGeometry().getDimension();
+            final int sourceDim = source.getDomain().getDimension();
             final int dimension = dimToAdd.getDimension() + sourceDim;
             if (dimension != sliceExtent.getDimension()) {
                 throw new MismatchedDimensionException();

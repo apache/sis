@@ -63,7 +63,7 @@ final class GridResourceMock extends AbstractGridCoverageResource {
      * Returns the grid geometry specified at construction time.
      */
     @Override
-    public GridGeometry getGridGeometry() {
+    public GridGeometry getDomain() {
         return gridGeometry;
     }
 

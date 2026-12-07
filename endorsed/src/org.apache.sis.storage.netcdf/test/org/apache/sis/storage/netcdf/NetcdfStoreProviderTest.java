@@ -21,7 +21,7 @@ import ucar.nc2.NetcdfFile;
 import org.apache.sis.storage.ProbeResult;
 import org.apache.sis.storage.StorageConnector;
 import org.apache.sis.storage.DataStoreException;
-import org.apache.sis.storage.netcdf.base.Decoder;
+import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.netcdf.ucar.DecoderWrapper;
 import org.apache.sis.storage.netcdf.classic.ChannelDecoder;
 import org.apache.sis.util.Version;
@@ -30,10 +30,11 @@ import org.apache.sis.util.Version;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.storage.DataStoreMock;
-import org.apache.sis.storage.netcdf.base.TestCase;
+import org.apache.sis.storage.ndarray.base.TestCase;
+import org.apache.sis.storage.netcdf.ucar.DecoderWrapperTest;
 
 // Specific to the main branch:
-import org.apache.sis.storage.netcdf.base.TestData;
+import org.apache.sis.storage.ndarray.base.TestData;
 
 
 /**
@@ -47,6 +48,19 @@ public final class NetcdfStoreProviderTest extends TestCase {
      * Creates a new test case.
      */
     public NetcdfStoreProviderTest() {
+    }
+
+    /**
+     * Creates a new decoder for the specified dataset.
+     *
+     * @param  file  identification of the dataset used for the test.
+     * @return the decoder for the specified dataset.
+     * @throws IOException if an I/O error occurred while opening the file.
+     * @throws DataStoreException if a logical error occurred.
+     */
+    @Override
+    protected Decoder createDecoder(final TestData file) throws IOException, DataStoreException {
+        return DecoderWrapperTest.createDecoderWrapper(file);
     }
 
     /**
@@ -74,7 +88,7 @@ public final class NetcdfStoreProviderTest extends TestCase {
      */
     @Test
     public void testProbeContentFromUCAR() throws IOException, DataStoreException {
-        try (NetcdfFile file = createUCAR(TestData.NETCDF_2D_GEOGRAPHIC)) {
+        try (NetcdfFile file = DecoderWrapperTest.createUCAR(TestData.NETCDF_2D_GEOGRAPHIC)) {
             final var c = new StorageConnector(file);
             final var provider = new NetcdfStoreProvider();
             final ProbeResult probe = provider.probeContent(c);
@@ -108,7 +122,7 @@ public final class NetcdfStoreProviderTest extends TestCase {
      */
     @Test
     public void testDecoderFromUCAR() throws IOException, DataStoreException {
-        final var c = new StorageConnector(createUCAR(TestData.NETCDF_2D_GEOGRAPHIC));
+        final var c = new StorageConnector(DecoderWrapperTest.createUCAR(TestData.NETCDF_2D_GEOGRAPHIC));
         final Decoder decoder = NetcdfStoreProvider.decoder(createListeners(), c);
         assertInstanceOf(DecoderWrapper.class, decoder);
         decoder.close(new DataStoreMock("lock"));

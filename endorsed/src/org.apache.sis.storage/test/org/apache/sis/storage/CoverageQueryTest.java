@@ -75,7 +75,7 @@ public final class CoverageQueryTest extends TestCase {
     public void testNoParameters() throws DataStoreException {
         final CoverageQuery query = new CoverageQuery();
         final GridCoverageResource subset = resource.subset(query);
-        assertSame(resource.getGridGeometry(), subset.getGridGeometry());
+        assertSame(resource.getDomain(), subset.getDomain());
         verifyRead(subset, 0);
     }
 
@@ -106,7 +106,7 @@ public final class CoverageQueryTest extends TestCase {
         query.setSelection(subGrid);
 
         final GridCoverageResource subset = resource.subset(query);
-        assertEquals(subGrid, subset.getGridGeometry());
+        assertEquals(subGrid, subset.getDomain());
         verifyRead(subset, 0);
     }
 
@@ -124,7 +124,7 @@ public final class CoverageQueryTest extends TestCase {
         query.setSourceDomainExpansion(expansion);
 
         final GridCoverageResource subset = resource.subset(query);
-        assertEquals(createSubGrid(expansion), subset.getGridGeometry());
+        assertEquals(createSubGrid(expansion), subset.getDomain());
         verifyRead(subset, expansion);
     }
 
@@ -141,7 +141,7 @@ public final class CoverageQueryTest extends TestCase {
         query.setProjection("0");
 
         final GridCoverageResource subset = resource.subset(query);
-        assertEquals(subGrid, subset.getGridGeometry());
+        assertEquals(subGrid, subset.getDomain());
         verifyRead(subset, 0);
     }
 
@@ -167,7 +167,7 @@ public final class CoverageQueryTest extends TestCase {
          * must be the same as the grid geometry of the GridCoverageResource,
          * which has been verified by the caller to contain the expansion.
          */
-        assertEquals(subset.getGridGeometry(), subset.read(null).getGridGeometry());
+        assertEquals(subset.getDomain(), subset.read(null).getDomain());
         /*
          * Request for a smaller area and verify that the request has the expected size,
          * including expansion.
@@ -177,6 +177,6 @@ public final class CoverageQueryTest extends TestCase {
         if (expansion != 0) {
             request = createSubGrid(-4 + expansion);
         }
-        assertEquals(request, coverage.getGridGeometry());
+        assertEquals(request, coverage.getDomain());
     }
 }

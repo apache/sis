@@ -74,7 +74,7 @@ public final class ImageTileMatrixTest extends TestCase {
                              NUM_SLICES  = 2;
 
     /**
-     * Value returned by {@link MockTiledResource#getGridGeometry()}.
+     * Value returned by {@link MockTiledResource#getDomain()}.
      * Shared by each test method since this value is unmodifiable.
      */
     private final GridGeometry gridGeometry;
@@ -167,7 +167,7 @@ public final class ImageTileMatrixTest extends TestCase {
     private void testGetTilesViaRender(final boolean parallel) throws DataStoreException {
         final var resource = new MockTiledResource();
         final var coverage = resource.read(null, null);
-        final var overallExtent = coverage.getGridGeometry().getExtent();
+        final var overallExtent = coverage.getDomain().getExtent();
         overallExtent.resize(1, 1).latticePointStream(parallel)
                 .forEach(temporalSlice -> {
                     final long[] sliceHigh = temporalSlice.clone();
@@ -291,7 +291,7 @@ public final class ImageTileMatrixTest extends TestCase {
          * Returns the same grid geometry for all mocks.
          */
         @Override
-        public GridGeometry getGridGeometry() {
+        public GridGeometry getDomain() {
             return gridGeometry;
         }
 

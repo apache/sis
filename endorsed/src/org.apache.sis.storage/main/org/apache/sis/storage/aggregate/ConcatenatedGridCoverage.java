@@ -109,7 +109,7 @@ final class ConcatenatedGridCoverage extends GridCoverage {
     private ConcatenatedGridCoverage(final ConcatenatedGridCoverage source, final GridSliceLocator locator,
                                      final List<SampleDimension> sampleDimensions, final boolean converted)
     {
-        super(source.getGridGeometry(), sampleDimensions);
+        super(source.getDomain(), sampleDimensions);
         this.isConverted   = converted;
         this.locator       = locator;
         this.ranges        = source.ranges;
@@ -189,12 +189,12 @@ final class ConcatenatedGridCoverage extends GridCoverage {
             final GridGeometry   request;           // The geographic area and temporal extent requested by user.
             final GridGeometry[] candidates;        // Grid geometry of all slices that intersect the request.
             try {
-                request    = new GridGeometry(getGridGeometry(), extent, null);
+                request    = new GridGeometry(getDomain(), extent, null);
                 candidates = new GridGeometry[count];
                 for (int i=0; i<count; i++) {
                     final int j = selection[i];
                     final GridSlice slice = locator.slices[j];
-                    candidates[i] = slice.resource.getGridGeometry();
+                    candidates[i] = slice.resource.getDomain();
                 }
             } catch (DataStoreException | TransformException e) {
                 throw new CannotEvaluateException(Resources.format(Resources.Keys.CanNotSelectSlice), e);
@@ -269,7 +269,7 @@ final class ConcatenatedGridCoverage extends GridCoverage {
          * to the slice coordinate space. If the coverage said that the converted extent does not intersect,
          * the caller will try the "next best" slice until we succeed or until we exhausted the candidate list.
          */
-        final double[] resolution = coverage.getGridGeometry().getResolution(true);
+        final double[] resolution = coverage.getDomain().getResolution(true);
         for (int i : subdim) {
             if (!Numerics.equals(resolution[i], expectedResolution[i])) {
                 throw new CannotEvaluateException(Resources.format(Resources.Keys.UnexpectedSliceResolution_3,

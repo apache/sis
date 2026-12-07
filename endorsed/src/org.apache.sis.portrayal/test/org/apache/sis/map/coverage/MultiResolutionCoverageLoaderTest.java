@@ -79,7 +79,7 @@ public final class MultiResolutionCoverageLoaderTest extends TestCase {
             throws DataStoreException
     {
         final GridCoverage coverage = loader.getOrLoad(level);
-        final MathTransform gridToCRS = coverage.getGridGeometry().getGridToCRS(PixelInCell.CELL_CORNER);
+        final MathTransform gridToCRS = coverage.getDomain().getGridToCRS(PixelInCell.CELL_CORNER);
         final MathTransform expected = MathTransforms.scale(sx, sy, sz);
         assertEquals(expected, gridToCRS);
         assertSame(coverage, loader.getOrLoad(level));
@@ -112,7 +112,7 @@ public final class MultiResolutionCoverageLoaderTest extends TestCase {
         }
 
         /** Returns a grid geometry with the resolution of finest level. */
-        @Override public GridGeometry getGridGeometry() {
+        @Override public GridGeometry getDomain() {
             return new GridGeometry(new GridExtent(null, null, new long[] {10, 10, 10}, true),
                                 PixelInCell.CELL_CORNER, MathTransforms.scale(2, 3, 1), null);
         }

@@ -120,7 +120,7 @@ public class CoverageCombiner {
     public CoverageCombiner(final GridCoverage destination) {
         this.destination = destination.forConvertedValues(true);
         isConverted = (this.destination == destination);
-        final int[] dim = destination.getGridGeometry().getExtent().getLargestDimensions(BIDIMENSIONAL);
+        final int[] dim = destination.getDomain().getExtent().getLargestDimensions(BIDIMENSIONAL);
         xdim = dim[0];
         ydim = dim[1];
         processor = new ImageProcessor();
@@ -222,7 +222,7 @@ public class CoverageCombiner {
      */
     public boolean acceptAll(GridCoverage... sources) throws TransformException, IncommensurableException {
         sources = sources.clone();
-        final GridGeometry        targetGG            = destination.getGridGeometry();
+        final GridGeometry        targetGG            = destination.getDomain();
         final GridExtent          targetEx            = targetGG.getExtent();
         final int                 dimension           = targetEx.getDimension();
         final long[]              minIndices          = new long[dimension]; Arrays.fill(minIndices, Long.MAX_VALUE);
@@ -241,7 +241,7 @@ next:   for (int j=0; j<sources.length; j++) {
             GridCoverage source = sources[j];
             ArgumentChecks.ensureNonNullElement("sources", j, source);
             source = source.forConvertedValues(true);
-            final GridGeometry  sourceGG = source.getGridGeometry();
+            final GridGeometry  sourceGG = source.getDomain();
             final GridExtent    sourceEx = sourceGG.getExtent();
             final MathTransform toSource = targetGG.createTransformTo(sourceGG, PixelInCell.CELL_CORNER);
             final Envelope      env      = sourceEx.toEnvelope(toSource.inverse());
@@ -307,7 +307,7 @@ next:   for (;;) {
                      * Compute the bounds of the source image to load (with a margin for rounding and interpolations).
                      * For all dimensions other than the slice dimensions, we take the center of the slice to read.
                      */
-                    final int      srcDim = source.getGridGeometry().getDimension();
+                    final int      srcDim = source.getDomain().getDimension();
                     final long[]   minSourceIndices    = new long  [srcDim];
                     final long[]   maxSourceIndices    = new long  [srcDim];
                     final double[] centerSourceIndices = new double[srcDim];

@@ -158,6 +158,7 @@ fun addExportForTests(args : MutableList<String>) {
     addExport(args, "org.apache.sis.storage",           "org.apache.sis.storage.test",
                     "org.apache.sis.storage.geotiff," +
                     "org.apache.sis.storage.geoheif," +
+                    "org.apache.sis.storage.ndarray," +
                     "org.apache.sis.storage.netcdf")
     /*
      * Some test classes need access to more internal packages than requested by the main classes.
@@ -341,6 +342,18 @@ publishing {
                 description = "Read and write files in the GPX format."
             }
         }
+        create<MavenPublication>("storage.ndarray") {
+            var module = "org.apache.sis.storage.ndarray"
+            groupId    = "org.apache.sis.storage"
+            artifactId = "sis-ndarray"
+            artifact(layout.buildDirectory.file("libs/${module}.jar"))
+            artifact(layout.buildDirectory.file("docs/${module}-sources.jar")) {classifier = "sources"}
+            artifact(layout.buildDirectory.file("docs/${module}-javadoc.jar")) {classifier = "javadoc"}
+            pom {
+                name        = "Apache SIS muldi-dimensional array storage"
+                description = "Any storage of multi-dimensional arrays (netCDF, HDF5, Zarr…) implemented in Apache SIS without external dependencies."
+            }
+        }
         create<MavenPublication>("storage.netcdf") {
             var module = "org.apache.sis.storage.netcdf"
             groupId    = "org.apache.sis.storage"
@@ -486,6 +499,7 @@ signing {
         sign(publishing.publications["storage"])
         sign(publishing.publications["storage.sql"])
         sign(publishing.publications["storage.xml"])
+        sign(publishing.publications["storage.ndarray"])
         sign(publishing.publications["storage.netcdf"])
         sign(publishing.publications["storage.geotiff"])
         sign(publishing.publications["storage.geoheif"])

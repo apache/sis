@@ -67,7 +67,7 @@ final class PyramidedImageResource extends TiledGridCoverageResource implements 
      * The "grid to <abbr>CRS</abbr>", and therefore the resolution, may not have been computed yet.
      */
     private static final Comparator<ImageResource> LEVEL_COMPARATOR =
-            Comparator.comparing((image) -> image.getGridGeometry().getExtent(),
+            Comparator.comparing((image) -> image.getDomain().getExtent(),
                                  GridExtent.SIZES_COMPARATOR.reversed());
 
     /**
@@ -126,8 +126,8 @@ final class PyramidedImageResource extends TiledGridCoverageResource implements 
      * @throws DataStoreException if an error occurred while fetching the grid geometry.
      */
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
-        return representative().getGridGeometry();
+    public GridGeometry getDomain() throws DataStoreException {
+        return representative().getDomain();
     }
 
     /**
@@ -208,7 +208,7 @@ final class PyramidedImageResource extends TiledGridCoverageResource implements 
         final int y = subset.yDimension();
         int level = levels.length;
         while (--level >= 1) {
-            final double[] actual = levels[level].getGridGeometry().getResolution(false);
+            final double[] actual = levels[level].getDomain().getResolution(false);
             if (request[x] >= actual[x] && request[y] >= actual[y]) break;
         }
         return levels[level].read(subset);

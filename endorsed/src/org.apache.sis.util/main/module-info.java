@@ -108,7 +108,7 @@ module org.apache.sis.util {
             org.apache.sis.storage,
             org.apache.sis.storage.xml,
             org.apache.sis.storage.sql,
-            org.apache.sis.storage.netcdf,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,
             org.apache.sis.storage.earthobservation,
@@ -130,6 +130,7 @@ module org.apache.sis.util {
             org.apache.sis.storage,
             org.apache.sis.storage.xml,
             org.apache.sis.storage.sql,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.netcdf,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,
@@ -155,6 +156,7 @@ module org.apache.sis.util {
             org.apache.sis.feature,
             org.apache.sis.storage,
             org.apache.sis.storage.sql,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.netcdf,
             org.apache.sis.storage.gdal,                // In the "optional" sub-project.
             org.apache.sis.storage.gsf,                 // In the "incubator" sub-project.
@@ -170,6 +172,7 @@ module org.apache.sis.util {
             org.apache.sis.feature,
             org.apache.sis.storage,
             org.apache.sis.storage.sql,
+            org.apache.sis.storage.ndarray,
             org.apache.sis.storage.netcdf,
             org.apache.sis.storage.geoheif,
             org.apache.sis.storage.geotiff,

@@ -112,7 +112,7 @@ final class InfoCommand extends FormattedOutputCommand {
         target.setValue(TableColumn.VALUE_AS_TEXT, name);
         if (source instanceof GridCoverageResource) {
             final var grid = (GridCoverageResource) source;
-            TreeTable.Node root = grid.getGridGeometry().toTree(locale, gridBitMask).getRoot();
+            TreeTable.Node root = grid.getDomain().toTree(locale, gridBitMask).getRoot();
             TreeTables.moveChildren(root, target);
             toTree(grid.getSampleDimensions(), target.newChild(), TableColumn.VALUE_AS_TEXT);
         } else if (source instanceof Aggregate) {

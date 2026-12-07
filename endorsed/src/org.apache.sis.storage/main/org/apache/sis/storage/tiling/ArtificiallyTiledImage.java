@@ -205,7 +205,7 @@ final class ArtificiallyTiledImage extends BatchComputedImage {
              */
             final GridGeometry request  = domain.relocate(extent.reshape(low, high, true));
             final GridCoverage coverage = source.readAtGetTileTime(request, requestedBands);
-            extent = coverage.getGridGeometry().extentOf(request, PixelInCell.CELL_CORNER, GridRoundingMode.NEAREST);
+            extent = coverage.getDomain().extentOf(request, PixelInCell.CELL_CORNER, GridRoundingMode.NEAREST);
             final RenderedImage image = coverage.render(extent);
             @SuppressWarnings("LocalVariableHidesMemberVariable")
             final SampleModel sampleModel = getSampleModel();

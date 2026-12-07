@@ -137,8 +137,8 @@ public class MemoryGridCoverageResource extends AbstractGridCoverageResource {
      * @return extent of grid coordinates together with their mapping to "real world" coordinates.
      */
     @Override
-    public GridGeometry getGridGeometry() {
-        return coverage.getGridGeometry();
+    public GridGeometry getDomain() {
+        return coverage.getDomain();
     }
 
     /**
@@ -204,7 +204,7 @@ public class MemoryGridCoverageResource extends AbstractGridCoverageResource {
          * TODO: a future implementation may apply subsampling efficiently,
          *       by adjusting the pixel stride in SampleModel.
          */
-        final GridGeometry source = subset.getGridGeometry();
+        final GridGeometry source = subset.getDomain();
         GridExtent intersection = source.derive()
                 .rounding(GridRoundingMode.ENCLOSING)
                 .subgrid(domain).getIntersection();             // Take in account the change of CRS if needed.

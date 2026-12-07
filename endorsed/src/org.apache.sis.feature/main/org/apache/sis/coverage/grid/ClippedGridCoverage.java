@@ -47,7 +47,7 @@ final class ClippedGridCoverage extends DerivedGridCoverage {
     private ClippedGridCoverage(final GridCoverage source, final GridGeometry domain) {
         super(source, domain);
         final Map<Integer, Long> c = domain.getExtent().getSliceCoordinates();
-        if (c.equals(source.getGridGeometry().getExtent().getSliceCoordinates())) {
+        if (c.equals(source.getDomain().getExtent().getSliceCoordinates())) {
             defaultSlice = null;
         } else {
             defaultSlice = Map.copyOf(c);
@@ -65,7 +65,7 @@ final class ClippedGridCoverage extends DerivedGridCoverage {
      * @throws IllegalArgumentException if axes of the given extent are inconsistent with the axes of the grid of the given coverage.
      */
     static GridCoverage create(GridCoverage source, final GridExtent clip, final boolean allowSourceReplacement) {
-        GridGeometry gridGeometry = source.getGridGeometry();
+        GridGeometry gridGeometry = source.getDomain();
         GridExtent extent = gridGeometry.getExtent();
         if (extent == (extent = extent.intersect(clip))) {
             return source;

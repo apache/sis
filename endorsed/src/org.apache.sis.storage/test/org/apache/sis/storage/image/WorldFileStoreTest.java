@@ -148,7 +148,7 @@ public final class WorldFileStoreTest extends TestCase {
                 final var copy = (WritableResource) target.add(resource);
                 assertEquals(1, target.isMultiImages());
                 assertNotSame(resource, copy);
-                assertEquals (resource.getGridGeometry(),     copy.getGridGeometry());
+                assertEquals (resource.getDomain(),     copy.getDomain());
                 assertEquals (resource.getSampleDimensions(), copy.getSampleDimensions());
                 /*
                  * Verify that attempt to write again without `REPLACE` mode fails.

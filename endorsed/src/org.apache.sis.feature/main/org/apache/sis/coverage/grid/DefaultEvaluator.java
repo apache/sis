@@ -182,7 +182,7 @@ abstract class DefaultEvaluator implements GridCoverage.Evaluator {
     public final Map<Integer, Long> getDefaultSlice() {
         if (slice == null) {
             final GridCoverage coverage = getCoverage();
-            final GridExtent extent = coverage.getGridGeometry().getExtent();
+            final GridExtent extent = coverage.getDomain().getExtent();
             slice = Containers.unmodifiable(extent.getSliceCoordinates());
         }
         return slice;
@@ -205,7 +205,7 @@ abstract class DefaultEvaluator implements GridCoverage.Evaluator {
             if (slice != null) {
                 slice = Containers.unmodifiable(new TreeMap<>(slice));
                 final GridCoverage coverage = getCoverage();
-                final GridExtent extent = coverage.getGridGeometry().getExtent();
+                final GridExtent extent = coverage.getDomain().getExtent();
                 final int max = extent.getDimension() - 1;
                 for (final Map.Entry<Integer, Long> entry : slice.entrySet()) {
                     final int dim = entry.getKey();
@@ -248,7 +248,7 @@ abstract class DefaultEvaluator implements GridCoverage.Evaluator {
             final GridCoverage coverage = getCoverage();
             final var f = new WraparoundAxesFinder(coverage.getCoordinateReferenceSystem());
             if ((periods = f.periods()) != null) {
-                final GridGeometry gridGeometry = coverage.getGridGeometry();
+                final GridGeometry gridGeometry = coverage.getDomain();
                 final GridExtent extent = gridGeometry.getExtent();
                 MathTransform gridToCRS = gridGeometry.getGridToCRS(PixelInCell.CELL_CENTER);
                 gridToWraparound = MathTransforms.concatenate(gridToCRS, f.preferredToSpecified.inverse());
@@ -475,7 +475,7 @@ abstract class DefaultEvaluator implements GridCoverage.Evaluator {
      *
      * @param  point  geospatial coordinates (in arbitrary CRS) to transform to grid coordinates.
      * @return the grid coordinates for the given geospatial coordinates.
-     * @throws IncompleteGridGeometryException if the {@linkplain GridCoverage#getGridGeometry() grid geometry}
+     * @throws IncompleteGridGeometryException if the {@linkplain GridCoverage#getDomain() grid geometry}
      *         does not define a "grid to CRS" transform, or if the given point has a non-null CRS but the
      *         coverage does not {@linkplain GridCoverage#getCoordinateReferenceSystem() have a CRS}.
      * @throws TransformException if the given coordinates cannot be transformed.
@@ -641,7 +641,7 @@ next:   while (--numPoints >= 0) {
             return inputToGrid;
         }
         final GridCoverage coverage = getCoverage();
-        final GridGeometry gridGeometry = coverage.getGridGeometry();
+        final GridGeometry gridGeometry = coverage.getDomain();
         MathTransform gridToCRS = gridGeometry.getGridToCRS(PixelInCell.CELL_CENTER);
         MathTransform crsToGrid = TranslatedTransform.resolveNaN(gridToCRS.inverse(), gridGeometry);
         if (crs != null) {

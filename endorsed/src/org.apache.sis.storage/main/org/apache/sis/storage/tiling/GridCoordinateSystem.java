@@ -48,7 +48,7 @@ public enum GridCoordinateSystem {
      * and represented by a {@link GridCoverageResource}.
      * The origin with (0, 0, …) coordinates is often (but not necessarily) the upper-left corner of the whole file.
      *
-     * @see GridCoverageResource#getGridGeometry()
+     * @see GridCoverageResource#getDomain()
      */
     RESOURCE,
 
@@ -59,7 +59,7 @@ public enum GridCoordinateSystem {
      * can choose to keep the same origin as the the parent {@link GridCoverageResource} even if that origin is
      * not inside the coverage) and may have a scale factor if subsampling was applied at reading time.
      *
-     * @see GridCoverage#getGridGeometry()
+     * @see GridCoverage#getDomain()
      * @see TiledGridCoverage#coverageToResourceCoordinate(long, int)
      */
     COVERAGE,

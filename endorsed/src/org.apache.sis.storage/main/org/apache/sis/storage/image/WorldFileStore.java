@@ -203,7 +203,7 @@ public class WorldFileStore extends PRJDataStore {
      * @see #crs
      * @see #width
      * @see #height
-     * @see #getGridGeometry(int)
+     * @see #getDomain(int)
      */
     private GridGeometry gridGeometry;
 
@@ -349,7 +349,7 @@ loop:   for (int convention=0;; convention++) {
             }
         }
         if (warning != null) {
-            cannotReadAuxiliaryFile(WorldFileStore.class, "getGridGeometry", preferred, warning, true);
+            cannotReadAuxiliaryFile(WorldFileStore.class, "getDomain", preferred, warning, true);
         }
         return null;
     }
@@ -368,7 +368,7 @@ loop:   for (int convention=0;; convention++) {
     {
         final AuxiliaryContent content = readAuxiliaryFile(wld, false);
         if (content == null) {
-            cannotReadAuxiliaryFile(WorldFileStore.class, "getGridGeometry", wld, null, true);
+            cannotReadAuxiliaryFile(WorldFileStore.class, "getDomain", wld, null, true);
             return null;
         }
         final String         filename = content.getFilename();
@@ -440,7 +440,7 @@ loop:   for (int convention=0;; convention++) {
     @Override
     public synchronized Optional<FileSet> getFileSet() throws DataStoreException {
         if (suffixWLD == null) try {
-            getGridGeometry(MAIN_IMAGE);                // Will compute `suffixWLD` as a side effect.
+            getDomain(MAIN_IMAGE);                      // Will compute `suffixWLD` as a side effect.
         } catch (URISyntaxException | IOException e) {
             throw new DataStoreException(e);
         }
@@ -468,7 +468,7 @@ loop:   for (int convention=0;; convention++) {
      * @throws IOException if an I/O error occurred.
      * @throws DataStoreException if the {@code *.prj} or {@code *.tfw} auxiliary file content cannot be parsed.
      */
-    final GridGeometry getGridGeometry(final int index) throws URISyntaxException, IOException, DataStoreException {
+    final GridGeometry getDomain(final int index) throws URISyntaxException, IOException, DataStoreException {
         assert Thread.holdsLock(this);
         @SuppressWarnings("LocalVariableHidesMemberVariable")
         final ImageReader reader = reader();
@@ -477,7 +477,7 @@ loop:   for (int convention=0;; convention++) {
             height = reader.getHeight(MAIN_IMAGE);
             final var extent = new GridExtent(width, height);
             final AffineTransform2D gridToCRS = readWorldFile();
-            readPRJ(WorldFileStore.class, "getGridGeometry");
+            readPRJ(WorldFileStore.class, "getDomain");
             gridGeometry = customizer.customize(source(index), new GridGeometry(extent, CELL_ANCHOR, gridToCRS, crs));
         }
         if (index != MAIN_IMAGE) {
@@ -536,7 +536,7 @@ loop:   for (int convention=0;; convention++) {
             builder.addFormatName(format);      // Does nothing if `format` is null.
             builder.addFormatReaderSIS(WorldFileStoreProvider.NAME);
             builder.addResourceScope(ScopeCode.valueOf("COVERAGE"), null);
-            builder.addSpatialRepresentation(null, getGridGeometry(MAIN_IMAGE), true);
+            builder.addSpatialRepresentation(null, getDomain(MAIN_IMAGE), true);
             if (gridGeometry.isDefined(GridGeometry.ENVELOPE)) {
                 builder.addExtent(gridGeometry.getEnvelope(), listeners);
             }
@@ -755,7 +755,7 @@ loop:   for (int convention=0;; convention++) {
     WorldFileResource createImageResource(final int index)
             throws DataStoreException, URISyntaxException, IOException
     {
-        return new WorldFileResource(this, listeners, index, getGridGeometry(index));
+        return new WorldFileResource(this, listeners, index, getDomain(index));
     }
 
     /**

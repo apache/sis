@@ -881,7 +881,7 @@ public class MetadataBuilder {
      */
     public final void addDefaultMetadata(final AbstractGridCoverageResource resource, final StoreListeners listeners) throws DataStoreException {
         addDefaultMetadata((AbstractResource) resource, listeners);
-        addSpatialRepresentation(null, resource.getGridGeometry(), false);
+        addSpatialRepresentation(null, resource.getDomain(), false);
         for (final SampleDimension band : resource.getSampleDimensions()) {
             addNewBand(band);
         }

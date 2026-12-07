@@ -59,7 +59,7 @@ import org.apache.sis.coverage.CannotEvaluateException;
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Johann Sorel (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.0
  */
 public abstract class GridCoverage extends BandedCoverage {
@@ -86,7 +86,7 @@ public abstract class GridCoverage extends BandedCoverage {
      * The grid extent, coordinate reference system (<abbr>CRS</abbr>)
      * and conversion from cell indices to <abbr>CRS</abbr>.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     protected final GridGeometry gridGeometry;
 
@@ -143,10 +143,11 @@ public abstract class GridCoverage extends BandedCoverage {
      *
      * <p>The default implementation delegates to {@link GridGeometry#getReferenceSystem()}.</p>
      *
-     * @return the "real world" CRS of this coverage.
-     * @throws IncompleteGridGeometryException if the grid geometry has no CRS.
+     * @return the real world <abbr>CRS</abbr> of this coverage.
+     * @throws IncompleteGridGeometryException if the grid geometry has no <abbr>CRS</abbr>.
      */
     @Override
+    @SuppressWarnings("deprecation")
     public CoordinateReferenceSystem getCoordinateReferenceSystem() {
         return gridGeometry.getReferenceSystem();
     }
@@ -179,10 +180,23 @@ public abstract class GridCoverage extends BandedCoverage {
      * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
      *
      * @see #gridGeometry
-     * @see org.apache.sis.storage.GridCoverageResource#getGridGeometry()
+     * @see org.apache.sis.storage.GridCoverageResource#getDomain()
+     *
+     * @since SIS 1.8
      */
-    public GridGeometry getGridGeometry() {
+    @Override
+    public GridGeometry getDomain() {
         return gridGeometry;
+    }
+
+    /**
+     * @deprecated Renamed {@link #getDomain()} for generalization.
+     *
+     * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
+     */
+    @Deprecated(since="1.8")
+    public final GridGeometry getGridGeometry() {
+        return getDomain();
     }
 
     /**
@@ -437,7 +451,7 @@ public abstract class GridCoverage extends BandedCoverage {
          *
          * @param  point  geospatial coordinates (in arbitrary CRS) to transform to grid coordinates.
          * @return the grid coordinates for the given geospatial coordinates.
-         * @throws IncompleteGridGeometryException if the {@linkplain GridCoverage#getGridGeometry() grid geometry}
+         * @throws IncompleteGridGeometryException if the {@linkplain GridCoverage#getDomain() grid geometry}
          *         does not define a "grid to CRS" transform, or if the given point has a non-null CRS but the
          *         coverage does not {@linkplain GridCoverage#getCoordinateReferenceSystem() have a CRS}.
          * @throws TransformException if the given coordinates cannot be transformed.
@@ -458,7 +472,7 @@ public abstract class GridCoverage extends BandedCoverage {
      * in our example) shall be the only dimensions having a {@linkplain GridExtent#getSize(int) size} greater than 1 cell.
      *
      * <p>If the {@code sliceExtent} argument is {@code null}, then the default value is
-     * <code>{@linkplain #getGridGeometry()}.{@linkplain GridGeometry#getExtent() getExtent()}</code>.
+     * <code>{@link #getDomain()}.{@linkplain GridGeometry#getExtent() getExtent()}</code>.
      * This means that {@code gridExtent} is optional for two-dimensional grid coverages or grid coverages where all dimensions
      * except two have a size of 1 cell. If the grid extent contains more than 2 dimensions with a size greater than one cell,
      * then a {@link SubspaceNotSpecifiedException} is thrown.</p>
@@ -478,7 +492,7 @@ public abstract class GridCoverage extends BandedCoverage {
      * Then:
      *
      * {@snippet lang="java" :
-     *     sliceExtent = getGridGeometry().derive().slice(slicePoint).getIntersection();
+     *     sliceExtent = getDomain().derive().slice(slicePoint).getIntersection();
      *     }
      *
      * If the {@code slicePoint} CRS is different than this grid coverage CRS (except for the number of dimensions),
