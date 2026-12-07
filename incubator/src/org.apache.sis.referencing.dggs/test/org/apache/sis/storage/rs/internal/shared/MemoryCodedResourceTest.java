@@ -77,7 +77,7 @@ public class MemoryCodedResourceTest {
     @Test
     public void testReadRange() throws Exception {
         final MemoryCodedResource resource = createResource();
-        final CodedCoverage coverage = resource.read(resource.getGridGeometry(), 1);
+        final CodedCoverage coverage = resource.read(resource.getDomain(), 1);
         assertEquals(1, coverage.getSampleDimensions().size());
         assertEquals("b", coverage.getSampleDimensions().get(0).getName().toString());
         final CodeIterator iterator = coverage.createIterator();

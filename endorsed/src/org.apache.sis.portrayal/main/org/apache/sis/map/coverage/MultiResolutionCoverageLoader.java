@@ -132,7 +132,7 @@ public class MultiResolutionCoverageLoader {
             throw e.unwrapOrRethrow(DataStoreException.class);
         }
         if (resolutions.length <= 1) {
-            final GridGeometry gg = resource.getGridGeometry();
+            final GridGeometry gg = resource.getDomain();
             if (resolutions.length != 0) {
                 resolutions = defaultResolutions(gg, resolutions[0]);
             } else if (gg.isDefined(GridGeometry.RESOLUTION)) {
@@ -333,7 +333,7 @@ dimensions: for (int j=0; j<tgtDim; j++) {
             return getOrLoad(getLastLevel());
         }
         if (domain == null) {
-            domain = resource.getGridGeometry();
+            domain = resource.getDomain();
         }
         return resource.read(domain, readRanges);
     }

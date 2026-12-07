@@ -88,7 +88,7 @@ final class ImageResource extends TiledGridCoverageResource implements StoreReso
     /**
      * The grid geometry of this grid coverage resource.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private GridGeometry gridGeometry;
 
@@ -192,7 +192,7 @@ final class ImageResource extends TiledGridCoverageResource implements StoreReso
      */
     final GridGeometry setPyramidLevelOf(GridGeometry base) throws DataStoreException, TransformException {
         if (base == null) {
-            return gridGeometry = getGridGeometryWithDefaults();
+            return gridGeometry = getDomainWithDefaults();
         }
         if (!gridGeometry.isDefined(GridGeometry.GRID_TO_CRS)) {
             final GridExtent levelExtent = gridGeometry.getExtent();
@@ -211,7 +211,7 @@ final class ImageResource extends TiledGridCoverageResource implements StoreReso
      * coordinates to real world coordinates.
      */
     @Override
-    public final GridGeometry getGridGeometry() {
+    public final GridGeometry getDomain() {
         return gridGeometry;
     }
 

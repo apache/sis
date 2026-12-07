@@ -69,7 +69,7 @@ public final class CoverageSlices {
      */
     public CoverageSlices(final GridCoverage coverage) {
         this.coverage = coverage;
-        grid = coverage.getGridGeometry();
+        grid = coverage.getDomain();
     }
 
     /**

@@ -201,7 +201,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
      * Returns the grid geometry of this aggregated resource.
      */
     @Override
-    public final GridGeometry getGridGeometry() {
+    public final GridGeometry getDomain() {
         return locator.gridGeometry;
     }
 
@@ -395,7 +395,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
         if (ranges != null) {
             ranges = RangeArgument.validate(sampleDimensions.size(), ranges, listeners).getSelectedBands();
         }
-        final GridGeometry gridGeometry = getGridGeometry();
+        final GridGeometry gridGeometry = getDomain();
         final GridExtent areaOfInterest;    // In units of `gridGeometry` cells.
         final long[] subsampling;           // Null if no subsampling is applied.
         final int[]  selection;             // Indexes of slices in `locator`.
@@ -454,7 +454,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
                  * We use largest subsampling for avoiding false sense of fine resolution,
                  * and on the assumption that other coverages can be adjusted to that resolution.
                  */
-                GridDerivation subgrid = gridGeometry.derive().subgrid(coverage.getGridGeometry());
+                GridDerivation subgrid = gridGeometry.derive().subgrid(coverage.getDomain());
                 final long[] candidate = subsampling(subgrid);
                 if (candidate != null) {
                     if (actualSubsampling == null) {
@@ -485,7 +485,7 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
             for (int i=0; i < selected.length; i++) {
                 final GridCoverage coverage = coverages[i];
                 if (coverage != null) {
-                    GridGeometry geometry = coverage.getGridGeometry();
+                    GridGeometry geometry = coverage.getDomain();
                     GridExtent inGroup = domain.extentOf(geometry, GridSlice.CELL_ANCHOR, GridRoundingMode.NEAREST);
                     var resource = new MemoryGridCoverageResource(this, null, coverage, processor);
                     selected[i] = selected[i].resolve(resource, geometry.getExtent(), inGroup);

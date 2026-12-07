@@ -135,7 +135,7 @@ public final class GDALStoreTest {
                 }
 
                 // Check the grid geometry.
-                final GridGeometry gridGeometry = coverage.getGridGeometry();
+                final GridGeometry gridGeometry = coverage.getDomain();
                 final GridExtent extent = gridGeometry.getExtent();
                 assertEquals(  2, extent.getDimension());
                 assertEquals(120, extent.getSize(0));

@@ -18,6 +18,7 @@ package org.apache.sis.storage.netcdf.ucar;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Set;
 import java.util.List;
 import java.util.Formatter;
@@ -27,6 +28,7 @@ import java.time.temporal.Temporal;
 import ucar.nc2.Group;
 import ucar.nc2.Attribute;
 import ucar.nc2.NetcdfFile;
+import ucar.nc2.NetcdfFiles;
 import ucar.nc2.dataset.DatasetUrl;
 import ucar.nc2.dataset.NetcdfDataset;
 import ucar.nc2.dataset.NetcdfDatasets;
@@ -54,13 +56,13 @@ import org.apache.sis.storage.DataStore;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.metadata.MetadataBuilder;
 import org.apache.sis.storage.event.StoreListeners;
-import org.apache.sis.storage.netcdf.base.Decoder;
-import org.apache.sis.storage.netcdf.base.Variable;
-import org.apache.sis.storage.netcdf.base.Dimension;
-import org.apache.sis.storage.netcdf.base.Node;
-import org.apache.sis.storage.netcdf.base.Grid;
-import org.apache.sis.storage.netcdf.base.Convention;
-import org.apache.sis.storage.netcdf.base.DiscreteSampling;
+import org.apache.sis.storage.ndarray.base.Decoder;
+import org.apache.sis.storage.ndarray.base.Variable;
+import org.apache.sis.storage.ndarray.base.Dimension;
+import org.apache.sis.storage.ndarray.base.Node;
+import org.apache.sis.storage.ndarray.base.Grid;
+import org.apache.sis.storage.ndarray.base.Convention;
+import org.apache.sis.storage.ndarray.base.DiscreteSampling;
 import org.apache.sis.setup.GeometryLibrary;
 
 
@@ -150,6 +152,7 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
      * @param  listeners  where to send the warnings.
      * @throws IOException if an error occurred while opening the netCDF file.
      */
+    @SuppressWarnings("LeakingThisInConstructor")
     public DecoderWrapper(final String filename, final GeometryLibrary geomlib, final StoreListeners listeners)
             throws IOException
     {
@@ -161,6 +164,37 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
          * (e.g. `int` instead of `short`).
          */
         file = NetcdfDatasets.openDataset(url, Set.of(NetcdfDataset.Enhance.CoordSystems), -1, this, null);
+        groups = new Group[1];
+        initialize();
+    }
+
+    /**
+     * Creates a new decoder for the given path. This constructor is used for paths
+     * that the UCAR library cannot open by itself, for example paths on S3 storage.
+     * The bytes are read through the Java NIO channel provided by the path file system.
+     *
+     * @param  path       the netCDF file from which to read data.
+     * @param  geomlib    the library for geometric objects, or {@code null} for the default.
+     * @param  listeners  where to send the warnings.
+     * @throws IOException if an error occurred while opening the netCDF file.
+     */
+    @SuppressWarnings("LeakingThisInConstructor")
+    public DecoderWrapper(final Path path, final GeometryLibrary geomlib, final StoreListeners listeners)
+            throws IOException
+    {
+        super(geomlib, listeners);
+        final var raf = new ChannelRandomAccessFile(path);
+        try {
+            /*
+             * Same enhancement as in the constructor expecting a filename.
+             * See the comment in that constructor for more details.
+             */
+            file = NetcdfDatasets.enhance(NetcdfFiles.open(raf, raf.getLocation(), this, null),
+                                          Set.of(NetcdfDataset.Enhance.CoordSystems), this);
+        } catch (IOException | RuntimeException e) {
+            raf.close();
+            throw e;
+        }
         groups = new Group[1];
         initialize();
     }
@@ -287,7 +321,7 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
      * where we can filter the attributes to be read.
      *
      * <p>The {@code name} argument is typically (but is not restricted too) one of the constants
-     * defined in the {@link org.apache.sis.storage.netcdf.AttributeNames} class.</p>
+     * defined in the {@link org.apache.sis.storage.ndarray.AttributeNames} class.</p>
      *
      * @param  group  the group in which to search the attribute, or {@code null} for global attributes.
      * @param  name   the name of the attribute to search (cannot be null).
@@ -618,8 +652,8 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     }
 
     /**
-     * Adds the given attributes to the given node. This is used for building the tree
-     * returned by {@link org.apache.sis.storage.netcdf.NetcdfStore#getNativeMetadata()}.
+     * Adds the given attributes to the given node. This is used for building the tree returned
+     * by {@link org.apache.sis.storage.ndarray.MultiDimensionalArrayStore#getNativeMetadata()}.
      * This tree is for information purpose only.
      *
      * @param  branch      where to add new nodes for the given attributes.
@@ -712,17 +746,19 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     @Override
     public void close(final DataStore lock) throws IOException {
         synchronized (lock) {
-            if (features != null) {
-                features.close();
-                features = null;
+            try (NetcdfFile toClose = file) {
+                if (features != null) {
+                    features.close();
+                    features = null;
+                }
             }
-            file.close();
         }
     }
 
     /**
-     * Returns a string representation to be inserted in {@link org.apache.sis.storage.netcdf.NetcdfStore#toString()}
-     * result. This is for debugging purpose only any may change in any future SIS version.
+     * Returns a string representation to be inserted in
+     * {@link org.apache.sis.storage.ndarray.MultiDimensionalArrayStore#toString()} result.
+     * This is for debugging purpose only any may change in any future SIS version.
      */
     @Override
     public String toString() {

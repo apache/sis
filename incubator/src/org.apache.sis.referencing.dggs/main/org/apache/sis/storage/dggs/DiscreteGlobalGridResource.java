@@ -47,7 +47,7 @@ public interface DiscreteGlobalGridResource extends CodedResource {
      * @return DiscreteGlobalGridGeometry, never null
      */
     @Override
-    DiscreteGlobalGridGeometry getGridGeometry();
+    DiscreteGlobalGridGeometry getDomain();
 
     /**
      * @return available dggrs refinement levels available in the resource
@@ -79,7 +79,7 @@ public interface DiscreteGlobalGridResource extends CodedResource {
         }
 
         //extract zones in the wanted area
-        final DiscreteGlobalGridReferenceSystem dggrs = getGridGeometry().getReferenceSystem();
+        final DiscreteGlobalGridReferenceSystem dggrs = getDomain().getReferenceSystem();
         final DiscreteGlobalGridReferenceSystem.Coder coder = dggrs.createCoder();
         final Stream<Zone> zones;
         try {

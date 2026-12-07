@@ -76,8 +76,8 @@ public final class TranslatedGridCoverageTest extends TestCase {
         final var processor = new GridCoverageProcessor();
         final GridCoverage source = createCoverage();
         final GridCoverage target = processor.shiftGrid(source, 30, -5);
-        assertExtentStarts(source.getGridGeometry().getExtent(), -20, -10);
-        assertExtentStarts(target.getGridGeometry().getExtent(),  10, -15);
+        assertExtentStarts(source.getDomain().getExtent(), -20, -10);
+        assertExtentStarts(target.getDomain().getExtent(),  10, -15);
         /*
          * The result for identical "real world" coordinates should be the same for both coverages.
          */

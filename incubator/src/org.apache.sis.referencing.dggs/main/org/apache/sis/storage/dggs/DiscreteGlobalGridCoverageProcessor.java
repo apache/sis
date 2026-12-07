@@ -246,7 +246,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
 
                 //if (coverage.getClass().getName().endsWith("TileMatrixCoverage")) {
                     //todo : ugly hack to enforce coverage cache
-                    final GridGeometry domain = coverage.getGridGeometry();
+                    final GridGeometry domain = coverage.getDomain();
                     RenderedImage image = coverage.render(domain.getExtent());
                     coverage = new GridCoverageBuilder()
                             .setDomain(domain)
@@ -546,7 +546,7 @@ public final class DiscreteGlobalGridCoverageProcessor {
 
         try (final WritableCodeIterator iterator = target.createWritableIterator()) {
 
-            final GridGeometry sourceGrid = source.getGridGeometry();
+            final GridGeometry sourceGrid = source.getDomain();
             final CoordinateSystem cs = sourceGrid.getReferenceSystem().getCoordinateSystem();
 
             int cellDimensionId = -1;

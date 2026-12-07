@@ -315,7 +315,7 @@ final class TiledResource extends TiledGridCoverageResource {
      * @throws DataStoreException if an error occurred during the construction of the grid geometry.
      */
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         synchronized (getSynchronizationLock()) {
             if (geometry == null) try {
                 final MemorySegment handle = parent.handle();          // Handle to the GDAL dataset.
@@ -323,7 +323,7 @@ final class TiledResource extends TiledGridCoverageResource {
                 final var  srs  = SpatialRef.create(parent, gdal, handle);
                 final CoordinateReferenceSystem crs;
                 if (srs != null) {
-                    crs = srs.parseCRS("getGridGeometry");
+                    crs = srs.parseCRS("getDomain");
                 } else {
                     crs = null;
                 }
@@ -377,7 +377,7 @@ final class TiledResource extends TiledGridCoverageResource {
                     throw new DataStoreReferencingException(e);
                 }
             } finally {
-                ErrorHandler.report(parent, "getGridGeometry");
+                ErrorHandler.report(parent, "getDomain");
             }
             return geometry;
         }

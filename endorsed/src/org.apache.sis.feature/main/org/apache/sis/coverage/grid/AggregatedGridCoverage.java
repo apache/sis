@@ -94,7 +94,7 @@ final class AggregatedGridCoverage {
             final var area = new DefaultGeographicBoundingBox();
             final var all = new CoordinateReferenceSystem[sources.length];
             for (int i=0; i<sources.length; i++) {
-                final GridGeometry c = sources[i].getGridGeometry();
+                final GridGeometry c = sources[i].getDomain();
                 if (c.isDefined(GridGeometry.CRS)) {
                     all[i] = c.getReferenceSystem();
                 }
@@ -114,7 +114,7 @@ final class AggregatedGridCoverage {
         if (!target.isDefined(GridGeometry.GRID_TO_CRS)) {
             double max = 0;
             for (int i=0; i<sources.length; i++) {
-                final GridGeometry c = sources[i].getGridGeometry();
+                final GridGeometry c = sources[i].getDomain();
                 if (crs != null && c.isDefined(GridGeometry.CRS | GridGeometry.GRID_TO_CRS)) {
                     MathTransform linear = MathTransforms.concatenate(
                             c.getGridToCRS(PixelInCell.CELL_CORNER),
@@ -164,7 +164,7 @@ final class AggregatedGridCoverage {
         final var images = new AggregatedImage.Source[sources.length];
         for (int i=0; i<sources.length; i++) {
             final GridCoverage c = sources[i];
-            final MathTransform tr = c.getGridGeometry().createTransformTo(target, PixelInCell.CELL_CORNER);
+            final MathTransform tr = c.getDomain().createTransformTo(target, PixelInCell.CELL_CORNER);
             images[i] = new AggregatedImage.Source(c.render(null), tr);
         }
         processor = processor.clone();

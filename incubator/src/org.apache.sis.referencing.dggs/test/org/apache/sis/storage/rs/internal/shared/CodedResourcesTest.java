@@ -76,8 +76,8 @@ public class CodedResourcesTest {
     public void testReadExact() throws Exception {
         final List<Object> zones = hierarchy.getGrids().get(1).getZones().map(Zone::getIdentifier).toList();
         final MemoryCodedResource resource = createResource(zones);
-        final CodedCoverage coverage = resource.read(resource.getGridGeometry());
-        assertSame(resource.getGridGeometry(), coverage.getGeometry());
+        final CodedCoverage coverage = resource.read(resource.getDomain());
+        assertSame(resource.getDomain(), coverage.getGeometry());
     }
 
     /**

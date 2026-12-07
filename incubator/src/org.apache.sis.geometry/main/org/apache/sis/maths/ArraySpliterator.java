@@ -43,8 +43,8 @@ final class ArraySpliterator implements Spliterator<Vector<?>>{
     }
 
     public ArraySpliterator(Array array, long rangeStart, long rangeEnd) {
-        if (rangeEnd <= rangeStart) {
-            throw new IllegalArgumentException("Range end must be superior to range start");
+        if (rangeEnd < rangeStart) {
+            throw new IllegalArgumentException("Range end must not be inferior to range start");
         }
         this.array = array;
         this.rangeStart = rangeStart;

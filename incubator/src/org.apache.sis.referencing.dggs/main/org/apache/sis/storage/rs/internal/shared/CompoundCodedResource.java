@@ -79,11 +79,11 @@ public final class CompoundCodedResource extends AbstractResource implements Cod
         final List<Integer> bandsInResources = new ArrayList<>();
 
         //create the sum of all dimensions in the grid geometry
-        ReferenceSystem rs = resources.get(0).getGridGeometry().getReferenceSystem();
+        ReferenceSystem rs = resources.get(0).getDomain().getReferenceSystem();
         for (int r = 0; r < resources.size(); r++) {
             final CodedResource cr = resources.get(r);
             final String crName = cr.getIdentifier().get().tip().toString();
-            final CodedGeometry gridGeom = cr.getGridGeometry();
+            final CodedGeometry gridGeom = cr.getDomain();
 
             if (!gridGeom.getReferenceSystem().equals(rs)) {
                 rs = null;
@@ -115,7 +115,7 @@ public final class CompoundCodedResource extends AbstractResource implements Cod
     }
 
     @Override
-    public CodedGeometry getGridGeometry() throws DataStoreException {
+    public CodedGeometry getDomain() throws DataStoreException {
         return geometry;
     }
 

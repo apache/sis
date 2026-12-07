@@ -153,7 +153,7 @@ final class CoverageResource extends AbstractGridCoverageResource {
     }
 
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         return gridGeometry;
     }
 
@@ -480,7 +480,7 @@ final class CoverageResource extends AbstractGridCoverageResource {
         final Coverage binding = new Coverage();
         try {
             //build domain
-            binding.domain = gridGeometryToJson(coverage.getGridGeometry());
+            binding.domain = gridGeometryToJson(coverage.getDomain());
         } catch (FactoryException ex) {
             throw new DataStoreException(ex.getMessage(), ex);
         }
@@ -642,7 +642,7 @@ final class CoverageResource extends AbstractGridCoverageResource {
     }
 
     private static Map<String,NdArray> imageToJson(GridCoverage coverage, List<String> properties) throws DataStoreException {
-        if (coverage.getGridGeometry().getDimension() != 2) {
+        if (coverage.getDomain().getDimension() != 2) {
             throw new DataStoreException("Only Grid coverage 2D supported as this time");
         }
 

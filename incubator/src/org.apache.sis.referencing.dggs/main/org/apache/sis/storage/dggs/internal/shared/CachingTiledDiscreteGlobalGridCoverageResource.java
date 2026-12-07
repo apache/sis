@@ -79,8 +79,8 @@ public class CachingTiledDiscreteGlobalGridCoverageResource extends TiledDiscret
     }
 
     @Override
-    public DiscreteGlobalGridGeometry getGridGeometry() {
-        return caching.getGridGeometry();
+    public DiscreteGlobalGridGeometry getDomain() {
+        return caching.getDomain();
     }
 
     @Override
@@ -95,7 +95,7 @@ public class CachingTiledDiscreteGlobalGridCoverageResource extends TiledDiscret
         if (identifierOrZone instanceof Zone z) {
             zid = z.getTextIdentifier().toString();
         } else if (!(identifierOrZone instanceof String)) {
-            zid = getGridGeometry().getReferenceSystem().getGridSystem().getHierarchy().toTextIdentifier(identifierOrZone);
+            zid = getDomain().getReferenceSystem().getGridSystem().getHierarchy().toTextIdentifier(identifierOrZone);
         } else {
             zid = (String) identifierOrZone;
         }
@@ -106,7 +106,7 @@ public class CachingTiledDiscreteGlobalGridCoverageResource extends TiledDiscret
 
             coverage = caching.getZoneTile(identifierOrZone);
             if (coverage == null) {
-                final DiscreteGlobalGridGeometry tileGrid = DiscreteGlobalGridGeometry.subZone(getGridGeometry().getReferenceSystem(), identifierOrZone, getTileRelativeDepth());
+                final DiscreteGlobalGridGeometry tileGrid = DiscreteGlobalGridGeometry.subZone(getDomain().getReferenceSystem(), identifierOrZone, getTileRelativeDepth());
                 coverage = source.read(tileGrid);
                 if (!coverage.getGeometry().equals(tileGrid)) {
                     try {

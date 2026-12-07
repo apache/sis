@@ -57,7 +57,7 @@ public class MemoryDiscreteGlobalGridResourceTest {
             }
         }
         final MemoryDiscreteGlobalGridResource resource = new MemoryDiscreteGlobalGridResource(coverage);
-        final CodedCoverage result = resource.read(resource.getGridGeometry(), 1);
+        final CodedCoverage result = resource.read(resource.getDomain(), 1);
         assertEquals(1, result.getSampleDimensions().size());
         assertEquals("b", result.getSampleDimensions().get(0).getName().toString());
         final CodeIterator iterator = result.createIterator();

@@ -18,8 +18,8 @@ package org.apache.sis.storage.netcdf.ucar;
 
 import java.util.Collection;
 import ucar.nc2.Group;
-import org.apache.sis.storage.netcdf.base.Node;
-import org.apache.sis.storage.netcdf.base.Decoder;
+import org.apache.sis.storage.ndarray.base.Node;
+import org.apache.sis.storage.ndarray.base.Decoder;
 
 
 /**

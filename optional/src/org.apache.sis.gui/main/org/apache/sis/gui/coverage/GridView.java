@@ -384,7 +384,7 @@ public class GridView extends Control {
                 if (isCancelled()) {
                     return null;
                 }
-                final GridGeometry gg = coverage.getGridGeometry();
+                final GridGeometry gg = coverage.getDomain();
                 gridCrsName = StoreUtilities.gridCrsName(request.resource, gg);
                 GridExtent slice = request.slice;
                 final GridControls c = controls;

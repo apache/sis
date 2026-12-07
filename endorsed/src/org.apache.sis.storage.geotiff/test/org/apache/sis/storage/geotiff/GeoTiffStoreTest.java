@@ -145,7 +145,7 @@ public final class GeoTiffStoreTest extends DataStoreTestCase {
             try (DataStore store = DataStores.open(file, "GeoTIFF")) {
                 listenToWarnings(store);
                 GridCoverageResource r = assertSingleton(assertInstanceOf(GeoTiffStore.class, store).components());
-                GridGeometry gg = r.getGridGeometry();
+                GridGeometry gg = r.getDomain();
                 assertEquals(3, gg.getDimension());
                 assertAxisDirectionsEqual(gg.getReferenceSystem().getCoordinateSystem(),
                         AxisDirection.EAST, AxisDirection.NORTH, AxisDirection.DOWN);
@@ -254,8 +254,8 @@ public final class GeoTiffStoreTest extends DataStoreTestCase {
             listenToWarnings(store);
             final var coverageToValidate = assertSingleton(store.components()).read(null);
             assertEqualsApproximately(
-                    coverage.getGridGeometry(),
-                    coverageToValidate.getGridGeometry(),
+                    coverage.getDomain(),
+                    coverageToValidate.getDomain(),
                     "Written grid geometry differs from original one.");
 
             assertEqualsApproximately(

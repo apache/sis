@@ -57,7 +57,7 @@ import org.apache.sis.util.internal.shared.Constants;
  * Subclasses should override the following methods:
  *
  * <ul>
- *   <li>{@link #getGridGeometry()} (mandatory)</li>
+ *   <li>{@link #getDomain()} (mandatory)</li>
  *   <li>{@link #getSampleDimensions()} (mandatory)</li>
  * </ul>
  *
@@ -125,7 +125,7 @@ public abstract class AbstractGridCoverageResource extends AbstractResource impl
      * The default implementation populates metadata based on information provided by
      * {@link #getIdentifier()       getIdentifier()},
      * {@link #getEnvelope()         getEnvelope()},
-     * {@link #getGridGeometry()     getGridGeometry()} and
+     * {@link #getDomain()           getDomain()} and
      * {@link #getSampleDimensions() getSampleDimensions()}.
      * Subclasses should override if they can provide more information.
      * The default value can be completed by casting to {@link org.apache.sis.metadata.iso.DefaultMetadata}.
@@ -172,7 +172,7 @@ public abstract class AbstractGridCoverageResource extends AbstractResource impl
                  * of the last resolution that we computed. We must update the operation from user supplied
                  * resolution to the units of this grid coverage.
                  */
-                final GridGeometry targetGrid = getGridGeometry();
+                final GridGeometry targetGrid = getDomain();
                 final var context = new CoordinateOperationContext();
                 targetGrid.getGeographicExtent().ifPresent(context::addAreaOfInterest);
                 targetGrid.getConstantCoordinates().ifPresent(context::setConstantCoordinates);

@@ -149,7 +149,7 @@ abstract class RasterStore extends PRJDataStore implements GridCoverageResource 
      * @throws DataStoreException if an error occurred during the parsing process.
      */
     final void createMetadata(final String formatName, final String formatKey) throws DataStoreException {
-        final GridGeometry gridGeometry = getGridGeometry();        // May cause parsing of header.
+        final GridGeometry gridGeometry = getDomain();        // May cause parsing of header.
         final MetadataBuilder builder = new MetadataBuilder();
         builder.setPredefinedFormat(formatKey, listeners, true);
         builder.addFormatReaderSIS(provider != null ? provider.getShortName() : null);

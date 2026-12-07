@@ -26,7 +26,7 @@ library under Eclipse Distribution License 1.0.
 https://github.com/Esri/geometry-api-java/
 https://github.com/locationtech/jts
 
-The `org.apache.sis.storage.netcdf` module can optionally use the UCAR netCDF library
+The `org.apache.sis.storage.netcdf` module depends on the UCAR netCDF library
 developed by Unidata under MIT-style license.
 https://www.unidata.ucar.edu/software/netcdf-java/
 

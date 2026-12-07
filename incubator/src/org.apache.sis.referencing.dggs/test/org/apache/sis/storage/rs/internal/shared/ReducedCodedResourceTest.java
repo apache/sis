@@ -73,7 +73,7 @@ public class ReducedCodedResourceTest {
         final CodedResource source = createSource();
         final ReducedCodedResource reduced = new ReducedCodedResource(NAME, source, Map.of(2, 1));
 
-        final CodedGeometry geometry = reduced.getGridGeometry();
+        final CodedGeometry geometry = reduced.getDomain();
         final List<ReferenceSystem> components = ReferenceSystems.getSingleComponents(geometry.getReferenceSystem(), true);
         assertEquals(2, components.size());
         assertEquals(dggrs, components.get(0));
@@ -108,7 +108,7 @@ public class ReducedCodedResourceTest {
         final CodedResource source = createSource();
         final ReducedCodedResource reduced = new ReducedCodedResource(NAME, source, Map.of(1, 0, 2, 2));
 
-        final CodedGeometry geometry = reduced.getGridGeometry();
+        final CodedGeometry geometry = reduced.getDomain();
         assertEquals(dggrs, geometry.getReferenceSystem());
 
         final List<Object> zoneIds = rootZoneIds();

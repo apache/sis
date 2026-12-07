@@ -133,7 +133,7 @@ public final class CoverageAggregatorTest extends TestCase {
              * Test the same slice as above, but fetched from a read operation.
              * The difference between the two approaches is when data are loaded.
              */
-            GridGeometry domain = resource.getGridGeometry().derive().subgrid(extent, (long[]) null).build();
+            GridGeometry domain = resource.getDomain().derive().subgrid(extent, (long[]) null).build();
             GridCoverage coverage = resource.read(domain, null);
             assertEquals(ranges, full.getSampleDimensions());
             assertFirstPixelEquals(PIXEL_BASE_VALUE + i, coverage.render(null));

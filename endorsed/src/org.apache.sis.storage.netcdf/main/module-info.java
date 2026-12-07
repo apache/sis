@@ -16,25 +16,26 @@
  */
 
 /**
- * NetCDF store.
+ * Multi-dimensional array storage formats backed by the <abbr>UCAR</abbr> netCDF library.
+ * The <abbr>UCAR</abbr> library can not only read netCDF files, but can also connect to services such as OpenDAP.
+ * When those services are not needed, the {@code org.apache.sis.storage.ndarray} module provides a more lightweight
+ * support of some multi-dimensional array storage formats.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @version 1.8
  * @since SIS 0.3
  */
 module org.apache.sis.storage.netcdf {
-    requires transitive org.apache.sis.storage;
+    requires transitive org.apache.sis.storage.ndarray;
     requires static cdm.core;
     requires static udunits;
     requires static com.google.common;
-
-    uses org.apache.sis.storage.netcdf.base.Convention;
 
     provides org.apache.sis.storage.DataStoreProvider
         with org.apache.sis.storage.netcdf.NetcdfStoreProvider;
 
     exports org.apache.sis.storage.netcdf;
 
-    exports org.apache.sis.storage.netcdf.base to
-            org.apache.sis.profile.japan;
+    opens org.apache.sis.storage.netcdf
+       to org.apache.sis.storage.ndarray;
 }

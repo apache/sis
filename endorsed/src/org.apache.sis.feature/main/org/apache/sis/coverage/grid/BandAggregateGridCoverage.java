@@ -34,7 +34,7 @@ import org.apache.sis.util.collection.Containers;
  *
  * <h2>Restrictions</h2>
  * <ul>
- *   <li>All coverages shall have the same {@linkplain GridCoverage#getGridGeometry() domain}, except for
+ *   <li>All coverages shall have the same {@linkplain GridCoverage#getDomain() domain}, except for
  *       the grid extent and the translation terms which can vary by integer amounts of grid cells.</li>
  *   <li>All grid extents shall intersect and the intersection area shall be non-empty.</li>
  *   <li>If coverage data are stored in {@link RenderedImage} instances,
@@ -94,7 +94,7 @@ final class BandAggregateGridCoverage extends GridCoverage {
      *         or if some band indices are duplicated or outside their range of validity.
      */
     BandAggregateGridCoverage(final BandAggregateArgument<GridCoverage> aggregate, final ImageProcessor processor) {
-        super(aggregate.domain(GridCoverage::getGridGeometry), aggregate.ranges());
+        super(aggregate.domain(GridCoverage::getDomain), aggregate.ranges());
         this.sources           = aggregate.sources();
         this.bandsPerSource    = aggregate.bandsPerSource(true);
         this.numBands          = aggregate.numBands();

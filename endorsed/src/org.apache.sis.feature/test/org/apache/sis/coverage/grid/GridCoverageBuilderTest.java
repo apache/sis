@@ -92,7 +92,7 @@ public final class GridCoverageBuilderTest extends TestCase {
         {
             final GridCoverage coverage = builder.build();
             assertEquals(numBands, coverage.getSampleDimensions().size());
-            final GridGeometry gg = coverage.getGridGeometry();
+            final GridGeometry gg = coverage.getDomain();
             assertFalse(gg.isDefined(GridGeometry.CRS));
             assertFalse(gg.isDefined(GridGeometry.ENVELOPE));
             assertFalse(gg.isDefined(GridGeometry.GRID_TO_CRS));
@@ -123,7 +123,7 @@ public final class GridCoverageBuilderTest extends TestCase {
          * grid extent.
          */
         final GridCoverage coverage = testSetDomain(builder, 5, 8);
-        final Matrix gridToCRS = MathTransforms.getMatrix(coverage.getGridGeometry().getGridToCRS(PixelInCell.CELL_CENTER));
+        final Matrix gridToCRS = MathTransforms.getMatrix(coverage.getDomain().getGridToCRS(PixelInCell.CELL_CENTER));
         assertEquals(2.0, gridToCRS.getElement(0, 0));
         assertEquals(0.5, gridToCRS.getElement(1, 1));
         return coverage;
@@ -188,7 +188,7 @@ public final class GridCoverageBuilderTest extends TestCase {
          */
         {
             final GridCoverage coverage = builder.build();
-            final GridGeometry gg = coverage.getGridGeometry();
+            final GridGeometry gg = coverage.getDomain();
             assertTrue(domain.equals(gg.getEnvelope(), 0, false));
             MathTransform gridToCRS = gg.getGridToCRS(PixelInCell.CELL_CENTER);
             assertEquals(new AffineTransform2D(10, 0, 0, 10, -175, -85), gridToCRS);
@@ -201,7 +201,7 @@ public final class GridCoverageBuilderTest extends TestCase {
         {
             assertSame(builder, builder.flipGridAxis(1));
             final GridCoverage coverage = builder.build();
-            final GridGeometry gg = coverage.getGridGeometry();
+            final GridGeometry gg = coverage.getDomain();
             assertTrue(domain.equals(gg.getEnvelope(), 0, false));
             MathTransform gridToCRS = gg.getGridToCRS(PixelInCell.CELL_CENTER);
             assertEquals(new AffineTransform2D(10, 0, 0, -10, -175, 85), gridToCRS);
@@ -217,7 +217,7 @@ public final class GridCoverageBuilderTest extends TestCase {
         assertSame(builder, builder.setDomain(GridGeometry.UNDEFINED));
         assertSame(builder, builder.setValues(new BufferedImage(3, 4, BufferedImage.TYPE_BYTE_GRAY)));
         final GridCoverage coverage = builder.build();
-        final GridExtent extent = coverage.getGridGeometry().getExtent();
+        final GridExtent extent = coverage.getDomain().getExtent();
         GridExtentTest.assertExtentEquals(extent, 0, 0, 2);
         GridExtentTest.assertExtentEquals(extent, 1, 0, 3);
     }

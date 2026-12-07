@@ -409,7 +409,7 @@ final class ImageFileDirectory extends DataCube {
      *   <li>{@link GridGeometryBuilder#modelTiePoints}</li>
      * </ul>
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private GridGeometryBuilder referencing;
 
@@ -430,7 +430,7 @@ final class ImageFileDirectory extends DataCube {
      * The grid geometry created by {@link GridGeometryBuilder#build(StoreListeners, long, long, Instant)}.
      * It has 2 or 3 dimensions, depending on whether the CRS declares a vertical axis or not.
      *
-     * @see #getGridGeometry()
+     * @see #getDomain()
      */
     private GridGeometry gridGeometry;
 
@@ -1431,7 +1431,7 @@ final class ImageFileDirectory extends DataCube {
          */
         if (referencing != null) {
             @SuppressWarnings("LocalVariableHidesMemberVariable")
-            final GridGeometry gridGeometry = getGridGeometry();
+            final GridGeometry gridGeometry = getDomain();
             if (gridGeometry.isDefined(GridGeometry.ENVELOPE)) {
                 metadata.addExtent(gridGeometry.getEnvelope(), listeners);
             }
@@ -1482,7 +1482,7 @@ final class ImageFileDirectory extends DataCube {
      * @see #getTileSize()
      */
     @Override
-    public GridGeometry getGridGeometry() throws DataStoreException {
+    public GridGeometry getDomain() throws DataStoreException {
         synchronized (getSynchronizationLock()) {
             GridGeometry domain = gridGeometry;
             if (domain == null) {
@@ -2123,7 +2123,7 @@ final class ImageFileDirectory extends DataCube {
                          * which is the image at full resolution. Information about bands are also copied if compatible.
                          */
                         if (image.referencing == null) {
-                            final GridGeometry geometry = getGridGeometryWithDefaults();
+                            final GridGeometry geometry = getDomainWithDefaults();
                             final GridExtent fullExtent = geometry.getExtent();
                             final int dimension = fullExtent.getDimension();
                             final var scales    = new double[dimension];

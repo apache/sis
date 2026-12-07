@@ -142,7 +142,7 @@ public class DomainLinearizer {
      * @throws TransformException if some cell coordinates cannot be computed.
      */
     public GridCoverage apply(final GridCoverage coverage) throws TransformException {
-        final GridGeometry gg = coverage.getGridGeometry();
+        final GridGeometry gg = coverage.getDomain();
         final GridGeometry linearized = apply(gg);
         if (gg.equals(linearized)) {
             return coverage;

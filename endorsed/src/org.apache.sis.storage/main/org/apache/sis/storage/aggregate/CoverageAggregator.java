@@ -505,7 +505,7 @@ search: synchronized (members) {
      * <h4>Restrictions</h4>
      * <ul>
      *   <li>All resources shall use the same coordinate reference system (CRS).</li>
-     *   <li>All resources shall have the same {@linkplain GridCoverageResource#getGridGeometry() domain}, except
+     *   <li>All resources shall have the same {@link GridCoverageResource#getDomain() domain}, except
      *       for the grid extent and the translation terms which can vary by integer numbers of grid cells.</li>
      *   <li>All grid extents shall intersect and the intersection area shall be non-empty.</li>
      *   <li>If coverage data are stored in {@link java.awt.image.RenderedImage} instances,

@@ -124,6 +124,6 @@ public final class CodedResources {
                 }
             }
         }
-        return resource.getGridGeometry();
+        return resource.getDomain();
     }
 }

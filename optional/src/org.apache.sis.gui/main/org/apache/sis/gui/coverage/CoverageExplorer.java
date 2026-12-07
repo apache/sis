@@ -517,7 +517,7 @@ public class CoverageExplorer extends Widget {
     final void notifyDataChanged(final Identifier gridName, final GridCoverageResource resource, final GridCoverage coverage) {
         if (coverage != null) {
             BackgroundThreads.execute(() -> {
-                final GridGeometry gg = coverage.getGridGeometry();
+                final GridGeometry gg = coverage.getDomain();
                 Identifier name = gridName;
                 if (name == null && resource != null) try {
                     // May happen if `CoverageCanvas.setNewSource(…)` did not had the time to be executed.

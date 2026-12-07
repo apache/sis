@@ -189,7 +189,7 @@ final class ImageTileMatrix implements TileMatrix {
         this.processor  = processor;
         this.resource   = resource;
         this.tileSize   = resource.getTileSize();
-        final GridGeometry cellGrid = resource.getGridGeometryWithDefaults();
+        final GridGeometry cellGrid = resource.getDomainWithDefaults();
         final GridExtent extent     = cellGrid.getExtent();
         final int        dimension  = extent.getDimension();
         final long[]     tileCount  = new long[dimension];
@@ -239,7 +239,7 @@ final class ImageTileMatrix implements TileMatrix {
     @Override
     public double[] getResolution() {
         try {
-            return resource.getGridGeometryWithDefaults().getResolution(false);
+            return resource.getDomainWithDefaults().getResolution(false);
         } catch (DataStoreException e) {
             throw new BackingStoreException(e);
         }
@@ -272,7 +272,7 @@ final class ImageTileMatrix implements TileMatrix {
      * @throws DataStoreException if an error occurred while fecthing the grid geometry.
      */
     final GridExtent getResourceExtent() throws DataStoreException {
-        return resource.getGridGeometryWithDefaults().getExtent();
+        return resource.getDomainWithDefaults().getExtent();
     }
 
     /**
@@ -423,7 +423,7 @@ final class ImageTileMatrix implements TileMatrix {
         final var coverage = coverage();
         final int xDimension = coverage.xDimension;
         final int yDimension = coverage.yDimension;
-        final GridExtent cellRanges = coverage.getGridGeometry().getExtent();
+        final GridExtent cellRanges = coverage.getDomain().getExtent();
         final int dimension = cellRanges.getDimension();
         final var cellLow  = new long[dimension];
         final var tileLow  = new long[dimension];
@@ -535,7 +535,7 @@ final class ImageTileMatrix implements TileMatrix {
             }
         }
         if (image == null) {
-            image = coverage.render(coverage.getGridGeometry().getExtent().reshape(cellLow, cellHigh, true));
+            image = coverage.render(coverage.getDomain().getExtent().reshape(cellLow, cellHigh, true));
             imageToTileX = cellToImageTile(xDimension, cellLow, image.getTileGridXOffset(), image.getTileWidth());
             imageToTileY = cellToImageTile(yDimension, cellLow, image.getTileGridYOffset(), image.getTileHeight());
             imageSliceIndices = slice;
@@ -717,7 +717,7 @@ final class ImageTileMatrix implements TileMatrix {
         }
         @SuppressWarnings("LocalVariableHidesMemberVariable")
         final TiledGridCoverage coverage = coverage();
-        GridGeometry cellGrid = coverage.getGridGeometry();
+        GridGeometry cellGrid = coverage.getDomain();
         final GridExtent extent = cellGrid.getExtent().reshape(low, high, true);
         cellGrid = cellGrid.derive().subgrid(extent, null).build();
         final var subset = new GridCoverage2D(cellGrid, coverage.getSampleDimensions(), tile);

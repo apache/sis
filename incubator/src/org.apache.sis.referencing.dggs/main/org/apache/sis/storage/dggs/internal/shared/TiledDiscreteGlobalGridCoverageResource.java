@@ -67,7 +67,7 @@ public abstract class TiledDiscreteGlobalGridCoverageResource extends AbstractRe
 
     @Override
     public CodedCoverage read(CodedGeometry query, int... range) throws DataStoreException {
-        final DiscreteGlobalGridGeometry localGridGeometry = getGridGeometry();
+        final DiscreteGlobalGridGeometry localGridGeometry = getDomain();
         final DiscreteGlobalGridReferenceSystem localDggrs = localGridGeometry.getReferenceSystem();
         final NumberRange<Integer> availableDepths = getAvailableDepths();
 
