@@ -31,6 +31,7 @@ import java.awt.image.WritableRaster;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import javax.measure.IncommensurableException;
 import javax.measure.Quantity;
 import org.apache.sis.coverage.BandedCoverage;
@@ -40,6 +41,7 @@ import org.apache.sis.coverage.grid.GridCoverageBuilder;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.PixelInCell;
+import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.geometry.DirectPosition2D;
 import org.apache.sis.geometry.wrapper.jts.JTS;
 import org.apache.sis.image.PixelIterator;
@@ -57,6 +59,7 @@ import org.apache.sis.storage.rs.CodeIterator;
 import org.apache.sis.storage.rs.CodedCoverage;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.Utilities;
+import org.apache.sis.util.collection.BackingStoreException;
 import org.locationtech.jts.geom.Polygon;
 import org.opengis.coverage.CannotEvaluateException;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
@@ -88,6 +91,9 @@ public class CoverageProcessor {
 
             if (coverage instanceof CodedCoverage bce) {
                 return resample(bce, domain);
+            }
+            if (coverage instanceof TINCoverage tin) {
+                return resample(tin, domain);
             }
 
             if (coverage.getSampleDimensions().size() != 1) {
@@ -248,6 +254,71 @@ public class CoverageProcessor {
                     raster.setPixel(imgx, imgy, none);
                 }
             });
+            return new GridCoverageBuilder()
+                    .setDomain(tileArea)
+                    .setRanges(sampleDimensions)
+                    .setValues(raster)
+                    .build();
+        } catch (TransformException | FactoryException ex) {
+            throw new CannotEvaluateException(ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Resamples a TIN coverage on the given grid.
+     * Pixels whose center is inside a triangle get the interpolated sample values, other pixels are NaN.
+     *
+     * <ul>
+     *   <li>The grid must be two-dimensional.</li>
+     *   <li>The returned coverage has a grid extent starting at zero.</li>
+     * </ul>
+     *
+     * @param  source    the TIN coverage to resample.
+     * @param  tileArea  the grid on which to resample.
+     * @return the resampled coverage, with the sample dimensions of the source.
+     * @throws CannotEvaluateException if the source has no sample dimension,
+     *         or if its triangles cannot be transformed to the grid.
+     */
+    public GridCoverage resample(final TINCoverage source, GridGeometry tileArea) throws CannotEvaluateException {
+        final List<SampleDimension> sampleDimensions = source.getSampleDimensions();
+        if (sampleDimensions.isEmpty()) {
+            throw new CannotEvaluateException("The TIN coverage has no sample dimension.");
+        }
+        final String[] attributes = new String[sampleDimensions.size()];
+        for (int i = 0; i < attributes.length; i++) {
+            attributes[i] = sampleDimensions.get(i).getName().toString();
+        }
+        tileArea = CoverageUtilities.forceLowerToZero(tileArea);
+        try {
+            final GridExtent extent = tileArea.getExtent();
+            final double[] fillValue = new double[attributes.length];
+            Arrays.fill(fillValue, Double.NaN);
+            final BufferedImage image = new ImageBuilder()
+                    .setSize(Math.toIntExact(extent.getSize(0)), Math.toIntExact(extent.getSize(1)))
+                    .setNumBands(attributes.length)
+                    .setDataType(DataBuffer.TYPE_DOUBLE)
+                    .setFillValue(fillValue)
+                    .createBufferedImage();
+            final WritableRaster raster = image.getRaster();
+
+            final CoordinateReferenceSystem tinCrs2D  = CRS.getHorizontalComponent(source.getDomain().getReferenceSystem());
+            final CoordinateReferenceSystem gridCrs2D = CRS.getHorizontalComponent(tileArea.getReferenceSystem());
+            final MathTransform tinToGrid = MathTransforms.concatenate(
+                    CRS.findOperation(tinCrs2D, gridCrs2D, null).getMathTransform(),
+                    tileArea.getGridToCRS(PixelInCell.CELL_CENTER).inverse());
+
+            final TriangleRasterizer rasterizer = new TriangleRasterizer(raster, tinToGrid, attributes);
+            try (Stream<Triangle> triangles = source.getPatches(tileArea.getEnvelope())) {
+                triangles.parallel().forEach((Triangle triangle) -> {
+                    try {
+                        rasterizer.draw(triangle);
+                    } catch (TransformException e) {
+                        throw new BackingStoreException(e);
+                    }
+                });
+            } catch (BackingStoreException e) {
+                throw e.unwrapOrRethrow(TransformException.class);
+            }
             return new GridCoverageBuilder()
                     .setDomain(tileArea)
                     .setRanges(sampleDimensions)
