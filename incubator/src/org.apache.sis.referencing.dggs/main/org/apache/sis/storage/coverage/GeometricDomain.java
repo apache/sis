@@ -22,13 +22,13 @@ import org.apache.sis.geometries.GeometryType;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
 import org.apache.sis.referencing.CommonCRS;
-import org.apache.sis.storage.DataStoreException;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.TransformException;
 
 /**
+ * Domain of a coverage whose locations are geometries.
  *
  * @author Johann Sorel (Geomatys)
  */
@@ -39,11 +39,47 @@ public final class GeometricDomain extends DomainExt {
     private final Envelope envelope;
     private final Temporal[] temporalExtent;
 
+    /**
+     * Resolution in units of the CRS axes, or {@code null} if unknown.
+     */
+    private final double[] resolution;
+
+    /**
+     * Whether {@link #resolution} is an estimation, for example an average.
+     */
+    private final boolean estimated;
+
+    /**
+     * Creates a domain of unknown resolution.
+     *
+     * @param crs             coordinate reference system of the geometries.
+     * @param geomType        type of the geometries.
+     * @param envelope        envelope of all geometries.
+     * @param temporalExtent  temporal extent, or {@code null} if none.
+     */
     public GeometricDomain(CoordinateReferenceSystem crs, GeometryType geomType, Envelope envelope, Temporal[] temporalExtent) {
+        this(crs, geomType, envelope, temporalExtent, null, false);
+    }
+
+    /**
+     * Creates a domain with the given resolution.
+     *
+     * @param crs             coordinate reference system of the geometries.
+     * @param geomType        type of the geometries.
+     * @param envelope        envelope of all geometries.
+     * @param temporalExtent  temporal extent, or {@code null} if none.
+     * @param resolution      resolution in units of the CRS axes, or {@code null} if unknown.
+     * @param estimated       whether the resolution is an estimation, for example an average.
+     */
+    public GeometricDomain(CoordinateReferenceSystem crs, GeometryType geomType, Envelope envelope, Temporal[] temporalExtent,
+                           double[] resolution, boolean estimated)
+    {
         this.crs = crs;
         this.geomType = geomType;
         this.envelope = envelope;
-        this.temporalExtent = temporalExtent;
+        this.temporalExtent = (temporalExtent == null) ? new Temporal[0] : temporalExtent.clone();
+        this.resolution = (resolution == null) ? null : resolution.clone();
+        this.estimated = estimated;
     }
 
     public GeometryType getGeometryType() {
@@ -79,9 +115,18 @@ public final class GeometricDomain extends DomainExt {
         return temporalExtent.clone();
     }
 
+    /**
+     * Returns the resolution in units of the CRS axes.
+     *
+     * @param  allowEstimate  whether an estimated resolution can be returned.
+     * @return the resolution, or {@code null} if unknown or if it is an estimation and estimations are not allowed.
+     */
     @Override
-    public double[] getResolution(boolean allowEstimate) throws DataStoreException {
-        throw new UnsupportedOperationException("Not supported yet.");
+    public double[] getResolution(boolean allowEstimate) {
+        if (resolution == null || (estimated && !allowEstimate)) {
+            return null;
+        }
+        return resolution.clone();
     }
 
 }
