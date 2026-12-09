@@ -102,6 +102,19 @@ public class PreparedTINTest extends GeometryTest {
     }
 
     /**
+     * A multi prepared TIN is empty only if all its TINs are empty.
+     */
+    @Test
+    public void testMultiEmpty() {
+        final MeshPrimitive.Triangles empty = new MeshPrimitive.Triangles();
+        empty.setPositions(NDArrays.of(CRS3D, new double[0]));
+        final MeshPrimitive.Triangles geometry = new MeshPrimitive.Triangles();
+        geometry.setPositions(NDArrays.of(CRS3D, 0,1,2, 3,4,5, 6,7,8));
+        assertTrue (PreparedTIN.create(empty, empty).isEmpty());
+        assertFalse(PreparedTIN.create(empty, geometry).isEmpty());
+    }
+
+    /**
      * Test multi prepared tin.
      */
     @Test
@@ -126,6 +139,7 @@ public class PreparedTINTest extends GeometryTest {
         env.setRange(1, 6, 6);
         assertEquals(4, tin.getPatches(env).count());
 
+        assertFalse(tin.isEmpty());
         assertEquals(4, tin.getNumPatches());
         assertEquals("TRIANGLE Z ((0 1 2, 3 4 5, 6 7 8, 0 1 2))", tin.getPatchN(0).asText());
         assertEquals("TRIANGLE Z ((6 7 8, 9 10 11, 3 4 5, 6 7 8))", tin.getPatchN(1).asText());

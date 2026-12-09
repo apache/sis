@@ -199,7 +199,7 @@ public sealed interface PreparedTIN extends TIN
         /** The TINs by horizontal box, or {@code null} if no TIN has a finite envelope. */
         private final Orthtree<Single> index;
         private GeneralEnvelope all;
-        private boolean empty;
+        private boolean empty = true;
         private int nbPatches;
         private int[] offsets;
 
