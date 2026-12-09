@@ -18,16 +18,14 @@ package org.apache.sis.geometries.index;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
-import java.util.function.Predicate;
 import org.opengis.geometry.Envelope;
+import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.geometries.operation.Intersection;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.maths.Vector;
@@ -45,6 +43,8 @@ import org.apache.sis.util.ArgumentChecks;
  *   <li>An item crossing the boundary between two regions stays in the node containing both.</li>
  *   <li>The nodes are removed when they become empty; non-empty nodes are not merged back.</li>
  *   <li>The items are compared with {@code equals}: an item is held at most once.</li>
+ *   <li>A box is read with {@link Envelope#getMinimum(int)} and {@link Envelope#getMaximum(int)}:
+ *       a box crossing the anti-meridian covers the whole range of the axis.</li>
  *   <li>This class is not thread-safe.</li>
  * </ul>
  *
@@ -67,6 +67,16 @@ public final class Orthtree<T> {
     public static final int DEFAULT_NODE_CAPACITY = 8;
 
     /**
+     * Number of dimensions of the tree.
+     */
+    private final int dimension;
+
+    /**
+     * Reference system of the region given at construction, or {@code null} if none.
+     */
+    private final CoordinateReferenceSystem crs;
+
+    /**
      * Maximal depth of the tree, the root having a depth of 0.
      */
     private final int maxDepth;
@@ -82,9 +92,9 @@ public final class Orthtree<T> {
     private final Node<T> root;
 
     /**
-     * The node holding each item.
+     * The entry of each item, telling where the item is.
      */
-    private final Map<T, Node<T>> locations = new HashMap<>();
+    private final Map<T, Entry<T>> locations = new HashMap<>();
 
     /**
      * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_MAX_DEPTH default maximal depth}
@@ -116,9 +126,50 @@ public final class Orthtree<T> {
     public Orthtree(final Envelope region, final int maxDepth, final int nodeCapacity) {
         ArgumentChecks.ensurePositive("maxDepth", maxDepth);
         ArgumentChecks.ensureStrictlyPositive("nodeCapacity", nodeCapacity);
+        this.dimension    = region.getDimension();
+        this.crs          = region.getCoordinateReferenceSystem();
         this.maxDepth     = maxDepth;
         this.nodeCapacity = nodeCapacity;
-        this.root = new Node<>(null, -1, new GeneralEnvelope(region));
+        this.root = new Node<>(null, -1, bounds(region));
+    }
+
+    /**
+     * Returns the minimums then the maximums of the given box.
+     */
+    private static double[] bounds(final Envelope box) {
+        final int dimension = box.getDimension();
+        final double[] bounds = new double[2 * dimension];
+        for (int i = 0; i < dimension; i++) {
+            bounds[i] = box.getMinimum(i);
+            bounds[i + dimension] = box.getMaximum(i);
+        }
+        return bounds;
+    }
+
+    /**
+     * Returns whether two boxes given by their bounds intersect, boundaries included.
+     * Each box starts at the given offset in its array.
+     */
+    private static boolean intersects(final double[] a, final int ia, final double[] b, final int ib, final int dimension) {
+        for (int i = 0; i < dimension; i++) {
+            if (!(a[ia + i] <= b[ib + i + dimension] && a[ia + i + dimension] >= b[ib + i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns whether the outer box contains the inner box, boundaries included.
+     * Each box starts at the given offset in its array.
+     */
+    private static boolean contains(final double[] outer, final int io, final double[] inner, final int ii, final int dimension) {
+        for (int i = 0; i < dimension; i++) {
+            if (!(inner[ii + i] >= outer[io + i] && inner[ii + i + dimension] <= outer[io + i + dimension])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -127,7 +178,10 @@ public final class Orthtree<T> {
      * @return a copy of the region covered by this tree.
      */
     public Envelope getRegion() {
-        return new GeneralEnvelope(root.region);
+        final GeneralEnvelope region = new GeneralEnvelope(dimension);
+        region.setEnvelope(root.bounds);
+        region.setCoordinateReferenceSystem(crs);
+        return region;
     }
 
     /**
@@ -156,21 +210,27 @@ public final class Orthtree<T> {
      * @return {@code true} if the item has been inserted, or {@code false} if the box is outside the region of this tree.
      */
     public boolean insert(final T item, final Envelope box) {
-        ArgumentChecks.ensureDimensionMatches("box", root.region.getDimension(), box);
-        if (!root.region.contains(box, true)) {
+        ArgumentChecks.ensureDimensionMatches("box", dimension, box);
+        final double[] bounds = bounds(box);
+        if (!contains(root.bounds, 0, bounds, 0, dimension)) {
             return false;
         }
-        remove(item);
+        Entry<T> entry = locations.get(item);
+        if (entry != null) {
+            detach(entry);
+        } else {
+            entry = new Entry<>(item);
+            locations.put(item, entry);
+        }
         Node<T> node = root;
         while (node.children != null) {
-            final int index = node.childIndex(box);
+            final int index = node.childIndex(bounds, 0);
             if (index < 0) {
                 break;          // The box crosses the boundaries of the children.
             }
             node = node.child(index);
         }
-        node.items.put(item, new GeneralEnvelope(box));
-        locations.put(item, node);
+        node.add(entry, bounds, 0);
         if (node.children == null) {
             split(node);
         }
@@ -182,19 +242,16 @@ public final class Orthtree<T> {
      * then splits the children the same way.
      */
     private void split(final Node<T> node) {
-        if (node.items.size() <= nodeCapacity || node.depth >= maxDepth) {
+        if (node.count <= nodeCapacity || node.depth >= maxDepth) {
             return;
         }
         node.createChildren();
-        final Iterator<Map.Entry<T, GeneralEnvelope>> it = node.items.entrySet().iterator();
-        while (it.hasNext()) {
-            final Map.Entry<T, GeneralEnvelope> entry = it.next();
-            final int index = node.childIndex(entry.getValue());
+        final int stride = 2 * dimension;
+        for (int slot = node.count; --slot >= 0;) {        // Backward because removing moves the last entry.
+            final int index = node.childIndex(node.boxes, slot * stride);
             if (index >= 0) {
-                final Node<T> child = node.child(index);
-                child.items.put(entry.getKey(), entry.getValue());
-                locations.put(entry.getKey(), child);
-                it.remove();
+                node.child(index).add(node.entries[slot], node.boxes, slot * stride);
+                node.removeAt(slot);
             }
         }
         for (final Node<T> child : node.children) {
@@ -209,11 +266,20 @@ public final class Orthtree<T> {
      * @return whether the item was in this tree.
      */
     public boolean remove(final T item) {
-        Node<T> node = locations.remove(item);
-        if (node == null) {
+        final Entry<T> entry = locations.remove(item);
+        if (entry == null) {
             return false;
         }
-        node.items.remove(item);
+        detach(entry);
+        return true;
+    }
+
+    /**
+     * Removes the given entry from its node, and removes the nodes which become empty.
+     */
+    private void detach(final Entry<T> entry) {
+        Node<T> node = entry.node;
+        node.removeAt(entry.slot);
         while (node.parent != null && node.isEmpty()) {
             final Node<T> parent = node.parent;
             parent.children[node.index] = null;
@@ -222,7 +288,6 @@ public final class Orthtree<T> {
             }
             node = parent;
         }
-        return true;
     }
 
     /**
@@ -235,11 +300,7 @@ public final class Orthtree<T> {
         while (!stack.isEmpty()) {
             final Node<T> node = stack.pop();
             depth = Math.max(depth, node.depth);
-            if (node.children != null) {
-                for (final Node<T> child : node.children) {
-                    if (child != null) stack.push(child);
-                }
-            }
+            node.pushChildren(stack);
         }
         return depth;
     }
@@ -251,11 +312,8 @@ public final class Orthtree<T> {
      * @return the items whose boxes intersect the region.
      */
     public List<T> intersecting(final Envelope region) {
-        final List<T> result = new ArrayList<>();
-        visit((node) -> node.region.intersects(region, true), (item, box) -> {
-            if (box.intersects(region, true)) result.add(item);
-        });
-        return result;
+        ArgumentChecks.ensureDimensionMatches("region", dimension, region);
+        return search(bounds(region), false);
     }
 
     /**
@@ -265,11 +323,33 @@ public final class Orthtree<T> {
      * @return the items whose boxes are inside the region.
      */
     public List<T> within(final Envelope region) {
-        final GeneralEnvelope query = new GeneralEnvelope(region);
+        ArgumentChecks.ensureDimensionMatches("region", dimension, region);
+        return search(bounds(region), true);
+    }
+
+    /**
+     * Returns the items whose boxes are inside the query if {@code within} is true,
+     * or intersect the query otherwise.
+     */
+    private List<T> search(final double[] query, final boolean within) {
+        final int stride = 2 * dimension;
         final List<T> result = new ArrayList<>();
-        visit((node) -> node.region.intersects(region, true), (item, box) -> {
-            if (query.contains(box, true)) result.add(item);
-        });
+        final Deque<Node<T>> stack = new ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            final Node<T> node = stack.pop();
+            if (intersects(node.bounds, 0, query, 0, dimension)) {
+                for (int slot = 0; slot < node.count; slot++) {
+                    final int offset = slot * stride;
+                    if (within ? contains(query, 0, node.boxes, offset, dimension)
+                               : intersects(node.boxes, offset, query, 0, dimension))
+                    {
+                        result.add(node.entries[slot].item);
+                    }
+                }
+                node.pushChildren(stack);
+            }
+        }
         return result;
     }
 
@@ -280,38 +360,54 @@ public final class Orthtree<T> {
      * @param  direction  direction of the ray, not zero.
      * @return the items whose boxes are crossed by the ray, by increasing distance from the origin.
      *
-     * @see Intersection#rayBox(Vector, Vector, Envelope)
+     * @see Intersection#rayBox(Vector, Vector, double[], int)
      */
     public List<T> raycast(final Vector<?> origin, final Vector<?> direction) {
-        final Map<T, Double> hits = new LinkedHashMap<>();
-        visit((node) -> !Intersection.rayBox(origin, direction, node.region).isEmpty(), (item, box) -> {
-            final Intersection.RayInterval hit = Intersection.rayBox(origin, direction, box);
-            if (!hit.isEmpty()) hits.put(item, hit.start());
-        });
-        final List<T> result = new ArrayList<>(hits.keySet());
-        result.sort(Comparator.comparingDouble(hits::get));
-        return result;
-    }
-
-    /**
-     * Visits the items of the nodes accepted by the given filter, the children of a node being visited
-     * only if that node is accepted.
-     */
-    private void visit(final Predicate<Node<T>> filter,
-                       final BiConsumer<T, GeneralEnvelope> action)
-    {
+        final int stride = 2 * dimension;
+        final List<Hit<T>> hits = new ArrayList<>();
         final Deque<Node<T>> stack = new ArrayDeque<>();
         stack.push(root);
         while (!stack.isEmpty()) {
             final Node<T> node = stack.pop();
-            if (filter.test(node)) {
-                node.items.forEach(action);
-                if (node.children != null) {
-                    for (final Node<T> child : node.children) {
-                        if (child != null) stack.push(child);
+            if (!Intersection.rayBox(origin, direction, node.bounds, 0).isEmpty()) {
+                for (int slot = 0; slot < node.count; slot++) {
+                    final Intersection.RayInterval hit = Intersection.rayBox(origin, direction, node.boxes, slot * stride);
+                    if (!hit.isEmpty()) {
+                        hits.add(new Hit<>(node.entries[slot].item, hit.start()));
                     }
                 }
+                node.pushChildren(stack);
             }
+        }
+        hits.sort(Comparator.comparingDouble(Hit::distance));
+        final List<T> result = new ArrayList<>(hits.size());
+        for (final Hit<T> hit : hits) {
+            result.add(hit.item());
+        }
+        return result;
+    }
+
+    /**
+     * An item found by a query, with its distance.
+     */
+    private record Hit<T>(T item, double distance) {
+    }
+
+    /**
+     * An item with its place in the tree.
+     */
+    private static final class Entry<T> {
+        /** The item. */
+        final T item;
+
+        /** The node holding the item. */
+        Node<T> node;
+
+        /** Index of the item in the arrays of its node. */
+        int slot;
+
+        Entry(final T item) {
+            this.item = item;
         }
     }
 
@@ -328,27 +424,81 @@ public final class Orthtree<T> {
         /** Depth of this node, the root having a depth of 0. */
         final int depth;
 
-        /** The region covered by this node. */
-        final GeneralEnvelope region;
+        /** The minimums then the maximums of the region covered by this node. */
+        final double[] bounds;
 
-        /** The items of this node with their boxes, in insertion order. */
-        final Map<T, GeneralEnvelope> items = new LinkedHashMap<>();
+        /** The entries of the items held by this node, valid from 0 inclusive to {@link #count} exclusive. */
+        Entry<T>[] entries;
+
+        /** The bounds of the boxes of the items, 2<var>n</var> values for each entry at the same index. */
+        double[] boxes;
+
+        /** Number of items held by this node. */
+        int count;
 
         /** The 2<sup><var>n</var></sup> children, created when needed, or {@code null} for a leaf. */
         Node<T>[] children;
 
-        Node(final Node<T> parent, final int index, final GeneralEnvelope region) {
+        Node(final Node<T> parent, final int index, final double[] bounds) {
             this.parent = parent;
             this.index  = index;
             this.depth  = (parent != null) ? parent.depth + 1 : 0;
-            this.region = region;
+            this.bounds = bounds;
         }
 
         /**
          * Returns whether this node has no item and no child.
          */
         boolean isEmpty() {
-            return items.isEmpty() && !hasChildren();
+            return count == 0 && !hasChildren();
+        }
+
+        /**
+         * Adds an entry, with the box starting at the given offset in the given array.
+         */
+        @SuppressWarnings("unchecked")
+        void add(final Entry<T> entry, final double[] box, final int offset) {
+            final int stride = bounds.length;
+            if (entries == null) {
+                entries = new Entry[4];
+                boxes = new double[4 * stride];
+            } else if (count == entries.length) {
+                entries = Arrays.copyOf(entries, count * 2);
+                boxes = Arrays.copyOf(boxes, count * 2 * stride);
+            }
+            System.arraycopy(box, offset, boxes, count * stride, stride);
+            entries[count] = entry;
+            entry.node = this;
+            entry.slot = count++;
+        }
+
+        /**
+         * Removes the entry at the given index by moving the last entry there.
+         */
+        void removeAt(final int slot) {
+            final int last = --count;
+            if (slot != last) {
+                final Entry<T> moved = entries[last];
+                entries[slot] = moved;
+                moved.slot = slot;
+                System.arraycopy(boxes, last * bounds.length, boxes, slot * bounds.length, bounds.length);
+            }
+            entries[last] = null;
+            if (last == 0) {
+                entries = null;             // Release the arrays of a node which became empty.
+                boxes = null;
+            }
+        }
+
+        /**
+         * Pushes the existing children of this node on the given stack.
+         */
+        void pushChildren(final Deque<Node<T>> stack) {
+            if (children != null) {
+                for (final Node<T> child : children) {
+                    if (child != null) stack.push(child);
+                }
+            }
         }
 
         /**
@@ -368,20 +518,22 @@ public final class Orthtree<T> {
          */
         @SuppressWarnings("unchecked")
         void createChildren() {
-            children = new Node[1 << region.getDimension()];
+            children = new Node[1 << (bounds.length >>> 1)];
         }
 
         /**
-         * Returns the index of the child whose region contains the whole box, or -1 if the box crosses
+         * Returns the index of the child whose region contains the whole box starting at the given offset,
+         * or -1 if the box crosses
          * the middle of this region on an axis. Bit <var>i</var> of the index is set for the upper half on axis <var>i</var>.
          */
-        int childIndex(final Envelope box) {
+        int childIndex(final double[] box, final int offset) {
+            final int dimension = bounds.length >>> 1;
             int index = 0;
-            for (int i = 0; i < region.getDimension(); i++) {
-                final double median = region.getMedian(i);
-                if (box.getMinimum(i) >= median) {
+            for (int i = 0; i < dimension; i++) {
+                final double median = (bounds[i] + bounds[i + dimension]) * 0.5;
+                if (box[offset + i] >= median) {
                     index |= (1 << i);
-                } else if (box.getMaximum(i) > median) {
+                } else if (box[offset + i + dimension] > median) {
                     return -1;
                 }
             }
@@ -392,22 +544,24 @@ public final class Orthtree<T> {
          * Returns the child at the given index, created if it does not exist yet.
          */
         Node<T> child(final int index) {
-            final int dimension = region.getDimension();
             if (children == null) {
                 createChildren();
             }
             Node<T> child = children[index];
             if (child == null) {
-                final GeneralEnvelope bounds = new GeneralEnvelope(region);
+                final int dimension = bounds.length >>> 1;
+                final double[] region = new double[bounds.length];
                 for (int i = 0; i < dimension; i++) {
-                    final double median = region.getMedian(i);
+                    final double median = (bounds[i] + bounds[i + dimension]) * 0.5;
                     if ((index & (1 << i)) != 0) {
-                        bounds.setRange(i, median, region.getMaximum(i));
+                        region[i] = median;
+                        region[i + dimension] = bounds[i + dimension];
                     } else {
-                        bounds.setRange(i, region.getMinimum(i), median);
+                        region[i] = bounds[i];
+                        region[i + dimension] = median;
                     }
                 }
-                child = new Node<>(this, index, bounds);
+                child = new Node<>(this, index, region);
                 children[index] = child;
             }
             return child;

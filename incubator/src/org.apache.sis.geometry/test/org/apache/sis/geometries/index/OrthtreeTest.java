@@ -59,7 +59,9 @@ public class OrthtreeTest {
     public void testInsert() {
         final Orthtree<String> tree = quadtree();
         assertEquals(4, tree.size());
+        assertEquals(box(0, 0, 16, 16), tree.getRegion());
         assertFalse(tree.insert("e", box(20, 20, 21, 21)), "Outside the region of the tree.");
+        assertFalse(tree.insert("e", box(15, 15, 17, 17)), "Partially outside the region of the tree.");
         assertEquals(4, tree.size());
     }
 
@@ -140,6 +142,27 @@ public class OrthtreeTest {
         assertEquals(3, tree.size());
         assertEquals(List.of("b"), tree.intersecting(box(0, 0, 3, 3)));
         assertTrue(tree.intersecting(box(9.5, 9.5, 10, 10)).isEmpty());
+    }
+
+    /**
+     * Many items in the same node, all crossing the center, then removed in an order moving the last item
+     * of the node in the place of the removed one.
+     */
+    @Test
+    public void testManyItemsInNode() {
+        final Orthtree<Integer> tree = new Orthtree<>(box(0, 0, 16, 16), 4, 1);
+        for (int i = 0; i < 6; i++) {
+            assertTrue(tree.insert(i, box(7 - i, 7, 9, 9)));
+        }
+        assertEquals(0, tree.depth());
+        assertEquals(Set.of(4, 5), Set.copyOf(tree.intersecting(box(2, 7, 3, 8))));
+        assertTrue(tree.remove(1));
+        assertTrue(tree.remove(5));
+        assertTrue(tree.insert(0, box(1, 1, 2, 2)));
+        assertEquals(4, tree.size());
+        assertEquals(List.of(4), tree.intersecting(box(2, 7, 3, 8)));
+        assertEquals(Set.of(2, 3, 4), Set.copyOf(tree.within(box(0, 6, 16, 10))));
+        assertEquals(List.of(0), tree.intersecting(box(0, 0, 3, 3)));
     }
 
     /**

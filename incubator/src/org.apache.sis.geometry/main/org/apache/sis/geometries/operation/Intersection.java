@@ -934,13 +934,41 @@ public final class Intersection {
      * @throws IllegalArgumentException if the direction is zero.
      */
     public static RayInterval rayBox(Vector<?> origin, Vector<?> direction, Envelope box) {
+        final int dimension = box.getDimension();
+        final double[] bounds = new double[2 * dimension];
+        for (int i = 0; i < dimension; i++) {
+            bounds[i] = box.getMinimum(i);
+            bounds[i + dimension] = box.getMaximum(i);
+        }
+        return rayBox(origin, direction, bounds, 0);
+    }
+
+    /**
+     * Computes the part of a ray inside a box given by its bounds, in any number of dimensions, with the slab method.
+     * The box has the dimension <var>n</var> of the ray, its minimums are {@code bounds[offset]} to
+     * {@code bounds[offset + n - 1]} and its maximums are {@code bounds[offset + n]} to {@code bounds[offset + 2n - 1]}.
+     *
+     * <ul>
+     *   <li>The boundary of the box belongs to the box: a ray touching only an edge or a corner gives a single point.</li>
+     *   <li>A ray starting inside the box gives an interval starting at 0.</li>
+     * </ul>
+     *
+     * @param  origin     start of the ray.
+     * @param  direction  direction of the ray, not zero.
+     * @param  bounds     array holding the minimums then the maximums of the box.
+     * @param  offset     index in {@code bounds} of the first minimum.
+     * @return the part of the ray inside the box.
+     * @throws IllegalArgumentException if the direction is zero.
+     */
+    public static RayInterval rayBox(Vector<?> origin, Vector<?> direction, double[] bounds, int offset) {
         ensureNonZero(direction, "direction");
+        final int dimension = direction.getDimension();
         double start = 0, end = Double.POSITIVE_INFINITY;
-        for (int i = 0; i < box.getDimension(); i++) {
+        for (int i = 0; i < dimension; i++) {
             final double o = origin.get(i);
             final double d = direction.get(i);
-            final double min = box.getMinimum(i);
-            final double max = box.getMaximum(i);
+            final double min = bounds[offset + i];
+            final double max = bounds[offset + dimension + i];
             if (d == 0) {
                 if (!(o >= min && o <= max)) {
                     return RayInterval.NONE;
