@@ -24,6 +24,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.geometries.operation.Intersection;
@@ -173,6 +174,20 @@ public final class Orthtree<T> {
     }
 
     /**
+     * Returns the square of the distance from a point to the nearest point of a box, 0 if the point is inside.
+     * The box starts at the given offset in its array.
+     */
+    private static double distanceSquared(final double[] point, final double[] box, final int offset, final int dimension) {
+        double sum = 0;
+        for (int i = 0; i < dimension; i++) {
+            final double p = point[i];
+            final double d = Math.max(Math.max(box[offset + i] - p, p - box[offset + i + dimension]), 0);
+            sum += d * d;
+        }
+        return sum;
+    }
+
+    /**
      * Returns the region covered by this tree.
      *
      * @return a copy of the region covered by this tree.
@@ -245,17 +260,106 @@ public final class Orthtree<T> {
         if (node.count <= nodeCapacity || node.depth >= maxDepth) {
             return;
         }
-        node.createChildren();
-        final int stride = 2 * dimension;
-        for (int slot = node.count; --slot >= 0;) {        // Backward because removing moves the last entry.
-            final int index = node.childIndex(node.boxes, slot * stride);
-            if (index >= 0) {
-                node.child(index).add(node.entries[slot], node.boxes, slot * stride);
-                node.removeAt(slot);
-            }
-        }
+        node.moveToChildren();
         for (final Node<T> child : node.children) {
             if (child != null) split(child);
+        }
+    }
+
+    /**
+     * Inserts many items with their boxes. This is faster than inserting the items one by one:
+     * the items are distributed from the root to the leaves, each node being split at most once.
+     * Items already in this tree are moved to their new boxes.
+     *
+     * @param  items  the items to insert, each with its box of the dimension of this tree.
+     * @return number of items inserted, the items whose boxes are outside the region of this tree being ignored.
+     */
+    public int insertAll(final Map<? extends T, ? extends Envelope> items) {
+        final int stride = 2 * dimension;
+        @SuppressWarnings("unchecked")
+        final Entry<T>[] entries = new Entry[items.size()];
+        final double[] boxes = new double[entries.length * stride];
+        int count = 0;
+        for (final Map.Entry<? extends T, ? extends Envelope> e : items.entrySet()) {
+            final T item = e.getKey();
+            final Envelope box = e.getValue();
+            ArgumentChecks.ensureDimensionMatches("box", dimension, box);
+            final int offset = count * stride;
+            for (int i = 0; i < dimension; i++) {
+                boxes[offset + i] = box.getMinimum(i);
+                boxes[offset + i + dimension] = box.getMaximum(i);
+            }
+            if (contains(root.bounds, 0, boxes, offset, dimension)) {
+                Entry<T> entry = locations.get(item);
+                if (entry != null) {
+                    detach(entry);
+                } else {
+                    entry = new Entry<>(item);
+                    locations.put(item, entry);
+                }
+                entries[count++] = entry;
+            }
+        }
+        @SuppressWarnings("unchecked")
+        final Entry<T>[] buffer = new Entry[count];
+        load(root, entries, boxes, 0, count, buffer, new double[count * stride]);
+        return count;
+    }
+
+    /**
+     * Adds the entries from {@code from} inclusive to {@code to} exclusive in the given node or its descendants.
+     * The entries and their boxes are reordered by child, using the buffers for the reordering.
+     */
+    private void load(final Node<T> node, final Entry<T>[] entries, final double[] boxes, final int from, final int to,
+                      final Entry<T>[] bufferEntries, final double[] bufferBoxes)
+    {
+        final int stride = 2 * dimension;
+        if (node.children == null) {
+            if (node.count + (to - from) <= nodeCapacity || node.depth >= maxDepth) {
+                for (int i = from; i < to; i++) {
+                    node.add(entries[i], boxes, i * stride);
+                }
+                return;
+            }
+            node.moveToChildren();
+        }
+        /*
+         * Keep in this node the boxes crossing the boundaries of the children,
+         * and count the boxes going in each child.
+         */
+        final int[] indexes = new int[to - from];
+        final int[] starts = new int[node.children.length + 1];
+        for (int i = from; i < to; i++) {
+            final int index = node.childIndex(boxes, i * stride);
+            indexes[i - from] = index;
+            if (index < 0) {
+                node.add(entries[i], boxes, i * stride);
+            } else {
+                starts[index + 1]++;
+            }
+        }
+        for (int k = 1; k < starts.length; k++) {
+            starts[k] += starts[k - 1];
+        }
+        /*
+         * Group the other boxes by child at the beginning of the range, then load each group in its child.
+         */
+        final int[] next = Arrays.copyOf(starts, node.children.length);
+        for (int i = from; i < to; i++) {
+            final int index = indexes[i - from];
+            if (index >= 0) {
+                final int target = next[index]++;
+                bufferEntries[target] = entries[i];
+                System.arraycopy(boxes, i * stride, bufferBoxes, target * stride, stride);
+            }
+        }
+        final int moved = starts[node.children.length];
+        System.arraycopy(bufferEntries, 0, entries, from, moved);
+        System.arraycopy(bufferBoxes, 0, boxes, from * stride, moved * stride);
+        for (int k = 0; k < node.children.length; k++) {
+            if (starts[k + 1] > starts[k]) {
+                load(node.child(k), entries, boxes, from + starts[k], from + starts[k + 1], bufferEntries, bufferBoxes);
+            }
         }
     }
 
@@ -388,6 +492,82 @@ public final class Orthtree<T> {
     }
 
     /**
+     * Returns the items whose boxes are the nearest to the given point, the nearest first.
+     * The distance to a box is the Euclidean distance to its nearest point, 0 if the point is inside.
+     *
+     * <ul>
+     *   <li>Items at the same distance are in no particular order.</li>
+     *   <li>All the items are returned if this tree holds fewer than {@code count} items.</li>
+     * </ul>
+     *
+     * @param  point  the point, of the dimension of this tree.
+     * @param  count  maximal number of items to return.
+     * @return at most {@code count} items, by increasing distance from the point.
+     */
+    public List<T> nearest(final Vector<?> point, final int count) {
+        final double[] position = point.toArrayDouble();
+        ArgumentChecks.ensureDimensionMatches("point", dimension, position);
+        ArgumentChecks.ensurePositive("count", count);
+        if (count == 0) {
+            return new ArrayList<>();
+        }
+        final int stride = 2 * dimension;
+        /*
+         * The nodes to visit, nearest first, and the best items found so far, farthest first.
+         * A node or an item is ignored if it is not nearer than the farthest of `count` best items.
+         */
+        final PriorityQueue<Candidate<T>> nodes = new PriorityQueue<>(Comparator.comparingDouble(Candidate::distance));
+        final PriorityQueue<Hit<T>> best = new PriorityQueue<>(Comparator.comparingDouble((Hit<T> hit) -> hit.distance()).reversed());
+        nodes.add(new Candidate<>(distanceSquared(position, root.bounds, 0, dimension), root));
+        double limit = Double.POSITIVE_INFINITY;
+        while (!nodes.isEmpty()) {
+            final Candidate<T> candidate = nodes.poll();
+            if (candidate.distance() >= limit) {
+                break;          // No remaining node can contain a nearer item.
+            }
+            final Node<T> node = candidate.node();
+            for (int slot = 0; slot < node.count; slot++) {
+                final double distance = distanceSquared(position, node.boxes, slot * stride, dimension);
+                if (distance < limit) {
+                    if (best.size() == count) {
+                        best.poll();
+                    }
+                    best.add(new Hit<>(node.entries[slot].item, distance));
+                    if (best.size() == count) {
+                        limit = best.peek().distance();
+                    }
+                }
+            }
+            if (node.children != null) {
+                for (final Node<T> child : node.children) {
+                    if (child != null) {
+                        final double distance = distanceSquared(position, child.bounds, 0, dimension);
+                        if (distance < limit) {
+                            nodes.add(new Candidate<>(distance, child));
+                        }
+                    }
+                }
+            }
+        }
+        @SuppressWarnings("unchecked")
+        final T[] items = (T[]) new Object[best.size()];
+        for (int i = items.length; --i >= 0;) {
+            items[i] = best.poll().item();
+        }
+        return new ArrayList<>(Arrays.asList(items));
+    }
+
+    /**
+     * A node waiting in the queue of the nearest neighbor search.
+     * The distance to a node is never greater than the distance to anything it contains.
+     *
+     * @param distance  square of the distance from the searched point.
+     * @param node      the node.
+     */
+    private record Candidate<T>(double distance, Node<T> node) {
+    }
+
+    /**
      * An item found by a query, with its distance.
      */
     private record Hit<T>(T item, double distance) {
@@ -487,6 +667,21 @@ public final class Orthtree<T> {
             if (last == 0) {
                 entries = null;             // Release the arrays of a node which became empty.
                 boxes = null;
+            }
+        }
+
+        /**
+         * Makes this leaf a node with children, and moves to the children the items whose boxes fit in one of them.
+         * The children are not split.
+         */
+        void moveToChildren() {
+            createChildren();
+            for (int slot = count; --slot >= 0;) {          // Backward because removing moves the last entry.
+                final int index = childIndex(boxes, slot * bounds.length);
+                if (index >= 0) {
+                    child(index).add(entries[slot], boxes, slot * bounds.length);
+                    removeAt(slot);
+                }
             }
         }
 

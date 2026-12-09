@@ -17,6 +17,7 @@
 package org.apache.sis.geometries.index;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.maths.Vector;
@@ -115,6 +116,27 @@ public class OrthtreeTest {
     }
 
     /**
+     * Bulk loading in an empty tree gives the same tree as {@link #testSplit()},
+     * then bulk loading in that tree moves an item and ignores a box outside the region.
+     */
+    @Test
+    public void testInsertAll() {
+        final Orthtree<String> tree = new Orthtree<>(box(0, 0, 16, 16), 4, 2);
+        assertEquals(4, tree.insertAll(Map.of("p1", box(1, 1, 1, 1), "p2", box(3, 3, 3, 3),
+                                              "p3", box(9, 9, 9, 9), "p4", box(1, 3, 1, 3))));
+        assertEquals(4, tree.size());
+        assertEquals(3, tree.depth());
+        assertEquals(Set.of("p1", "p2", "p4"), Set.copyOf(tree.intersecting(box(0, 0, 4, 4))));
+
+        assertEquals(2, tree.insertAll(Map.of("p1", box(9, 1, 9, 1), "p5", box(10, 10, 10, 10),
+                                              "p6", box(20, 20, 20, 20))));
+        assertEquals(5, tree.size());
+        assertEquals(Set.of("p2", "p4"), Set.copyOf(tree.intersecting(box(0, 0, 4, 4))));
+        assertEquals(Set.of("p3", "p5"), Set.copyOf(tree.intersecting(box(8, 8, 16, 16))));
+        assertEquals(List.of("p1"), tree.intersecting(box(8, 0, 16, 8)));
+    }
+
+    /**
      * Items at the same position cannot be separated: the split stops at the maximal depth.
      */
     @Test
@@ -125,6 +147,18 @@ public class OrthtreeTest {
         }
         assertEquals(4, tree.depth());
         assertEquals(Set.of(0, 1, 2, 3, 4), Set.copyOf(tree.intersecting(box(5, 5, 5, 5))));
+    }
+
+    /**
+     * The items nearest to a point are sorted from the nearest to the farthest.
+     */
+    @Test
+    public void testNearest() {
+        final Orthtree<String> tree = quadtree();
+        assertEquals(List.of("a", "c"), tree.nearest(Vector.of(0, 0), 2));
+        assertEquals(List.of("c"), tree.nearest(Vector.of(8, 8), 1));
+        assertEquals(List.of("d", "c", "b", "a"), tree.nearest(Vector.of(16, 0), 10));
+        assertTrue(tree.nearest(Vector.of(0, 0), 0).isEmpty());
     }
 
     /**
@@ -176,5 +210,6 @@ public class OrthtreeTest {
         assertTrue(tree.insert(3, box(5, 5, 5, 6, 6, 6)));
         assertEquals(List.of(1, 2), tree.raycast(Vector.of(-1, 1.5, 1.5), Vector.of(1, 0, 0)));
         assertEquals(List.of(3), tree.intersecting(box(4, 4, 4, 8, 8, 8)));
+        assertEquals(List.of(3, 2, 1), tree.nearest(Vector.of(4, 4, 4), 3));
     }
 }
