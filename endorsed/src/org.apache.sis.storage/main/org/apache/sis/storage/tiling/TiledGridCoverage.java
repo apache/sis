@@ -2044,7 +2044,7 @@ public abstract class TiledGridCoverage extends GridCoverage {
          *
          * @return all tiles which were read.
          *
-         * @since 1.8
+         * @since SIS 1.8
          */
         public Raster[] tiles() {
             return result;
