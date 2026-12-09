@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,12 +36,14 @@ import org.apache.sis.util.ArgumentChecks;
 
 /**
  * A tree dividing a box in 2<sup><var>n</var></sup> equal boxes at each level, in <var>n</var> dimensions:
- * a quadtree in 2 dimensions, an octree in 3 dimensions. Each item is stored with its box in the deepest node
- * whose region contains the whole box, so the queries visit only the nodes whose regions meet the queried region.
+ * a quadtree in 2 dimensions, an octree in 3 dimensions. A node holding more than a given number of items
+ * is split, and its items move to the children whose regions contain their whole boxes.
+ * The queries visit only the nodes whose regions meet the queried region.
  *
  * <ul>
- *   <li>The nodes are created when items are inserted, and removed when they become empty.</li>
+ *   <li>A node is split when it holds more than the node capacity, unless it is at the maximal depth.</li>
  *   <li>An item crossing the boundary between two regions stays in the node containing both.</li>
+ *   <li>The nodes are removed when they become empty; non-empty nodes are not merged back.</li>
  *   <li>The items are compared with {@code equals}: an item is held at most once.</li>
  *   <li>This class is not thread-safe.</li>
  * </ul>
@@ -59,9 +62,19 @@ public final class Orthtree<T> {
     public static final int DEFAULT_MAX_DEPTH = 16;
 
     /**
+     * Default number of items a node can hold before being split.
+     */
+    public static final int DEFAULT_NODE_CAPACITY = 8;
+
+    /**
      * Maximal depth of the tree, the root having a depth of 0.
      */
     private final int maxDepth;
+
+    /**
+     * Number of items a node can hold before being split.
+     */
+    private final int nodeCapacity;
 
     /**
      * The node covering the whole region of this tree.
@@ -74,23 +87,37 @@ public final class Orthtree<T> {
     private final Map<T, Node<T>> locations = new HashMap<>();
 
     /**
-     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_MAX_DEPTH default maximal depth}.
+     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_MAX_DEPTH default maximal depth}
+     * and the {@linkplain #DEFAULT_NODE_CAPACITY default node capacity}.
      *
      * @param  region  the region covered by this tree.
      */
     public Orthtree(final Envelope region) {
-        this(region, DEFAULT_MAX_DEPTH);
+        this(region, DEFAULT_MAX_DEPTH, DEFAULT_NODE_CAPACITY);
     }
 
     /**
-     * Creates an empty tree covering the given region.
+     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_NODE_CAPACITY default node capacity}.
      *
      * @param  region    the region covered by this tree.
      * @param  maxDepth  maximal depth of the tree, 0 for a single node.
      */
     public Orthtree(final Envelope region, final int maxDepth) {
+        this(region, maxDepth, DEFAULT_NODE_CAPACITY);
+    }
+
+    /**
+     * Creates an empty tree covering the given region.
+     *
+     * @param  region        the region covered by this tree.
+     * @param  maxDepth      maximal depth of the tree, 0 for a single node.
+     * @param  nodeCapacity  number of items a node can hold before being split, at least 1.
+     */
+    public Orthtree(final Envelope region, final int maxDepth, final int nodeCapacity) {
         ArgumentChecks.ensurePositive("maxDepth", maxDepth);
-        this.maxDepth = maxDepth;
+        ArgumentChecks.ensureStrictlyPositive("nodeCapacity", nodeCapacity);
+        this.maxDepth     = maxDepth;
+        this.nodeCapacity = nodeCapacity;
         this.root = new Node<>(null, -1, new GeneralEnvelope(region));
     }
 
@@ -135,7 +162,7 @@ public final class Orthtree<T> {
         }
         remove(item);
         Node<T> node = root;
-        for (int depth = 0; depth < maxDepth; depth++) {
+        while (node.children != null) {
             final int index = node.childIndex(box);
             if (index < 0) {
                 break;          // The box crosses the boundaries of the children.
@@ -144,7 +171,35 @@ public final class Orthtree<T> {
         }
         node.items.put(item, new GeneralEnvelope(box));
         locations.put(item, node);
+        if (node.children == null) {
+            split(node);
+        }
         return true;
+    }
+
+    /**
+     * Moves the items of the given leaf to its children if it holds more than the node capacity,
+     * then splits the children the same way.
+     */
+    private void split(final Node<T> node) {
+        if (node.items.size() <= nodeCapacity || node.depth >= maxDepth) {
+            return;
+        }
+        node.createChildren();
+        final Iterator<Map.Entry<T, GeneralEnvelope>> it = node.items.entrySet().iterator();
+        while (it.hasNext()) {
+            final Map.Entry<T, GeneralEnvelope> entry = it.next();
+            final int index = node.childIndex(entry.getValue());
+            if (index >= 0) {
+                final Node<T> child = node.child(index);
+                child.items.put(entry.getKey(), entry.getValue());
+                locations.put(entry.getKey(), child);
+                it.remove();
+            }
+        }
+        for (final Node<T> child : node.children) {
+            if (child != null) split(child);
+        }
     }
 
     /**
@@ -160,10 +215,33 @@ public final class Orthtree<T> {
         }
         node.items.remove(item);
         while (node.parent != null && node.isEmpty()) {
-            node.parent.children[node.index] = null;
-            node = node.parent;
+            final Node<T> parent = node.parent;
+            parent.children[node.index] = null;
+            if (!parent.hasChildren()) {
+                parent.children = null;         // The parent becomes a leaf again.
+            }
+            node = parent;
         }
         return true;
+    }
+
+    /**
+     * Returns the depth of the deepest node, the root having a depth of 0.
+     */
+    final int depth() {
+        int depth = 0;
+        final Deque<Node<T>> stack = new ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            final Node<T> node = stack.pop();
+            depth = Math.max(depth, node.depth);
+            if (node.children != null) {
+                for (final Node<T> child : node.children) {
+                    if (child != null) stack.push(child);
+                }
+            }
+        }
+        return depth;
     }
 
     /**
@@ -247,18 +325,22 @@ public final class Orthtree<T> {
         /** Index of this node in the children of its parent, or -1 for the root. */
         final int index;
 
+        /** Depth of this node, the root having a depth of 0. */
+        final int depth;
+
         /** The region covered by this node. */
         final GeneralEnvelope region;
 
         /** The items of this node with their boxes, in insertion order. */
         final Map<T, GeneralEnvelope> items = new LinkedHashMap<>();
 
-        /** The 2<sup><var>n</var></sup> children, created when needed, or {@code null} if none. */
+        /** The 2<sup><var>n</var></sup> children, created when needed, or {@code null} for a leaf. */
         Node<T>[] children;
 
         Node(final Node<T> parent, final int index, final GeneralEnvelope region) {
             this.parent = parent;
             this.index  = index;
+            this.depth  = (parent != null) ? parent.depth + 1 : 0;
             this.region = region;
         }
 
@@ -266,13 +348,27 @@ public final class Orthtree<T> {
          * Returns whether this node has no item and no child.
          */
         boolean isEmpty() {
-            if (!items.isEmpty()) return false;
+            return items.isEmpty() && !hasChildren();
+        }
+
+        /**
+         * Returns whether this node has at least one child.
+         */
+        boolean hasChildren() {
             if (children != null) {
                 for (final Node<T> child : children) {
-                    if (child != null) return false;
+                    if (child != null) return true;
                 }
             }
-            return true;
+            return false;
+        }
+
+        /**
+         * Makes this leaf a node with children, none of them created yet.
+         */
+        @SuppressWarnings("unchecked")
+        void createChildren() {
+            children = new Node[1 << region.getDimension()];
         }
 
         /**
@@ -295,11 +391,10 @@ public final class Orthtree<T> {
         /**
          * Returns the child at the given index, created if it does not exist yet.
          */
-        @SuppressWarnings("unchecked")
         Node<T> child(final int index) {
             final int dimension = region.getDimension();
             if (children == null) {
-                children = new Node[1 << dimension];
+                createChildren();
             }
             Node<T> child = children[index];
             if (child == null) {

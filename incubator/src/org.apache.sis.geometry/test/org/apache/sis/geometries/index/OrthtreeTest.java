@@ -43,10 +43,11 @@ public class OrthtreeTest {
 
     /**
      * A quadtree over the square from (0 0) to (16 16) holding a box crossing the center,
-     * which stays in the root node, and three boxes in the corners.
+     * which stays in the root node, and three boxes in the corners. The node capacity of 1
+     * makes the tree split when the second box is inserted.
      */
     private static Orthtree<String> quadtree() {
-        final Orthtree<String> tree = new Orthtree<>(box(0, 0, 16, 16), 4);
+        final Orthtree<String> tree = new Orthtree<>(box(0, 0, 16, 16), 4, 1);
         assertTrue(tree.insert("a", box( 1, 1,  2,  2)));
         assertTrue(tree.insert("b", box( 9, 9, 10, 10)));
         assertTrue(tree.insert("c", box( 7, 7,  9,  9)));
@@ -86,6 +87,42 @@ public class OrthtreeTest {
         assertEquals(List.of("a", "d"), tree.raycast(Vector.of(0, 1.5), Vector.of(1, 0)));
         assertEquals(List.of("d", "a"), tree.raycast(Vector.of(17, 1.5), Vector.of(-1, 0)));
         assertEquals(List.of("a", "c", "b"), tree.raycast(Vector.of(0, 0), Vector.of(1, 1)));
+    }
+
+    /**
+     * A node is split when it holds more items than the node capacity, and empty nodes are removed.
+     */
+    @Test
+    public void testSplit() {
+        final Orthtree<String> tree = new Orthtree<>(box(0, 0, 16, 16), 4, 2);
+        assertTrue(tree.insert("p1", box(1, 1, 1, 1)));
+        assertTrue(tree.insert("p2", box(3, 3, 3, 3)));
+        assertEquals(0, tree.depth());
+        assertTrue(tree.insert("p3", box(9, 9, 9, 9)));
+        assertEquals(1, tree.depth());
+        assertTrue(tree.insert("p4", box(1, 3, 1, 3)));
+        assertEquals(3, tree.depth());
+        assertEquals(Set.of("p1", "p2", "p4"), Set.copyOf(tree.intersecting(box(0, 0, 4, 4))));
+
+        assertTrue(tree.remove("p4"));
+        assertEquals(3, tree.depth());
+        assertTrue(tree.remove("p1"));
+        assertTrue(tree.remove("p2"));
+        assertEquals(1, tree.depth());
+        assertEquals(List.of("p3"), tree.intersecting(box(0, 0, 16, 16)));
+    }
+
+    /**
+     * Items at the same position cannot be separated: the split stops at the maximal depth.
+     */
+    @Test
+    public void testSplitAtMaxDepth() {
+        final Orthtree<Integer> tree = new Orthtree<>(box(0, 0, 16, 16), 4, 2);
+        for (int i = 0; i < 5; i++) {
+            assertTrue(tree.insert(i, box(5, 5, 5, 5)));
+        }
+        assertEquals(4, tree.depth());
+        assertEquals(Set.of(0, 1, 2, 3, 4), Set.copyOf(tree.intersecting(box(5, 5, 5, 5))));
     }
 
     /**
