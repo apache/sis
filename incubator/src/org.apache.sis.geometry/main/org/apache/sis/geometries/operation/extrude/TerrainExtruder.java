@@ -26,12 +26,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
-import org.locationtech.jts.geom.Envelope;
-import org.locationtech.jts.index.quadtree.Quadtree;
 import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.GeometryCollection;
 import org.apache.sis.geometries.GeometryFactory;
 import org.apache.sis.geometries.curve.LineString;
+import org.apache.sis.geometries.index.Orthtree;
 import org.apache.sis.geometries.internal.shared.Planar;
 import org.apache.sis.geometries.internal.shared.Planar.DoubleList;
 import org.apache.sis.geometries.internal.shared.Planar.IntList;
@@ -45,6 +44,7 @@ import org.apache.sis.geometries.operation.spatialanalysis2d.Centerline;
 import org.apache.sis.geometries.operation.spatialanalysis2d.StraightSkeleton;
 import org.apache.sis.geometries.operation.triangulate.delaunay.Delaunay;
 import org.apache.sis.geometries.surface.Polygon;
+import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.maths.Array;
 import org.apache.sis.maths.Maths;
 import org.apache.sis.maths.NDArrays;
@@ -151,9 +151,10 @@ public final class TerrainExtruder {
     private boolean separateParts;
 
     /**
-     * Index of the surface triangles by their (x,y) envelope.
+     * Index of the surface triangle identifiers by their (x,y) envelope.
+     * The region grows when tops are added outside the terrain.
      */
-    private final Quadtree index = new Quadtree();
+    private final Orthtree<Integer> index;
 
     /**
      * Maximum distance between points of the polygon rings and of the centerline,
@@ -177,6 +178,19 @@ public final class TerrainExtruder {
         this.terrain = terrain;
         this.xyz = positions.toArrayDouble();
         this.nbVertex = xyz.length / 3;
+        double xmin = Double.POSITIVE_INFINITY, ymin = Double.POSITIVE_INFINITY;
+        double xmax = Double.NEGATIVE_INFINITY, ymax = Double.NEGATIVE_INFINITY;
+        for (int v = 0; v < nbVertex; v++) {
+            xmin = Math.min(xmin, xyz[v*3]);
+            xmax = Math.max(xmax, xyz[v*3]);
+            ymin = Math.min(ymin, xyz[v*3+1]);
+            ymax = Math.max(ymax, xyz[v*3+1]);
+        }
+        if (!(Double.isFinite(xmin) && Double.isFinite(xmax) && Double.isFinite(ymin) && Double.isFinite(ymax))) {
+            xmin = ymin = 0;            // No usable vertex: any initial region, it grows when needed.
+            xmax = ymax = 1;
+        }
+        this.index = new Orthtree<>(box(xmin, ymin, xmax, ymax));
         final Array idx = terrain.getIndex();
         final int[] indices = (idx != null) ? MeshPrimitiveIndexes.toTriangles(idx, terrain.getType()).toArrayInt()
                                             : IntStream.range(0, nbVertex / 3 * 3).toArray();
@@ -386,33 +400,42 @@ public final class TerrainExtruder {
         triangles[id*3+1] = b;
         triangles[id*3+2] = c;
         roofs.set(id, roof);
-        index.insert(envelope(id), id);
+        index.insert(id, envelope(id));
     }
 
     private void removeTriangle(final int id) {
-        index.remove(envelope(id), id);
+        index.remove(id);
         triangles[id*3] = -1;
     }
 
-    private Envelope envelope(final int triangle) {
+    /**
+     * Returns the (x,y) box between the given corners, in any order.
+     */
+    private static GeneralEnvelope box(final double x0, final double y0, final double x1, final double y1) {
+        final GeneralEnvelope box = new GeneralEnvelope(2);
+        box.setRange(0, Math.min(x0, x1), Math.max(x0, x1));
+        box.setRange(1, Math.min(y0, y1), Math.max(y0, y1));
+        return box;
+    }
+
+    private GeneralEnvelope envelope(final int triangle) {
         final int a = triangles[triangle*3], b = triangles[triangle*3+1], c = triangles[triangle*3+2];
-        final Envelope env = new Envelope(xyz[a*3], xyz[b*3], xyz[a*3+1], xyz[b*3+1]);
-        env.expandToInclude(xyz[c*3], xyz[c*3+1]);
-        return env;
+        final GeneralEnvelope box = new GeneralEnvelope(2);
+        box.setRange(0, Math.min(xyz[a*3],   Math.min(xyz[b*3],   xyz[c*3])),   Math.max(xyz[a*3],   Math.max(xyz[b*3],   xyz[c*3])));
+        box.setRange(1, Math.min(xyz[a*3+1], Math.min(xyz[b*3+1], xyz[c*3+1])), Math.max(xyz[a*3+1], Math.max(xyz[b*3+1], xyz[c*3+1])));
+        return box;
     }
 
     /**
      * Returns the identifiers of the alive surface triangles whose envelope intersects the given one.
      */
-    private int[] query(final Envelope env) {
-        final IntList result = new IntList();
-        for (Object item : index.query(env)) {
-            final int id = (Integer) item;
-            if (triangles[id*3] >= 0 && env.intersects(envelope(id))) {
-                result.add(id);
-            }
+    private int[] query(final GeneralEnvelope env) {
+        final List<Integer> found = index.intersecting(env);
+        final int[] result = new int[found.size()];
+        for (int i = 0; i < result.length; i++) {
+            result[i] = found.get(i);
         }
-        return result.toArray();
+        return result;
     }
 
     /**
@@ -446,7 +469,7 @@ public final class TerrainExtruder {
      * Returns the elevation of the surface at the given location, or NaN if outside the terrain.
      */
     private double groundZ(final double x, final double y) {
-        for (int id : query(new Envelope(x, x, y, y))) {
+        for (int id : query(box(x, y, x, y))) {
             final int a = triangles[id*3], b = triangles[id*3+1], c = triangles[id*3+2];
             if (side(a, b, x, y) >= 0 && side(b, c, x, y) >= 0 && side(c, a, x, y) >= 0) {
                 return interpolate(a, b, c, x, y);
@@ -480,7 +503,7 @@ public final class TerrainExtruder {
     private void crossings(final double x0, final double y0, final double x1, final double y1, final Crossing action) {
         final double[] a0 = {x0, y0}, a1 = {x1, y1};
         final Set<Long> seen = new HashSet<>();
-        for (int id : query(new Envelope(x0, x1, y0, y1))) {
+        for (int id : query(box(x0, y0, x1, y1))) {
             for (int k = 0; k < 3; k++) {
                 int p = triangles[id*3+k], q = triangles[id*3+(k+1)%3];
                 if (!seen.add(Planar.edgeKey(p, q))) continue;
@@ -520,7 +543,8 @@ public final class TerrainExtruder {
         private final double height, roofHeight;
         private final HeightReference reference;
         private final boolean relative, withWalls;
-        private final Envelope extent = new Envelope();
+        /** The (x,y) box of the exterior ring. */
+        private final GeneralEnvelope extent = new GeneralEnvelope(2);
 
         /** Vertices inserted on the surface edges, by edge key. */
         private final Map<Long, List<Split>> splits = new HashMap<>();
@@ -553,9 +577,16 @@ public final class TerrainExtruder {
             this.relative = (reference == HeightReference.RELATIVE_TO_GROUND);
             this.withWalls = withWalls;
             final double[] exterior = rings.get(0);
+            double xmin = Double.POSITIVE_INFINITY, ymin = Double.POSITIVE_INFINITY;
+            double xmax = Double.NEGATIVE_INFINITY, ymax = Double.NEGATIVE_INFINITY;
             for (int i = 0; i < exterior.length; i += 2) {
-                extent.expandToInclude(exterior[i], exterior[i+1]);
+                xmin = Math.min(xmin, exterior[i]);
+                xmax = Math.max(xmax, exterior[i]);
+                ymin = Math.min(ymin, exterior[i+1]);
+                ymax = Math.max(ymax, exterior[i+1]);
             }
+            extent.setRange(0, xmin, xmax);         // Empty (minimum above maximum) if the ring has no point.
+            extent.setRange(1, ymin, ymax);
         }
 
         void run() throws OperationException {
@@ -651,7 +682,7 @@ public final class TerrainExtruder {
                 }
             }
             if (area == 0) {
-                return new double[] {extent.centre().x, extent.centre().y};
+                return new double[] {extent.getMedian(0), extent.getMedian(1)};
             }
             return new double[] {x0 + cx / (3 * area), y0 + cy / (3 * area)};
         }
@@ -778,7 +809,7 @@ public final class TerrainExtruder {
          */
         private double[] locate(final double x, final double y) {
             final double[] result = {x, y};
-            for (int id : query(new Envelope(x, x, y, y))) {
+            for (int id : query(box(x, y, x, y))) {
                 final int a = triangles[id*3], b = triangles[id*3+1], c = triangles[id*3+2];
                 final double sab = side(a, b, x, y), sbc = side(b, c, x, y), sca = side(c, a, x, y);
                 if (sab < 0 || sbc < 0 || sca < 0) {

@@ -215,6 +215,22 @@ public class TerrainExtruderTest {
     }
 
     /**
+     * A footprint partly outside the terrain, then a footprint entirely outside the terrain on the top
+     * of the first one. The second footprint shall cut into the part of the first top outside the terrain.
+     */
+    @Test
+    public void testOverlapOutside() {
+        final double[] first  = {8,2, 14,2, 14,6, 8,6};
+        final double[] second = {11,3, 13,3, 13,5, 11,5};
+        final TerrainExtruder extruder = new TerrainExtruder(terrain());
+        extruder.appendFlatConstraint(polygon(first), 15, 15, HeightReference.ABSOLUTE, true);
+        extruder.appendFlatConstraint(polygon(second), 25, 25, HeightReference.ABSOLUTE, true);
+        final Mesh mesh = new Mesh(extruder.getResult());
+        mesh.assertElevations((x, y) -> inside(second, x, y) ? 25 : inside(first, x, y) ? 15 : x);
+        assertTrue(mesh.hasVertex(11, 3, 25), "Missing top of the second footprint.");
+    }
+
+    /**
      * Footprint with a courtyard, the terrain stays in the courtyard.
      */
     @Test
