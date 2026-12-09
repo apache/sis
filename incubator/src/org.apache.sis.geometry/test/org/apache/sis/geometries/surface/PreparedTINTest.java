@@ -91,7 +91,14 @@ public class PreparedTINTest extends GeometryTest {
         env.setRange(0, 8.9, 10);
         env.setRange(1, 8, 9);
         assertEquals(1, tin.getPatches(env).count());
-
+        env.setRange(0, 0, 1);
+        env.setRange(1, 1, 2);
+        assertEquals(1, tin.getPatches(env).count());
+        env.setRange(0, 5, 5);
+        env.setRange(1, 6, 6);
+        assertEquals(2, tin.getPatches(env).count());
+        env.setRange(0, 20, 21);
+        assertEquals(0, tin.getPatches(env).count());
     }
 
     /**
@@ -115,6 +122,9 @@ public class PreparedTINTest extends GeometryTest {
         env.setRange(0, 8.9, 10);
         env.setRange(1, 8, 9);
         assertEquals(2, tin.getPatches(env).count());
+        env.setRange(0, 5, 5);
+        env.setRange(1, 6, 6);
+        assertEquals(4, tin.getPatches(env).count());
 
         assertEquals(4, tin.getNumPatches());
         assertEquals("TRIANGLE Z ((0 1 2, 3 4 5, 6 7 8, 0 1 2))", tin.getPatchN(0).asText());
