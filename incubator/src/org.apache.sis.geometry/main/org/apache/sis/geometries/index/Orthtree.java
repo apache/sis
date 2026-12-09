@@ -36,17 +36,24 @@ import org.apache.sis.util.ArgumentChecks;
 /**
  * A tree dividing a box in 2<sup><var>n</var></sup> equal boxes at each level, in <var>n</var> dimensions:
  * a quadtree in 2 dimensions, an octree in 3 dimensions. A node holding more than a given number of items
- * is split, and its items move to the children whose regions contain their whole boxes.
- * The queries visit only the nodes whose regions meet the queried region.
+ * is split, and its items move to the children whose bounds contain their whole boxes.
+ * The queries visit only the nodes whose bounds meet the queried region.
+ *
+ * <p>The tree is loose by default: the bounds of a node extend beyond its region by a looseness ratio
+ * of its size on each side. A box goes to the child containing its center if it fits in the bounds
+ * of that child, so a small box crossing the boundary between two regions still goes down the tree.
+ * A looseness of 0 makes a strict tree, in which the bounds of a node are its region.</p>
  *
  * <ul>
  *   <li>A node is split when it holds more than the node capacity, unless it is at the maximal depth.</li>
- *   <li>An item crossing the boundary between two regions stays in the node containing both.</li>
+ *   <li>The region grows when a box outside it is inserted: the root becomes a child of a root twice as large,
+ *       and the maximal depth increases by one, so the smallest nodes keep the size they had in the initial region.</li>
+ *   <li>An item which does not fit in the bounds of a child stays in the node.</li>
  *   <li>The nodes are removed when they become empty; non-empty nodes are not merged back.</li>
  *   <li>The items are compared with {@code equals}: an item is held at most once.</li>
  *   <li>A box is read with {@link Envelope#getMinimum(int)} and {@link Envelope#getMaximum(int)}:
  *       a box crossing the anti-meridian covers the whole range of the axis.</li>
- *   <li>This class is not thread-safe.</li>
+ *   <li>This class is not thread-safe, but queries can run concurrently while the tree is not modified.</li>
  * </ul>
  *
  * @author Johann Sorel (Geomatys)
@@ -68,6 +75,11 @@ public final class Orthtree<T> {
     public static final int DEFAULT_NODE_CAPACITY = 8;
 
     /**
+     * Default ratio of the size of a node by which its bounds extend beyond its region on each side.
+     */
+    public static final double DEFAULT_LOOSENESS = 0.125;
+
+    /**
      * Number of dimensions of the tree.
      */
     private final int dimension;
@@ -78,9 +90,9 @@ public final class Orthtree<T> {
     private final CoordinateReferenceSystem crs;
 
     /**
-     * Maximal depth of the tree, the root having a depth of 0.
+     * Maximal depth of the tree, the root having a depth of 0. Increased by one each time the region grows.
      */
-    private final int maxDepth;
+    private int maxDepth;
 
     /**
      * Number of items a node can hold before being split.
@@ -88,9 +100,14 @@ public final class Orthtree<T> {
     private final int nodeCapacity;
 
     /**
+     * Ratio of the size of a node by which its bounds extend beyond its region on each side, 0 for a strict tree.
+     */
+    private final double looseness;
+
+    /**
      * The node covering the whole region of this tree.
      */
-    private final Node<T> root;
+    private Node<T> root;
 
     /**
      * The entry of each item, telling where the item is.
@@ -98,40 +115,135 @@ public final class Orthtree<T> {
     private final Map<T, Entry<T>> locations = new HashMap<>();
 
     /**
-     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_MAX_DEPTH default maximal depth}
-     * and the {@linkplain #DEFAULT_NODE_CAPACITY default node capacity}.
+     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_MAX_DEPTH default maximal depth},
+     * the {@linkplain #DEFAULT_NODE_CAPACITY default node capacity} and the {@linkplain #DEFAULT_LOOSENESS default looseness}.
      *
      * @param  region  the region covered by this tree.
      */
     public Orthtree(final Envelope region) {
-        this(region, DEFAULT_MAX_DEPTH, DEFAULT_NODE_CAPACITY);
+        this(region, DEFAULT_MAX_DEPTH, DEFAULT_NODE_CAPACITY, null);
     }
 
     /**
-     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_NODE_CAPACITY default node capacity}.
+     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_NODE_CAPACITY default node capacity}
+     * and the {@linkplain #DEFAULT_LOOSENESS default looseness}.
      *
      * @param  region    the region covered by this tree.
-     * @param  maxDepth  maximal depth of the tree, 0 for a single node.
+     * @param  maxDepth  maximal depth of the tree in the given region, 0 for a single node.
      */
     public Orthtree(final Envelope region, final int maxDepth) {
-        this(region, maxDepth, DEFAULT_NODE_CAPACITY);
+        this(region, maxDepth, DEFAULT_NODE_CAPACITY, null);
+    }
+
+    /**
+     * Creates an empty tree covering the given region, with the {@linkplain #DEFAULT_LOOSENESS default looseness}.
+     *
+     * @param  region        the region covered by this tree.
+     * @param  maxDepth      maximal depth of the tree in the given region, 0 for a single node.
+     * @param  nodeCapacity  number of items a node can hold before being split, at least 1.
+     */
+    public Orthtree(final Envelope region, final int maxDepth, final int nodeCapacity) {
+        this(region, maxDepth, nodeCapacity, null);
     }
 
     /**
      * Creates an empty tree covering the given region.
      *
      * @param  region        the region covered by this tree.
-     * @param  maxDepth      maximal depth of the tree, 0 for a single node.
+     * @param  maxDepth      maximal depth of the tree in the given region, 0 for a single node.
      * @param  nodeCapacity  number of items a node can hold before being split, at least 1.
+     * @param  looseness     ratio of the size of a node by which its bounds extend beyond its region on each side,
+     *                       0 for a strict tree, or {@code null} for the {@linkplain #DEFAULT_LOOSENESS default}.
      */
-    public Orthtree(final Envelope region, final int maxDepth, final int nodeCapacity) {
+    public Orthtree(final Envelope region, final int maxDepth, final int nodeCapacity, final Double looseness) {
         ArgumentChecks.ensurePositive("maxDepth", maxDepth);
         ArgumentChecks.ensureStrictlyPositive("nodeCapacity", nodeCapacity);
         this.dimension    = region.getDimension();
         this.crs          = region.getCoordinateReferenceSystem();
         this.maxDepth     = maxDepth;
         this.nodeCapacity = nodeCapacity;
-        this.root = new Node<>(null, -1, bounds(region));
+        this.looseness    = (looseness != null) ? looseness : DEFAULT_LOOSENESS;
+        ArgumentChecks.ensurePositive("looseness", this.looseness);
+        ArgumentChecks.ensureFinite("looseness", this.looseness);
+        final double[] bounds = bounds(region);
+        for (final double value : bounds) {
+            ArgumentChecks.ensureFinite("region", value);
+        }
+        this.root = new Node<>(null, -1, 0, bounds, null, this.looseness);
+    }
+
+    /**
+     * Returns the minimum of the loose bounds of a region from {@code min} to {@code max}.
+     */
+    private static double looseMinimum(final double min, final double max, final double looseness) {
+        return min - looseness * (max - min);
+    }
+
+    /**
+     * Returns the maximum of the loose bounds of a region from {@code min} to {@code max}.
+     */
+    private static double looseMaximum(final double min, final double max, final double looseness) {
+        return max + looseness * (max - min);
+    }
+
+    /**
+     * Returns whether all the bounds of the box starting at the given offset are finite.
+     */
+    private boolean isFinite(final double[] box, final int offset) {
+        for (int i = offset + 2 * dimension; --i >= offset;) {
+            if (!Double.isFinite(box[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Doubles the region of this tree until it contains the box starting at the given offset.
+     * Each time, the root becomes a child of a new root and the maximal depth increases by one.
+     * The box must be finite.
+     */
+    private void grow(final double[] box, final int offset) {
+        while (!contains(root.cell, 0, box, offset, dimension)) {
+            final double[] old = root.cell;
+            final double[] bounds = new double[2 * dimension];
+            final double[] center = new double[dimension];
+            int index = 0;
+            for (int i = 0; i < dimension; i++) {
+                final double min = old[i];
+                final double max = old[i + dimension];
+                double size = max - min;
+                if (!(size > 0)) {
+                    size = Math.max(Math.max(min - box[offset + i], box[offset + i + dimension] - max), 0);
+                }
+                if (box[offset + i] < min) {
+                    bounds[i] = min - size;         // Grow toward the minimum: the old root is in the upper half.
+                    bounds[i + dimension] = max;
+                    center[i] = min;
+                    index |= (1 << i);
+                } else {
+                    bounds[i] = min;                // Grow toward the maximum: the old root is in the lower half.
+                    bounds[i + dimension] = max + size;
+                    center[i] = max;
+                }
+            }
+            final Node<T> grown = new Node<>(null, -1, root.level - 1, bounds, center, looseness);
+            if (!root.isEmpty()) {
+                grown.createChildren();
+                grown.children[index] = root;
+                root.parent = grown;
+                root.index  = index;
+            }
+            root = grown;
+            maxDepth++;
+        }
+    }
+
+    /**
+     * Returns the depth of the given node, the root having a depth of 0.
+     */
+    private int depth(final Node<T> node) {
+        return node.level - root.level;
     }
 
     /**
@@ -188,13 +300,14 @@ public final class Orthtree<T> {
     }
 
     /**
-     * Returns the region covered by this tree.
+     * Returns the region covered by this tree. It is the region given at construction,
+     * grown if boxes outside it have been inserted.
      *
      * @return a copy of the region covered by this tree.
      */
     public Envelope getRegion() {
         final GeneralEnvelope region = new GeneralEnvelope(dimension);
-        region.setEnvelope(root.bounds);
+        region.setEnvelope(root.cell);
         region.setCoordinateReferenceSystem(crs);
         return region;
     }
@@ -219,17 +332,19 @@ public final class Orthtree<T> {
 
     /**
      * Inserts an item with its box. An item already in this tree is moved to the new box.
+     * The region of this tree grows if the box is outside.
      *
      * @param  item  the item to insert.
      * @param  box   the box of the item, of the dimension of this tree.
-     * @return {@code true} if the item has been inserted, or {@code false} if the box is outside the region of this tree.
+     * @return {@code true} if the item has been inserted, or {@code false} if the box has a NaN or infinite bound.
      */
     public boolean insert(final T item, final Envelope box) {
         ArgumentChecks.ensureDimensionMatches("box", dimension, box);
         final double[] bounds = bounds(box);
-        if (!contains(root.bounds, 0, bounds, 0, dimension)) {
+        if (!isFinite(bounds, 0)) {
             return false;
         }
+        grow(bounds, 0);
         Entry<T> entry = locations.get(item);
         if (entry != null) {
             detach(entry);
@@ -257,7 +372,7 @@ public final class Orthtree<T> {
      * then splits the children the same way.
      */
     private void split(final Node<T> node) {
-        if (node.count <= nodeCapacity || node.depth >= maxDepth) {
+        if (node.count <= nodeCapacity || depth(node) >= maxDepth) {
             return;
         }
         node.moveToChildren();
@@ -269,10 +384,10 @@ public final class Orthtree<T> {
     /**
      * Inserts many items with their boxes. This is faster than inserting the items one by one:
      * the items are distributed from the root to the leaves, each node being split at most once.
-     * Items already in this tree are moved to their new boxes.
+     * Items already in this tree are moved to their new boxes. The region of this tree grows if boxes are outside.
      *
      * @param  items  the items to insert, each with its box of the dimension of this tree.
-     * @return number of items inserted, the items whose boxes are outside the region of this tree being ignored.
+     * @return number of items inserted, the items whose boxes have a NaN or infinite bound being ignored.
      */
     public int insertAll(final Map<? extends T, ? extends Envelope> items) {
         final int stride = 2 * dimension;
@@ -289,7 +404,8 @@ public final class Orthtree<T> {
                 boxes[offset + i] = box.getMinimum(i);
                 boxes[offset + i + dimension] = box.getMaximum(i);
             }
-            if (contains(root.bounds, 0, boxes, offset, dimension)) {
+            if (isFinite(boxes, offset)) {
+                grow(boxes, offset);
                 Entry<T> entry = locations.get(item);
                 if (entry != null) {
                     detach(entry);
@@ -315,7 +431,7 @@ public final class Orthtree<T> {
     {
         final int stride = 2 * dimension;
         if (node.children == null) {
-            if (node.count + (to - from) <= nodeCapacity || node.depth >= maxDepth) {
+            if (node.count + (to - from) <= nodeCapacity || depth(node) >= maxDepth) {
                 for (int i = from; i < to; i++) {
                     node.add(entries[i], boxes, i * stride);
                 }
@@ -403,7 +519,7 @@ public final class Orthtree<T> {
         stack.push(root);
         while (!stack.isEmpty()) {
             final Node<T> node = stack.pop();
-            depth = Math.max(depth, node.depth);
+            depth = Math.max(depth, depth(node));
             node.pushChildren(stack);
         }
         return depth;
@@ -438,20 +554,27 @@ public final class Orthtree<T> {
     private List<T> search(final double[] query, final boolean within) {
         final int stride = 2 * dimension;
         final List<T> result = new ArrayList<>();
+        if (!intersects(root.bounds, 0, query, 0, dimension)) {
+            return result;
+        }
         final Deque<Node<T>> stack = new ArrayDeque<>();
         stack.push(root);
         while (!stack.isEmpty()) {
             final Node<T> node = stack.pop();
-            if (intersects(node.bounds, 0, query, 0, dimension)) {
-                for (int slot = 0; slot < node.count; slot++) {
-                    final int offset = slot * stride;
-                    if (within ? contains(query, 0, node.boxes, offset, dimension)
-                               : intersects(node.boxes, offset, query, 0, dimension))
-                    {
-                        result.add(node.entries[slot].item);
+            for (int slot = 0; slot < node.count; slot++) {
+                final int offset = slot * stride;
+                if (within ? contains(query, 0, node.boxes, offset, dimension)
+                           : intersects(node.boxes, offset, query, 0, dimension))
+                {
+                    result.add(node.entries[slot].item);
+                }
+            }
+            if (node.children != null) {
+                for (final Node<T> child : node.children) {
+                    if (child != null && intersects(child.bounds, 0, query, 0, dimension)) {
+                        stack.push(child);      // Tested before pushing, for fewer stack operations.
                     }
                 }
-                node.pushChildren(stack);
             }
         }
         return result;
@@ -470,17 +593,23 @@ public final class Orthtree<T> {
         final int stride = 2 * dimension;
         final List<Hit<T>> hits = new ArrayList<>();
         final Deque<Node<T>> stack = new ArrayDeque<>();
-        stack.push(root);
+        if (!Intersection.rayBox(origin, direction, root.bounds, 0).isEmpty()) {
+            stack.push(root);
+        }
         while (!stack.isEmpty()) {
             final Node<T> node = stack.pop();
-            if (!Intersection.rayBox(origin, direction, node.bounds, 0).isEmpty()) {
-                for (int slot = 0; slot < node.count; slot++) {
-                    final Intersection.RayInterval hit = Intersection.rayBox(origin, direction, node.boxes, slot * stride);
-                    if (!hit.isEmpty()) {
-                        hits.add(new Hit<>(node.entries[slot].item, hit.start()));
+            for (int slot = 0; slot < node.count; slot++) {
+                final Intersection.RayInterval hit = Intersection.rayBox(origin, direction, node.boxes, slot * stride);
+                if (!hit.isEmpty()) {
+                    hits.add(new Hit<>(node.entries[slot].item, hit.start()));
+                }
+            }
+            if (node.children != null) {
+                for (final Node<T> child : node.children) {
+                    if (child != null && !Intersection.rayBox(origin, direction, child.bounds, 0).isEmpty()) {
+                        stack.push(child);      // Tested before pushing, for fewer stack operations.
                     }
                 }
-                node.pushChildren(stack);
             }
         }
         hits.sort(Comparator.comparingDouble(Hit::distance));
@@ -595,17 +724,29 @@ public final class Orthtree<T> {
      * A node of the tree: a region, the items held in this region but in none of its children, and the children.
      */
     private static final class Node<T> {
-        /** The node containing this node, or {@code null} for the root. */
-        final Node<T> parent;
+        /** The node containing this node, or {@code null} for the root. Changes when the region grows. */
+        Node<T> parent;
 
-        /** Index of this node in the children of its parent, or -1 for the root. */
-        final int index;
+        /** Index of this node in the children of its parent, or -1 for the root. Changes when the region grows. */
+        int index;
 
-        /** Depth of this node, the root having a depth of 0. */
-        final int depth;
+        /** Depth of this node below the root of the initial region, negative for the roots added by growing. */
+        final int level;
 
         /** The minimums then the maximums of the region covered by this node. */
+        final double[] cell;
+
+        /**
+         * The minimums then the maximums of the bounds of this node, containing the boxes of all its items
+         * and of the items of its descendants. Same array as {@link #cell} in a strict tree.
+         */
         final double[] bounds;
+
+        /** Ratio of the size of this node by which its bounds extend beyond its region on each side. */
+        final double looseness;
+
+        /** Where the region is divided between the children on each axis. */
+        final double[] center;
 
         /** The entries of the items held by this node, valid from 0 inclusive to {@link #count} exclusive. */
         Entry<T>[] entries;
@@ -619,11 +760,38 @@ public final class Orthtree<T> {
         /** The 2<sup><var>n</var></sup> children, created when needed, or {@code null} for a leaf. */
         Node<T>[] children;
 
-        Node(final Node<T> parent, final int index, final double[] bounds) {
-            this.parent = parent;
-            this.index  = index;
-            this.depth  = (parent != null) ? parent.depth + 1 : 0;
-            this.bounds = bounds;
+        /**
+         * Creates a node.
+         *
+         * @param cell       the region of the node.
+         * @param center     where the region is divided on each axis, or {@code null} for the middle.
+         * @param looseness  ratio of the size of the node by which its bounds extend beyond its region on each side.
+         */
+        Node(final Node<T> parent, final int index, final int level, final double[] cell, double[] center,
+             final double looseness)
+        {
+            this.parent    = parent;
+            this.index     = index;
+            this.level     = level;
+            this.cell      = cell;
+            this.looseness = looseness;
+            final int dimension = cell.length >>> 1;
+            if (center == null) {
+                center = new double[dimension];
+                for (int i = 0; i < dimension; i++) {
+                    center[i] = (cell[i] + cell[i + dimension]) * 0.5;
+                }
+            }
+            this.center = center;
+            if (looseness == 0) {
+                bounds = cell;
+            } else {
+                bounds = new double[cell.length];
+                for (int i = 0; i < dimension; i++) {
+                    bounds[i] = looseMinimum(cell[i], cell[i + dimension], looseness);
+                    bounds[i + dimension] = looseMaximum(cell[i], cell[i + dimension], looseness);
+                }
+            }
         }
 
         /**
@@ -717,19 +885,35 @@ public final class Orthtree<T> {
         }
 
         /**
-         * Returns the index of the child whose region contains the whole box starting at the given offset,
-         * or -1 if the box crosses
-         * the middle of this region on an axis. Bit <var>i</var> of the index is set for the upper half on axis <var>i</var>.
+         * Returns the index of the child whose bounds contain the whole box starting at the given offset, or -1 if none.
+         * In a strict tree, this is the child whose region contains the box. In a loose tree, this is the child whose
+         * region contains the center of the box, if its bounds contain the box.
+         * Bit <var>i</var> of the index is set for the upper part on axis <var>i</var>.
          */
         int childIndex(final double[] box, final int offset) {
-            final int dimension = bounds.length >>> 1;
+            final int dimension = center.length;
             int index = 0;
-            for (int i = 0; i < dimension; i++) {
-                final double median = (bounds[i] + bounds[i + dimension]) * 0.5;
-                if (box[offset + i] >= median) {
-                    index |= (1 << i);
-                } else if (box[offset + i + dimension] > median) {
-                    return -1;
+            if (looseness == 0) {
+                for (int i = 0; i < dimension; i++) {
+                    if (box[offset + i] >= center[i]) {
+                        index |= (1 << i);
+                    } else if (box[offset + i + dimension] > center[i]) {
+                        return -1;
+                    }
+                }
+            } else {
+                for (int i = 0; i < dimension; i++) {
+                    final double lower = box[offset + i];
+                    final double upper = box[offset + i + dimension];
+                    final boolean high = (lower + upper) * 0.5 >= center[i];
+                    final double min = high ? center[i] : cell[i];
+                    final double max = high ? cell[i + dimension] : center[i];
+                    if (lower < looseMinimum(min, max, looseness) || upper > looseMaximum(min, max, looseness)) {
+                        return -1;
+                    }
+                    if (high) {
+                        index |= (1 << i);
+                    }
                 }
             }
             return index;
@@ -744,19 +928,18 @@ public final class Orthtree<T> {
             }
             Node<T> child = children[index];
             if (child == null) {
-                final int dimension = bounds.length >>> 1;
-                final double[] region = new double[bounds.length];
+                final int dimension = center.length;
+                final double[] region = new double[cell.length];
                 for (int i = 0; i < dimension; i++) {
-                    final double median = (bounds[i] + bounds[i + dimension]) * 0.5;
                     if ((index & (1 << i)) != 0) {
-                        region[i] = median;
-                        region[i + dimension] = bounds[i + dimension];
+                        region[i] = center[i];
+                        region[i + dimension] = cell[i + dimension];
                     } else {
-                        region[i] = bounds[i];
-                        region[i + dimension] = median;
+                        region[i] = cell[i];
+                        region[i + dimension] = center[i];
                     }
                 }
-                child = new Node<>(this, index, region);
+                child = new Node<>(this, index, level + 1, region, null, looseness);
                 children[index] = child;
             }
             return child;
