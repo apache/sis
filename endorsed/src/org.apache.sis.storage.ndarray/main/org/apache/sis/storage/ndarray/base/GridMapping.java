@@ -30,8 +30,6 @@ import java.util.function.Supplier;
 import java.text.NumberFormat;
 import java.text.FieldPosition;
 import java.text.ParseException;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.ACDD;     // idem
 import javax.measure.Unit;
 import javax.measure.IncommensurableException;
 import javax.measure.quantity.Length;
@@ -67,6 +65,7 @@ import org.apache.sis.referencing.operation.transform.TransformSeparator;
 import org.apache.sis.referencing.operation.provider.PseudoPlateCarree;
 import org.apache.sis.referencing.internal.shared.AffineTransform2D;
 import org.apache.sis.storage.DataStoreContentException;
+import org.apache.sis.storage.ndarray.AttributeNames;
 import org.apache.sis.storage.ndarray.internal.Resources;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridExtent;
@@ -148,7 +147,7 @@ final class GridMapping {
     /**
      * The variable on which projection parameters are defined as attributes.
      * This is typically an empty variable referenced by the value of the
-     * {@value CF#GRID_MAPPING} attribute on the actual data variable (CF-conventions),
+     * {@value CF#grid_mapping} attribute on the actual data variable (CF-conventions),
      * but may also be something else such as the data variable itself, or a group, <i>etc.</i>.
      * That node, together with the attributes to be parsed, depends on the {@link Convention} instance.
      */
@@ -346,10 +345,10 @@ final class GridMapping {
          * Note that `gridMappingName` cannot be null as per `definition` contract.
          */
         parseGeoTransform(definition.remove("geotransform"));  // "GeoTransform" made lower-case.
-        final Object greenwichLongitude = definition.remove(Convention.LONGITUDE_OF_PRIME_MERIDIAN);
-        final String gridMappingName    = definition.remove(CF.GRID_MAPPING_NAME).toString();
+        final Object greenwichLongitude = definition.remove(CF.longitude_of_prime_meridian);
+        final String gridMappingName    = definition.remove(CF.grid_mapping_name).toString();
         final Object crsIdentifier      = definition.remove("epsg_code");   // "EPSG_code" made lower-case.
-        final Object variableName       = definition.remove(CF.LONG_NAME);
+        final Object variableName       = definition.remove(CF.long_name);
         /*
          * Prepare the group of projection parameters. The set of legal parameter depends on the map projection.
          * We assume that all numerical values are map projection parameters. Character sequences (assumed to be
@@ -422,7 +421,7 @@ final class GridMapping {
                 final double longitude = ((Number) greenwichLongitude).doubleValue();
                 final Optional<PrimeMeridian> template = DatumOrEnsemble.getPrimeMeridian(fromWKT);
                 if (template.isPresent() || longitude != 0) {
-                    initializeProperties(properties, definition, Convention.PRIME_MERIDIAN_NAME, () -> {
+                    initializeProperties(properties, definition, CF.prime_meridian_name, () -> {
                         // Fallback if `definition` does not contain a name for the prime meridian.
                         return template.orElseGet(defaultDefinitions::primeMeridian).getName();
                     });
@@ -457,7 +456,7 @@ final class GridMapping {
                     secondDefiningParameter = parameters.parameter(Constants.SEMI_MINOR).doubleValue(axisUnit);
                     isSphere = secondDefiningParameter == semiMajor;
                 }
-                initializeProperties(properties, definition, Convention.ELLIPSOID_NAME, () -> {
+                initializeProperties(properties, definition, CF.reference_ellipsoid_name, () -> {
                     // Fallback if `definition` does not contain a name for the ellipsoid.
                     return DatumOrEnsemble.getEllipsoid(fromWKT).<Object>map(Ellipsoid::getName).orElseGet(() -> {
                         final Locale locale = decoder.getLocale();
@@ -482,11 +481,11 @@ final class GridMapping {
              * Geodetic reference frame built from "towgs84" and above properties.
              * The class of the "towgs84" entry will be verified by the datum constuctor.
              */
-            final Object bursaWolf = definition.remove(Convention.TOWGS84);
+            final Object bursaWolf = definition.remove(CF.towgs84);
             if (bursaWolf != null || ellipsoid != null || meridian != null) {
                 if (ellipsoid == null) ellipsoid = defaultDefinitions.ellipsoid();
                 if (meridian  == null) meridian  = defaultDefinitions.primeMeridian();
-                initializeProperties(properties, definition, Convention.GEODETIC_DATUM_NAME, () -> {
+                initializeProperties(properties, definition, CF.horizontal_datum_name, () -> {
                     // Fallback if `definition` does not contain a name for the geodetic reference frame.
                     return CRS.getGeodeticReferenceFrame(fromWKT).map(GeodeticDatum::getName).orElse(null);
                 });
@@ -505,7 +504,7 @@ final class GridMapping {
         GeographicCRS baseCRS = defaultDefinitions.geographic();
         final CRSFactory crsFactory = decoder.getCRSFactory();
         if (datum != null) {
-            initializeProperties(properties, definition, Convention.GEOGRAPHIC_CRS_NAME, () -> {
+            initializeProperties(properties, definition, CF.geographic_crs_name, () -> {
                 // Fallback if `definition` does not contain a name for the geodetic CRS.
                 IdentifiedObject base = CRS.getHorizontalComponent(fromWKT);
                 if (base == null) {
@@ -516,7 +515,7 @@ final class GridMapping {
                 return base.getName();
             });
             if (wantGeographicCRS) {
-                properties.put(GeographicCRS.REMARKS_KEY, definition.remove(ACDD.comment));
+                properties.put(GeographicCRS.REMARKS_KEY, definition.remove(AttributeNames.COMMENT));
             }
             baseCRS = crsFactory.createGeographicCRS(properties, datum, null, baseCRS.getCoordinateSystem());
         }
@@ -535,7 +534,7 @@ final class GridMapping {
              * Reminder: this parameter group has been created from a subset of `definition` at the
              * beginning of this method.
              */
-            initializeProperties(properties, definition, Convention.CONVERSION_NAME, () -> {
+            initializeProperties(properties, definition, CF.conversion_name, () -> {
                 if (fromWKT instanceof ProjectedCRS) {
                     return ((ProjectedCRS) fromWKT).getConversionFromBase().getName();
                 }
@@ -545,8 +544,8 @@ final class GridMapping {
             final Conversion conversion = decoder.getCoordinateOperationFactory()
                     .createDefiningConversion(properties, method, parameters);
             final IdentifiedObject template = (fromWKT != null) ? fromWKT : conversion;
-            initializeProperties(properties, definition, Convention.PROJECTED_CRS_NAME, template::getName);
-            properties.put(ProjectedCRS.REMARKS_KEY, definition.remove(ACDD.comment));
+            initializeProperties(properties, definition, CF.projected_crs_name, template::getName);
+            properties.put(ProjectedCRS.REMARKS_KEY, definition.remove(AttributeNames.COMMENT));
             properties.put(ProjectedCRS.IDENTIFIERS_KEY, crsIdentifier);
             crs = crsFactory.createProjectedCRS(properties, baseCRS, conversion, decoder.getStandardProjectedCS());
         }

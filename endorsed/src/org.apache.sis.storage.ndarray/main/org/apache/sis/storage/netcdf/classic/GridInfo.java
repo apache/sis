@@ -21,11 +21,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
 import org.apache.sis.storage.DataStoreContentException;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.ndarray.base.Axis;
 import org.apache.sis.storage.ndarray.base.AxisType;
+import org.apache.sis.storage.ndarray.base.CF;
 import org.apache.sis.storage.ndarray.base.Grid;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.ndarray.base.Dimension;
@@ -222,7 +222,7 @@ next:       for (final String name : axisNames) {
                 }
             }
             final char abbreviation = AxisType.abbreviation(axis, true);
-            axes[targetDim] = new Axis(abbreviation, axis.getAttributeAsString(CF.POSITIVE), indices, sizes, i, axis);
+            axes[targetDim] = new Axis(abbreviation, axis.getAttributeAsString(CF.positive), indices, sizes, i, axis);
         }
         return axes;
     }

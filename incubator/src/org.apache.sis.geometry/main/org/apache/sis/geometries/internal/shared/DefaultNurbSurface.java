@@ -23,6 +23,7 @@ import javax.measure.Quantity;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DataPoints;
+import org.apache.sis.geometries.DataPointsType;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.curve.KnotType;
@@ -56,6 +57,12 @@ public non-sealed class DefaultNurbSurface extends AbstractGeometry implements N
     final double[] knotsV;
     final int degree;
 
+    /**
+     * The control points with their attributes, row-major with the rows along <var>v</var>,
+     * or {@code null} if this surface was created from a grid of positions only.
+     */
+    private final DataPoints points;
+
     public DefaultNurbSurface(final CoordinateReferenceSystem crs, final Vector<?>[][] controlPoints, final double[][] weights,
             final double[] knotsU, final double[] knotsV, final int degree) {
         this.crs = crs;
@@ -64,6 +71,63 @@ public non-sealed class DefaultNurbSurface extends AbstractGeometry implements N
         this.knotsU = knotsU;
         this.knotsV = knotsV;
         this.degree = degree;
+        this.points = null;
+    }
+
+    /**
+     * Creates a NURBS surface from control points stored row-major, as in a well-known text:
+     * the column index runs along <var>u</var> and the row index along <var>v</var>.
+     * The data points may carry attributes other than the positions, such as texture coordinates,
+     * which are kept and returned by {@link #getDataPoints()}.
+     *
+     * @param  points   the control points, {@code rows} × {@code columns} of them.
+     * @param  rows     number of control points along <var>v</var>.
+     * @param  columns  number of control points along <var>u</var>.
+     * @param  weights  weight of each control point in the order of the points, or {@code null} for weights of 1.
+     * @param  knotsU   knot values along <var>u</var>: {@code columns + degree + 1} of them.
+     * @param  knotsV   knot values along <var>v</var>: {@code rows + degree + 1} of them.
+     * @param  degree   degree of the basis functions in both directions.
+     */
+    public DefaultNurbSurface(final DataPoints points, final int rows, final int columns, final double[] weights,
+            final double[] knotsU, final double[] knotsV, final int degree) {
+        if (points.size() != (long) rows * columns) {
+            throw new IllegalArgumentException("Expected " + rows + " × " + columns + " control points, found " + points.size() + '.');
+        }
+        if (knotsU.length != columns + degree + 1 || knotsV.length != rows + degree + 1) {
+            throw new IllegalArgumentException("The number of knots does not match the control points and the degree.");
+        }
+        if (weights != null && weights.length != rows * columns) {
+            throw new IllegalArgumentException("Expected one weight per control point.");
+        }
+        final Array positions = points.getAttributeArray(DataPointsType.ATT_POSITION);
+        this.crs = points.getCoordinateReferenceSystem();
+        this.controlPoints = new Vector<?>[columns][rows];
+        this.weights = new double[columns][rows];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < columns; c++) {
+                final int i = r * columns + c;
+                controlPoints[c][r] = positions.get(i);
+                this.weights[c][r] = (weights != null) ? weights[i] : 1;
+            }
+        }
+        this.knotsU = knotsU.clone();
+        this.knotsV = knotsV.clone();
+        this.degree = degree;
+        this.points = points;
+    }
+
+    /**
+     * Returns a copy of the weights of the control points, the first index running along <var>u</var>
+     * and the second one along <var>v</var>, as the control points given to the first constructor.
+     *
+     * @return the weights of the control points.
+     */
+    public double[][] getWeights() {
+        final double[][] copy = new double[weights.length][];
+        for (int i = 0; i < copy.length; i++) {
+            copy[i] = weights[i].clone();
+        }
+        return copy;
     }
 
     /**
@@ -407,9 +471,25 @@ public non-sealed class DefaultNurbSurface extends AbstractGeometry implements N
         return controlPoints.length == 0 || controlPoints[0].length == 0;
     }
 
+    /**
+     * Returns the control points, row-major with the column index running along <var>u</var>
+     * and the row index along <var>v</var>. If this surface was created from data points,
+     * they are returned with all their attributes; otherwise they carry the positions only.
+     */
     @Override
     public DataPoints getDataPoints() {
-        throw new UnsupportedOperationException("Not supported yet.");
+        if (points != null) {
+            return points;
+        }
+        final int columns = controlPoints.length, rows = controlPoints[0].length;
+        final var positions = new ArrayList<Vector<?>>(rows * columns);
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < columns; c++) {
+                positions.add(controlPoints[c][r]);
+            }
+        }
+        final Array array = NDArrays.of(positions, SampleSystem.of(getCoordinateReferenceSystem()), controlPoints[0][0].getDataType());
+        return new ArrayDataPoints(array);
     }
 
     @Override

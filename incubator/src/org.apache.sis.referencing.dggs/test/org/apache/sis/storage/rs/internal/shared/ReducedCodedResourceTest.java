@@ -85,8 +85,8 @@ public class ReducedCodedResourceTest {
                 geometry.slice(components.get(1)).get());
 
         final CodedCoverage coverage = reduced.read(query);
-        assertEquals(2, coverage.getGeometry().getExtent().getDimension());
-        assertEquals(components, ReferenceSystems.getSingleComponents(coverage.getGeometry().getReferenceSystem(), true));
+        assertEquals(2, coverage.getDomain().getExtent().getDimension());
+        assertEquals(components, ReferenceSystems.getSingleComponents(coverage.getDomain().getReferenceSystem(), true));
 
         // values at time index 1 are 4, 5, 6 for vertical index 0, 1, 2
         final CodeIterator iterator = coverage.createIterator();
@@ -113,7 +113,7 @@ public class ReducedCodedResourceTest {
 
         final List<Object> zoneIds = rootZoneIds();
         final CodedCoverage coverage = reduced.read(DiscreteGlobalGridGeometry.unstructured(dggrs, zoneIds, null));
-        assertEquals(1, coverage.getGeometry().getExtent().getDimension());
+        assertEquals(1, coverage.getDomain().getExtent().getDimension());
 
         // value at vertical index 0 and time index 2 is 7
         final CodeIterator iterator = coverage.createIterator();

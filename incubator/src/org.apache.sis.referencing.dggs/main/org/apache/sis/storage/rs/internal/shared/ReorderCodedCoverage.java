@@ -78,7 +78,7 @@ public final class ReorderCodedCoverage extends AbstractCodedCoverage {
     public ReorderCodedCoverage(final GenericName name, final CodedCoverage source, final int[] bands, final GenericName[] bandNames)
             throws FactoryException
     {
-        super(name, source.getGeometry(), select(source.getSampleDimensions(), bands, bandNames));
+        super(name, source.getDomain(), select(source.getSampleDimensions(), bands, bandNames));
         this.source = source;
         this.bands  = bands.clone();
     }

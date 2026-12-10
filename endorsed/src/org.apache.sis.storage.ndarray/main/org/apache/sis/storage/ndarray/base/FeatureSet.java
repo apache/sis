@@ -31,7 +31,6 @@ import java.util.function.Consumer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.DoubleBuffer;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
 import javax.measure.Unit;
 import org.opengis.util.FactoryException;
 import org.opengis.referencing.crs.SingleCRS;
@@ -301,7 +300,7 @@ final class FeatureSet extends DiscreteSampling {
         if (unit != null) {
             attribute.setUnit(unit);
         }
-        if (CF.TRAJECTORY_ID.equalsIgnoreCase(variable.getAttributeAsString(CF.CF_ROLE))) {
+        if (TRAJECTORY_ID.equalsIgnoreCase(variable.getAttributeAsString(CF.cf_role))) {
             attribute.addRole(AttributeRole.IDENTIFIER_COMPONENT);
         }
     }
@@ -340,7 +339,7 @@ final class FeatureSet extends DiscreteSampling {
              *             counts:sample_dimension = "points";
              */
             if (v.getNumDimensions() == 1 && v.getDataType().isInteger) {
-                final String sampleDimName = v.getAttributeAsString(CF.SAMPLE_DIMENSION);
+                final String sampleDimName = v.getAttributeAsString(CF.sample_dimension);
                 if (sampleDimName != null) {
                     // At this point, the variable is assumed to be `counts`.
                     final Dimension featureDimension = v.getGridDimensions().get(0);

@@ -101,7 +101,7 @@ public class MemoryCodedResourceTest {
         final CodedCoverage coverage = resource.read(query, 1, 0);
         assertEquals(2, coverage.getSampleDimensions().size());
 
-        final List<Object> kept = ((DiscreteGlobalGridGeometry) coverage.getGeometry()).getZoneIds();
+        final List<Object> kept = ((DiscreteGlobalGridGeometry) coverage.getDomain()).getZoneIds();
         final CodeIterator iterator = coverage.createIterator();
         int count = 0;
         while (iterator.next()) {

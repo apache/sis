@@ -294,6 +294,18 @@ public class IntersectionTest extends AbstractD9IMTest {
     }
 
     /**
+     * Tests {@link Intersection#rayBox(Vector, Vector, double[], int)} on the square from (4 0) to (6 2),
+     * stored after another square in the same array.
+     */
+    @Test
+    public void testRayBoxArray() {
+        final double[] bounds = {0, 0, 2, 2, 4, 0, 6, 2};
+        assertRayInterval(5, 7, Intersection.rayBox(v(-1, 1), v(1, 0), bounds, 4));
+        assertRayInterval(1, 3, Intersection.rayBox(v(-1, 1), v(1, 0), bounds, 0));
+        assertTrue(Intersection.rayBox(v(-1, 3), v(1, 0), bounds, 4).isEmpty(), "Ray beside the box.");
+    }
+
+    /**
      * Tests {@link Intersection#rayBox(Vector, Vector, OBBox)} on a box centered on (1 2 3), turned by 45°
      * around the third axis: a square of corners (1 0), (3 2), (1 4) and (−1 2) from <var>z</var> = 1 to 5.
      */

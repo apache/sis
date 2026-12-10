@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import javax.measure.IncommensurableException;
 import javax.measure.Quantity;
+import org.apache.sis.coverage.Domain;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -69,32 +70,38 @@ public interface DiscreteGlobalGridResource extends CodedResource {
      * {@inheritDoc }
      */
     @Override
-    public default CodedCoverage read(GridGeometry domain, int... range) throws DataStoreException {
+    public default CodedCoverage read(Domain domain, int... range) throws DataStoreException {
+        final CodedGeometry query;
+        if (domain instanceof GridGeometry gg) {
+            final Quantity<?> coverageResolution;
+            try {
+                coverageResolution = GridAsDiscreteGlobalGridResource.computeAverageResolution(gg);
+            } catch (TransformException ex) {
+                throw new DataStoreException(ex);
+            }
 
-        final Quantity<?> coverageResolution;
-        try {
-            coverageResolution = GridAsDiscreteGlobalGridResource.computeAverageResolution(domain);
-        } catch (TransformException ex) {
-            throw new DataStoreException(ex);
+            //extract zones in the wanted area
+            final DiscreteGlobalGridReferenceSystem dggrs = getDomain().getReferenceSystem();
+            final DiscreteGlobalGridReferenceSystem.Coder coder = dggrs.createCoder();
+            final Stream<Zone> zones;
+            try {
+                coder.setPrecision(coverageResolution, null);
+                final DiscreteGlobalGrid grid = dggrs.getGridSystem().getHierarchy().getGrids().get(coder.getPrecisionLevel());
+                zones = grid.getZones(gg.getEnvelope(dggrs.getGridSystem().getCoordinateReferenceSystem()));
+            } catch (IncommensurableException | TransformException ex) {
+                throw new DataStoreException(ex);
+            }
+
+            //todo check intersection with additional dimensions
+
+            final List<Object> zoneIds = zones.map(Zone::getIdentifier).toList();
+            query = DiscreteGlobalGridGeometry.unstructured(dggrs, zoneIds, null);
+        } else if (domain instanceof CodedGeometry cg) {
+            query = cg;
+        } else {
+            throw new DataStoreException("Domain type " + domain.getClass().getName() + " not supported yet");
         }
-
-        //extract zones in the wanted area
-        final DiscreteGlobalGridReferenceSystem dggrs = getDomain().getReferenceSystem();
-        final DiscreteGlobalGridReferenceSystem.Coder coder = dggrs.createCoder();
-        final Stream<Zone> zones;
-        try {
-            coder.setPrecision(coverageResolution, null);
-            final DiscreteGlobalGrid grid = dggrs.getGridSystem().getHierarchy().getGrids().get(coder.getPrecisionLevel());
-            zones = grid.getZones(domain.getEnvelope(dggrs.getGridSystem().getCoordinateReferenceSystem()));
-        } catch (IncommensurableException | TransformException ex) {
-            throw new DataStoreException(ex);
-        }
-
-        //todo check intersection with additional dimensions
-
-        final List<Object> zoneIds = zones.map(Zone::getIdentifier).toList();
-        final DiscreteGlobalGridGeometry geometry = DiscreteGlobalGridGeometry.unstructured(dggrs, zoneIds, null);
-        return read(geometry, range);
+        return read(query, range);
     }
 
     /**

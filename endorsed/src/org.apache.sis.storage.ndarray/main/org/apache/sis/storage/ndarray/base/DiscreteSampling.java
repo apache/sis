@@ -38,6 +38,11 @@ import org.apache.sis.util.resources.Errors;
  */
 public abstract class DiscreteSampling extends AbstractFeatureSet implements StoreResource {
     /**
+     * The {@value} value of the {@value CF#cf_role} attribute for the variable identifying trajectories.
+     */
+    public static final String TRAJECTORY_ID = "trajectory_id";
+
+    /**
      * The factory to use for creating geometries.
      */
     protected final Geometries<?> factory;

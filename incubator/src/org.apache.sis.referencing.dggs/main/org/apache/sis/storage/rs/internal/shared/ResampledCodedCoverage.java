@@ -47,7 +47,7 @@ public final class ResampledCodedCoverage extends AbstractCodedCoverage {
         super(name, target, base.getSampleDimensions());
         this.base = base;
 
-        final CodedGeometry baseGeometry = base.getGeometry();
+        final CodedGeometry baseGeometry = base.getDomain();
         sourceGridTrs = baseGeometry.getGridToRS();
         targetGridTrs = target.getGridToRS();
         operation = ReferenceSystems.findOperation(target.getReferenceSystem(), baseGeometry.getReferenceSystem(), null);

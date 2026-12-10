@@ -26,7 +26,6 @@ import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.util.FactoryException;
 import org.apache.sis.coverage.BandedCoverage;
 import org.apache.sis.coverage.SampleDimension;
-import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.referencing.rs.ReferenceSystems;
@@ -50,7 +49,7 @@ public final class AddDimCodedCoverage extends CodedCoverage {
     public AddDimCodedCoverage(CodedCoverage source, GridGeometry slice) {
         this.source = source;
         this.slice = slice;
-        compound = CodedGeometry.compound(source.getGeometry(), new CodedGeometry(slice));
+        compound = CodedGeometry.compound(source.getDomain(), new CodedGeometry(slice));
     }
 
     public CodedCoverage getSource() {
@@ -58,7 +57,7 @@ public final class AddDimCodedCoverage extends CodedCoverage {
     }
 
     @Override
-    public CodedGeometry getGeometry() {
+    public CodedGeometry getDomain() {
         return compound;
     }
 
@@ -72,17 +71,11 @@ public final class AddDimCodedCoverage extends CodedCoverage {
         throw new UnsupportedOperationException("Not supported.");
     }
 
-    @Override
     public double[] getResolution(boolean allowEstimate) throws DataStoreException {
-        double[] resolution = source.getResolution(allowEstimate);
+        double[] resolution = source.getDomain().getResolution(allowEstimate);
         resolution = Arrays.copyOf(resolution, resolution.length+1);
 
         return resolution;
-    }
-
-    @Override
-    public GridCoverage sample(GridGeometry fullArea, GridGeometry tileArea) throws CannotEvaluateException {
-        return source.sample(fullArea, tileArea);
     }
 
     @Override

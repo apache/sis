@@ -99,7 +99,7 @@ public final class CodedCoverageAsFeatureSet extends AbstractFeatureSet {
         super(null);
         this.coverage = coverage;
         this.idAsLong = idAsLong;
-        coverageGeometry = coverage.getGeometry();
+        coverageGeometry = coverage.getDomain();
         gridToRs = coverageGeometry.getGridToRS();
         if (geometryType == null) geometryType = GEOMETRY_ZONE_REGION;
         this.geometryType = geometryType;

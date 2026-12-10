@@ -64,7 +64,7 @@ public class TiledDiscreteGlobalGridCoverageTest {
             tile(dggrs1, faces.get(0), 1),
             tile(dggrs2, faces.get(1), 1)
         });
-        assertEquals(8, ((DiscreteGlobalGridGeometry) coverage.getGeometry()).getZoneIds().size());
+        assertEquals(8, ((DiscreteGlobalGridGeometry) coverage.getDomain()).getZoneIds().size());
     }
 
     /**

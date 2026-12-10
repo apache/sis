@@ -16,18 +16,7 @@
  */
 package org.apache.sis.storage.ndarray;
 
-
-/*
- * All imports below except "CF" and "ACDD" are for javadoc only.
- * The "CF" and "ACDD" imports are used only for its static final String constants,
- * which are inlined by javac. Consequently, the compiled file of this class should
- * have no dependency to the UCAR packages.
- */
 import java.io.Serializable;
-import ucar.nc2.NetcdfFile;             // For Javadoc only.
-import ucar.nc2.VariableSimpleIF;       // For Javadoc only.
-import ucar.nc2.constants.CF;           // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.ACDD;         // idem
 import org.opengis.metadata.Metadata;
 import org.opengis.metadata.Identifier;
 import org.opengis.metadata.citation.*;
@@ -52,6 +41,7 @@ import org.opengis.metadata.extent.TemporalExtent;
 import org.opengis.metadata.extent.BoundingPolygon;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.metadata.extent.GeographicDescription;
+import org.apache.sis.storage.ndarray.base.CF;
 
 
 /**
@@ -151,10 +141,10 @@ public class AttributeNames {
      * {@link DataIdentification#getCitation() citation} /
      * {@link Citation#getTitle() title}</li></ul>
      *
-     * @see NetcdfFile#getTitle()
+     * @see ucar.nc2.NetcdfFile#getTitle()
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#title">ESIP reference</a>
      */
-    public static final String TITLE = ACDD.title;
+    public static final String TITLE = "title";
 
     /**
      * The {@value} attribute name for a paragraph describing the dataset
@@ -166,7 +156,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#summary">ESIP reference</a>
      */
-    public static final String SUMMARY = ACDD.summary;
+    public static final String SUMMARY = "summary";
 
     /**
      * Holds the attribute names describing a term together with a vocabulary (or naming authority).
@@ -258,15 +248,15 @@ public class AttributeNames {
      * {@link Identifier#getAuthority() authority} /
      * {@link Citation#getTitle() title}</li></ul>
      *
-     * @see NetcdfFile#getId()
+     * @see ucar.nc2.NetcdfFile#getId()
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#id">ESIP reference</a>
      */
-    public static final Term IDENTIFIER = new Term(ACDD.id, ACDD.naming_authority);
+    public static final Term IDENTIFIER = new Term(CF.id, "naming_authority");
 
     /**
      * The set of attribute names for a long descriptive name for the variable taken from a controlled
-     * vocabulary of variable names. This is actually a {@linkplain VariableSimpleIF variable} attribute,
-     * but sometimes appears also in {@linkplain NetcdfFile#findGlobalAttribute(String) global attributes}.
+     * vocabulary of variable names. This is actually a {@linkplain ucar.nc2.VariableSimpleIF variable} attribute,
+     * but sometimes appears also in {@linkplain ucar.nc2.NetcdfFile#findGlobalAttribute(String) global attributes}.
      *
      * <p><b>Path in ISO 19115:</b></p> <ul><li>{@link Metadata} /
      * {@link Metadata#getIdentificationInfo() identificationInfo} /
@@ -281,7 +271,7 @@ public class AttributeNames {
      * @see #KEYWORDS
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#standard_name">ESIP reference</a>
      */
-    public static final Term STANDARD_NAME = new Term(CF.STANDARD_NAME, ACDD.standard_name_vocabulary);
+    public static final Term STANDARD_NAME = new Term(CF.standard_name, CF.standard_name_vocabulary);
 
     /**
      * The set of attribute names for a comma separated list of key words and phrases
@@ -300,7 +290,7 @@ public class AttributeNames {
      * @see #STANDARD_NAME
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#keywords">ESIP reference</a>
      */
-    public static final Term KEYWORDS = new Term(ACDD.keywords, ACDD.keywords_vocabulary);
+    public static final Term KEYWORDS = new Term("keywords", "keywords_vocabulary");
 
     /**
      * The {@value} attribute name for a high-level geographic data thematic classification.
@@ -333,7 +323,7 @@ public class AttributeNames {
      * @see SpatialRepresentationType
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#cdm_data_type">ESIP reference</a>
      */
-    public static final String DATA_TYPE = ACDD.cdm_data_type;
+    public static final String DATA_TYPE = "cdm_data_type";
 
     /**
      * The {@value} attribute name for providing an audit trail for modifications to the
@@ -352,7 +342,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#history">ESIP reference</a>
      */
-    public static final String HISTORY = ACDD.history;
+    public static final String HISTORY = "history";
 
     /**
      * The {@value} attribute name for the method of production of the original data (<em>Recommended</em>).
@@ -382,7 +372,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#comment">ESIP reference</a>
      */
-    public static final String COMMENT = ACDD.comment;
+    public static final String COMMENT = "comment";
 
     /**
      * The {@value} attribute name for the date on which the metadata was created
@@ -417,7 +407,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#date_created">ESIP reference</a>
      */
-    public static final String DATE_CREATED = ACDD.date_created;
+    public static final String DATE_CREATED = "date_created";
 
     /**
      * The {@value} attribute name for the date on which this data was last modified
@@ -431,7 +421,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#date_modified">ESIP reference</a>
      */
-    public static final String DATE_MODIFIED = ACDD.date_modified;
+    public static final String DATE_MODIFIED = "date_modified";
 
     /**
      * The {@value} attribute name for a date on which this data was formally issued
@@ -680,8 +670,8 @@ public class AttributeNames {
      * @see #PUBLISHER
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#creator_name">ESIP reference</a>
      */
-    public static final Responsible CREATOR = new Responsible(ACDD.creator_name, "creator_type",
-            "creator_institution", ACDD.creator_url, ACDD.creator_email, null, Role.ORIGINATOR);
+    public static final Responsible CREATOR = new Responsible("creator_name", "creator_type",
+            "creator_institution", "creator_url", "creator_email", null, Role.ORIGINATOR);
 
     /**
      * The set of attribute names for the contributor (<em>Suggested</em>).
@@ -713,8 +703,8 @@ public class AttributeNames {
      * @see #CONTRIBUTOR
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#publisher_name">ESIP reference</a>
      */
-    public static final Responsible PUBLISHER = new Responsible(ACDD.publisher_name, "publisher_type",
-            ACDD.publisher_institution, ACDD.publisher_url, ACDD.publisher_email, null, Role.PUBLISHER);
+    public static final Responsible PUBLISHER = new Responsible("publisher_name", "publisher_type",
+            "publisher_institution", "publisher_url", "publisher_email", null, Role.PUBLISHER);
 
     /**
      * The {@value} attribute name for the scientific project that produced the data
@@ -760,7 +750,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#processing_level">ESIP reference</a>
      */
-    public static final String PROCESSING_LEVEL = ACDD.processing_level;
+    public static final String PROCESSING_LEVEL = "processing_level";
 
     /**
      * The {@value} attribute name for a place to acknowledge various type of support for
@@ -772,7 +762,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#acknowledgement">ESIP reference</a>
      */
-    public static final String ACKNOWLEDGEMENT = ACDD.acknowledgement;
+    public static final String ACKNOWLEDGEMENT = "acknowledgement";
 
     /**
      * The {@value} attribute name for a description of the restrictions to data access
@@ -785,7 +775,7 @@ public class AttributeNames {
      *
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#license">ESIP reference</a>
      */
-    public static final String LICENSE = ACDD.license;
+    public static final String LICENSE = "license";
 
     /**
      * The {@value} attribute name for the access constraints applied to assure the protection of
@@ -800,7 +790,7 @@ public class AttributeNames {
      *
      * @see Restriction
      */
-    public static final String ACCESS_CONSTRAINT = "acces_constraint";
+    public static final String ACCESS_CONSTRAINT = "access_constraint";
 
     /**
      * The {@value} attribute name for an identifier of the geographic area.
@@ -1001,7 +991,7 @@ public class AttributeNames {
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#geospatial_lat_min">ESIP reference</a>
      */
     public static final Dimension LATITUDE = new Dimension(DimensionNameType.ROW,
-            ACDD.LAT_MIN, ACDD.LAT_MAX, null, ACDD.LAT_RESOLUTION, ACDD.LAT_UNITS, null);
+            "geospatial_lat_min", "geospatial_lat_max", null, "geospatial_lat_resolution", "geospatial_lat_units", null);
 
     /**
      * The standard attribute names for latitudes, followed by alternatives that are sometime observed.
@@ -1035,7 +1025,7 @@ public class AttributeNames {
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#geospatial_lon_min">ESIP reference</a>
      */
     public static final Dimension LONGITUDE = new Dimension(DimensionNameType.COLUMN,
-            ACDD.LON_MIN, ACDD.LON_MAX, null, ACDD.LON_RESOLUTION, ACDD.LON_UNITS, null);
+            "geospatial_lon_min", "geospatial_lon_max", null, "geospatial_lon_resolution", "geospatial_lon_units", null);
 
     /**
      * The standard attribute names for longitudes, followed by alternatives that are sometime observed.
@@ -1069,7 +1059,7 @@ public class AttributeNames {
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#geospatial_vertical_min">ESIP reference</a>
      */
     public static final Dimension VERTICAL = new Dimension(DimensionNameType.VERTICAL,
-            ACDD.VERT_MIN, ACDD.VERT_MAX, null, ACDD.VERT_RESOLUTION, ACDD.VERT_UNITS, ACDD.VERT_IS_POSITIVE);
+            "geospatial_vertical_min", "geospatial_vertical_max", null, "geospatial_vertical_resolution", "geospatial_vertical_units", "geospatial_vertical_positive");
 
     /**
      * The standard attribute names for heights, followed by alternatives that are sometime observed.
@@ -1101,11 +1091,11 @@ public class AttributeNames {
      * @see <a href="http://wiki.esipfed.org/index.php/Attribute_Convention_for_Data_Discovery#time_coverage_start">ESIP reference</a>
      */
     public static final Dimension TIME = new Dimension(DimensionNameType.TIME,
-            ACDD.TIME_START, ACDD.TIME_END, ACDD.TIME_DURATION, ACDD.TIME_RESOLUTION, "time_coverage_units", null);
+            "time_coverage_start", "time_coverage_end", "time_coverage_duration", "time_coverage_resolution", "time_coverage_units", null);
 
     /**
      * The {@value} attribute name for the designation associated with a range element.
-     * This attribute can be associated with {@linkplain VariableSimpleIF variables}.
+     * This attribute can be associated with {@linkplain ucar.nc2.VariableSimpleIF variables}.
      * If specified, they shall be one flag name for each {@linkplain #FLAG_MASKS flag mask},
      * {@linkplain #FLAG_VALUES flag value} and {@linkplain #FLAG_MEANINGS flag meaning}.
      *

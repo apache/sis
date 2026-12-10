@@ -54,7 +54,7 @@ public final class CompoundCodedCoverage extends AbstractCodedCoverage{
      * The sample dimensions are those of the coverages.
      */
     public CompoundCodedCoverage(GenericName name, CodedCoverage[] coverages) throws FactoryException {
-        super(name, coverages[0].getGeometry(),
+        super(name, coverages[0].getDomain(),
               Stream.of(coverages).map(CodedCoverage::getSampleDimensions).flatMap(List::stream).toList());
         this.coverages = coverages;
         this.bandToCoverage = coverageOfBands(coverages);

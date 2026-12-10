@@ -34,6 +34,7 @@ module org.apache.sis.geometry {
     exports org.apache.sis.geometries.adapter;
     exports org.apache.sis.geometries.cs;
     exports org.apache.sis.geometries.curve;
+    exports org.apache.sis.geometries.mesh;
     exports org.apache.sis.geometries.operation;
     exports org.apache.sis.geometries.point;
     exports org.apache.sis.geometries.surface;

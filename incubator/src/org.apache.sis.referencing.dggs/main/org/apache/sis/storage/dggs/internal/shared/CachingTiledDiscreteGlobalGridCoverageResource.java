@@ -108,7 +108,7 @@ public class CachingTiledDiscreteGlobalGridCoverageResource extends TiledDiscret
             if (coverage == null) {
                 final DiscreteGlobalGridGeometry tileGrid = DiscreteGlobalGridGeometry.subZone(getDomain().getReferenceSystem(), identifierOrZone, getTileRelativeDepth());
                 coverage = source.read(tileGrid);
-                if (!coverage.getGeometry().equals(tileGrid)) {
+                if (!coverage.getDomain().equals(tileGrid)) {
                     try {
                         coverage = processor.resample(coverage, tileGrid);
                     } catch (FactoryException | TransformException ex) {

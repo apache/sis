@@ -72,7 +72,7 @@ public final class TiledDiscreteGlobalGridCoverage extends AbstractDiscreteGloba
         Integer relativeDepth = null;
         Integer baseDepth = null;
         for (int i = 0; i < tiles.length; i++) {
-            final DiscreteGlobalGridGeometry geometry = (DiscreteGlobalGridGeometry) tiles[i].getGeometry();
+            final DiscreteGlobalGridGeometry geometry = (DiscreteGlobalGridGeometry) tiles[i].getDomain();
             Object[] baseZoneIds = geometry.getBaseZoneIds();
             if (baseZoneIds == null || baseZoneIds.length != 1) {
                 throw new IllegalArgumentException("Tile must have a single parent zone identifier");
@@ -117,7 +117,7 @@ public final class TiledDiscreteGlobalGridCoverage extends AbstractDiscreteGloba
             for (int i = 0; i < iterators.length; i++) {
                 iterators[i] = tiles[i].createIterator();
                 offsets[i] = count;
-                count += ((DiscreteGlobalGridGeometry)tiles[i].getGeometry()).getZoneIds().size();
+                count += ((DiscreteGlobalGridGeometry)tiles[i].getDomain()).getZoneIds().size();
             }
             this.size = count;
         }
@@ -191,7 +191,7 @@ public final class TiledDiscreteGlobalGridCoverage extends AbstractDiscreteGloba
             for (int i = 0; i < iterators.length; i++) {
                 iterators[i] = tiles[i].createWritableIterator();
                 offsets[i] = count;
-                count += ((DiscreteGlobalGridGeometry)tiles[i].getGeometry()).getZoneIds().size();
+                count += ((DiscreteGlobalGridGeometry)tiles[i].getDomain()).getZoneIds().size();
             }
             this.size = count;
         }

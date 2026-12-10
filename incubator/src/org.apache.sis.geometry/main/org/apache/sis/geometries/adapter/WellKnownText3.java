@@ -17,6 +17,7 @@
 package org.apache.sis.geometries.adapter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,15 +52,19 @@ import org.apache.sis.geometries.curve.Geodesic;
 import org.apache.sis.geometries.curve.Line;
 import org.apache.sis.geometries.curve.LineString;
 import org.apache.sis.geometries.curve.LinearRing;
+import org.apache.sis.geometries.curve.NurbCurve;
 import org.apache.sis.geometries.curve.Ray;
 import org.apache.sis.geometries.curve.Rhumb;
 import org.apache.sis.geometries.internal.shared.ArrayDataPoints;
 import org.apache.sis.geometries.internal.shared.DefaultLine;
+import org.apache.sis.geometries.internal.shared.DefaultNurbCurve;
+import org.apache.sis.geometries.internal.shared.DefaultNurbSurface;
 import org.apache.sis.geometries.mesh.MeshPrimitive;
 import org.apache.sis.geometries.solid.Polyhedron;
 import org.apache.sis.geometries.surface.Capsule;
 import org.apache.sis.geometries.surface.CurvePolygon;
 import org.apache.sis.geometries.surface.Cylinder;
+import org.apache.sis.geometries.surface.NurbSurface;
 import org.apache.sis.geometries.surface.Polygon;
 import org.apache.sis.geometries.surface.PolyhedralSurface;
 import org.apache.sis.geometries.surface.Sphere;
@@ -103,6 +108,11 @@ public final class WellKnownText3 {
      * Name of the type-defined vertex group of the radii of spheres, cylinders and capsules.
      */
     private static final String RADIUS = "RADIUS";
+
+    /**
+     * Name of the type-defined vertex group of the weights of the control points of rational B-splines.
+     */
+    private static final String WEIGHT = "WEIGHT";
 
     /**
      * Creates an encoder and decoder.
@@ -221,6 +231,8 @@ public final class WellKnownText3 {
             case "SPHERE", "CYLINDER", "CAPSULE" -> roundShape(g);
             case "PRISM"             -> prism(g);
             case "POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_FAN", "TRIANGLE_STRIP" -> mesh(g);
+            case "BSPLINECURVE"      -> bsplineCurve(g);
+            case "BSPLINESURFACE"    -> bsplineSurface(g);
             default -> throw new IllegalArgumentException("Unsupported geometry type: G_" + g.type + '.');
         };
     }
@@ -362,6 +374,116 @@ public final class WellKnownText3 {
             mesh.setIndex(index);
         }
         return mesh;
+    }
+
+    /**
+     * Converts a B-spline curve, rational when it has weights.
+     *
+     * @see "WellKnownText3.adoc section G_BSPLINECURVE"
+     */
+    private static NurbCurve bsplineCurve(final TextGeometry g) {
+        final Map<String,Array> attributes = attributes(g, vertexList(g.body), 0);
+        final double[] weights = weights(attributes);
+        final DataPoints points = GeometryFactory.DEFAULT.createDataPoints(attributes);
+        final int n = Math.toIntExact(points.size());
+        final int degree = integers(g, "DEGREE", 1)[0];
+        if (degree < 1 || n < degree + 1) {
+            throw new IllegalArgumentException("G_BSPLINECURVE requires a degree d ≥ 1 and at least d + 1 control points.");
+        }
+        return GeometryFactory.DEFAULT.createNurbCurve(points, (weights != null) ? weights : ones(n), knots(g, "KNOT", n, degree), degree);
+    }
+
+    /**
+     * Converts a B-spline surface, rational when it has weights.
+     * The attributes of the control points other than the weights, such as texture coordinates, are kept.
+     *
+     * @see "WellKnownText3.adoc section G_BSPLINESURFACE"
+     */
+    private static NurbSurface bsplineSurface(final TextGeometry g) {
+        final Map<String,Array> attributes = attributes(g, vertexList(g.body), 0);
+        final double[] weights = weights(attributes);
+        final DataPoints points = GeometryFactory.DEFAULT.createDataPoints(attributes);
+        final int[] grid = integers(g, "GRID", 2);
+        final int[] degree = integers(g, "DEGREE", 2);
+        if (grid[0] < 1 || grid[1] < 1 || (long) grid[0] * grid[1] != points.size()) {
+            throw new IllegalArgumentException("G_BSPLINESURFACE requires rows × columns control points.");
+        }
+        if (degree[0] != degree[1]) {
+            throw new IllegalArgumentException("B-spline surfaces of different degrees along u and v are not supported.");
+        }
+        if (degree[0] < 1 || grid[0] < degree[0] + 1 || grid[1] < degree[0] + 1) {
+            throw new IllegalArgumentException("G_BSPLINESURFACE requires a degree d ≥ 1 and at least d + 1 rows and columns.");
+        }
+        return new DefaultNurbSurface(points, grid[0], grid[1], weights,
+                knots(g, "KNOTU", grid[1], degree[0]), knots(g, "KNOTV", grid[0], degree[0]), degree[0]);
+    }
+
+    /**
+     * Removes the weights from the attributes of a B-spline and returns them,
+     * or returns {@code null} if there is no weight.
+     */
+    private static double[] weights(final Map<String,Array> attributes) {
+        final Array weights = attributes.remove(WEIGHT);
+        if (weights == null) {
+            return null;
+        }
+        if (weights.getDimension() != 1) {
+            throw new IllegalArgumentException("The WEIGHT group shall have one component.");
+        }
+        final double[] values = weights.toArrayDouble();
+        for (final double w : values) {
+            if (!(w > 0)) throw new IllegalArgumentException("The weights shall be positive: " + w);
+        }
+        return values;
+    }
+
+    /**
+     * Returns an array of {@code n} weights of 1.
+     */
+    private static double[] ones(final int n) {
+        final double[] values = new double[n];
+        Arrays.fill(values, 1);
+        return values;
+    }
+
+    /**
+     * Returns the integers of the first tuple of a required geometry group of the given number of components.
+     */
+    private static int[] integers(final TextGeometry g, final String name, final int count) {
+        final Array values = geometryArray(g, name);
+        if (values == null || values.getLength() != 1 || values.getDimension() != count) {
+            throw new IllegalArgumentException("G_" + g.type + " requires the " + name + " group of one tuple of " + count + " integers.");
+        }
+        final double[] v = values.toArrayDouble();
+        final int[] result = new int[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = (int) v[i];
+            if (result[i] != v[i]) throw new IllegalArgumentException("The " + name + " group shall hold integers.");
+        }
+        return result;
+    }
+
+    /**
+     * Returns the knots of a B-spline of {@code n} control points, or the clamped uniform knots if the group is absent.
+     */
+    private static double[] knots(final TextGeometry g, final String name, final int n, final int degree) {
+        final Array values = geometryArray(g, name);
+        if (values == null) {
+            final double[] knots = new double[n + degree + 1];
+            for (int j = 1; j < n - degree; j++) {
+                knots[degree + j] = j / (double) (n - degree);
+            }
+            Arrays.fill(knots, n, knots.length, 1);
+            return knots;
+        }
+        if (values.getDimension() != 1 || values.getLength() != n + degree + 1) {
+            throw new IllegalArgumentException("The " + name + " group shall hold " + (n + degree + 1) + " knots.");
+        }
+        final double[] knots = values.toArrayDouble();
+        for (int i = 1; i < knots.length; i++) {
+            if (!(knots[i] >= knots[i - 1])) throw new IllegalArgumentException("The knots shall not decrease.");
+        }
+        return knots;
     }
 
     /**
@@ -543,6 +665,8 @@ public final class WellKnownText3 {
                 final TextGeometry t = vertexList(g.getType().name(), null, g.getDataPoints());
                 yield (g.getIndex() != null) ? parameter(t, "INDEX", g.getIndex()) : t;
             }
+            case NurbSurface g    -> bsplineSurface(g);
+            case NurbCurve g      -> bsplineCurve(g);
             case Point g          -> vertexList("POINT", null, g.getDataPoints());
             case Line g           -> vertexList("LINE", null, g.getDataPoints());
             case LinearRing g     -> vertexList("LINEARRING", null, g.getDataPoints());
@@ -572,6 +696,50 @@ public final class WellKnownText3 {
             }
             default -> throw new IllegalArgumentException("Unsupported geometry: " + geometry.getClass().getSimpleName() + '.');
         };
+    }
+
+    /**
+     * Converts a B-spline curve to a vertex list with its weights, knots and degree.
+     */
+    private static TextGeometry bsplineCurve(final NurbCurve curve) {
+        final TextGeometry t = vertexList("BSPLINECURVE", null, curve.getDataPoints());
+        if (curve instanceof DefaultNurbCurve c) {
+            addWeights(t, c.getWeights());
+        }
+        parameter(t, "KNOT", NDArrays.of(1, curve.getKnots()));
+        return parameter(t, "DEGREE", NDArrays.of(1, new int[] {curve.getDegree()}));
+    }
+
+    /**
+     * Converts a B-spline surface to a vertex list with its weights, grid size, degrees and knots.
+     */
+    private static TextGeometry bsplineSurface(final NurbSurface surface) {
+        final DefaultNurbSurface s = (DefaultNurbSurface) surface;
+        final double[][] w = s.getWeights();                   // [u][v]
+        final int columns = w.length, rows = w[0].length;
+        final double[] weights = new double[rows * columns];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < columns; c++) {
+                weights[r * columns + c] = w[c][r];
+            }
+        }
+        final TextGeometry t = vertexList("BSPLINESURFACE", null, s.getDataPoints());
+        addWeights(t, weights);
+        final List<double[]> knots = s.getKnots();
+        parameter(t, "GRID", NDArrays.of(2, new int[] {rows, columns}));
+        parameter(t, "DEGREE", NDArrays.of(2, new int[] {s.getDegree(), s.getDegree()}));
+        parameter(t, "KNOTU", NDArrays.of(1, knots.get(0)));
+        return parameter(t, "KNOTV", NDArrays.of(1, knots.get(1)));
+    }
+
+    /**
+     * Adds the weight vertex group, unless there is no weight or they are all equal (polynomial spline).
+     */
+    private static void addWeights(final TextGeometry t, final double[] weights) {
+        if (weights != null && Arrays.stream(weights).anyMatch((w) -> w != weights[0])) {
+            t.vertexGroups.add(new Group(WEIGHT, false, 1, "f64"));
+            t.body.arrays().add(NDArrays.of(1, weights));
+        }
     }
 
     /**

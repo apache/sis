@@ -16,6 +16,7 @@
  */
 package org.apache.sis.storage.rs;
 
+import java.time.temporal.Temporal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,7 @@ import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
 import org.apache.sis.referencing.rs.ReferenceSystems;
+import org.apache.sis.storage.coverage.DomainExt;
 import org.apache.sis.storage.dggs.DiscreteGlobalGridGeometry;
 import org.apache.sis.storage.rs.internal.shared.CodeTransforms;
 import org.apache.sis.util.ArraysExt;
@@ -42,7 +44,7 @@ import org.apache.sis.util.ArraysExt;
  *
  * @author Johann Sorel (Geomatys)
  */
-public class CodedGeometry {
+public class CodedGeometry extends DomainExt {
 
     /**
      * A bitmask to specify the validity of the Reference System property.
@@ -108,6 +110,7 @@ public class CodedGeometry {
      *
      * @return ReferenceSystem, or {@code null} if undefined
      */
+    @Override
     public ReferenceSystem getReferenceSystem() {
         return rs;
     }
@@ -137,6 +140,7 @@ public class CodedGeometry {
      * @param allowEstimates whether to provide some values even for resolutions that are not constant factors.
      * @return an <em>estimation</em> of the grid resolution or null
      */
+    @Override
     public double[] getResolution(final boolean allowEstimates) {
         if (rs == null || extent == null || gridToRS == null) return null;
 
@@ -186,6 +190,7 @@ public class CodedGeometry {
         }
     }
 
+    @Override
     public Envelope getEnvelope() {
         final List<ReferenceSystem> singles = ReferenceSystems.getSingleComponents(rs, true);
         if (singles.size() == 1) {
@@ -247,8 +252,14 @@ public class CodedGeometry {
      *
      * @return the geographic bounding box in "real world" coordinates.
      */
-    public GeographicExtent getGeographicExtent() {
-        return geoExtent;
+    @Override
+    public Optional<GeographicExtent> getGeographicExtent() {
+        return Optional.ofNullable(geoExtent);
+    }
+
+    @Override
+    public Temporal[] getTemporalExtent() {
+        return new Temporal[0];
     }
 
     /**

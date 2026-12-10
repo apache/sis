@@ -23,8 +23,6 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.io.IOException;
-import ucar.nc2.constants.ACDD;     // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.CDM;      // idem
 import org.opengis.util.NameSpace;
 import org.opengis.util.NameFactory;
 import org.opengis.util.GenericName;
@@ -43,6 +41,7 @@ import org.apache.sis.storage.event.StoreEvent;
 import org.apache.sis.storage.event.StoreListener;
 import org.apache.sis.storage.event.WarningEvent;
 import org.apache.sis.storage.base.URIDataStoreOption;
+import org.apache.sis.storage.ndarray.base.CF;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.ndarray.base.RasterResource;
 import org.apache.sis.util.Version;
@@ -115,7 +114,7 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
                     connector.getStorage(), connector.getOption(OptionKey.OPEN_OPTIONS));
         }
         decoder.location = path;
-        String id = Strings.trimOrNull(decoder.stringValue(ACDD.id));
+        String id = Strings.trimOrNull(decoder.stringValue(CF.id));
         if (id == null) {
             id = decoder.getFilename();
         }
@@ -150,7 +149,7 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
      * @since SIS 0.8
      */
     public synchronized Version getConventionVersion() throws DataStoreException {
-        for (final CharSequence value : CharSequences.split(decoder().stringValue(CDM.CONVENTIONS), ',')) {
+        for (final CharSequence value : CharSequences.split(decoder().stringValue(CF.Conventions), ',')) {
             if (CharSequences.regionMatches(value, 0, "CF-", true)) {
                 return new Version(value.subSequence(3, value.length()).toString());
             }

@@ -18,11 +18,12 @@ package org.apache.sis.geometries.surface;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
-import org.locationtech.jts.index.quadtree.Quadtree;
 import org.opengis.coverage.CannotEvaluateException;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
@@ -34,6 +35,7 @@ import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.DataPointsType;
+import org.apache.sis.geometries.index.Orthtree;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.maths.Vector;
@@ -59,6 +61,31 @@ public sealed interface PreparedTIN extends TIN
      */
     Stream<Triangle> getPatches(org.opengis.geometry.Envelope env) throws TransformException;
 
+    /**
+     * Returns the horizontal part of the given envelope, from its first two axes.
+     */
+    private static GeneralEnvelope horizontal(final Envelope envelope) {
+        final GeneralEnvelope box = new GeneralEnvelope(2);
+        box.setRange(0, envelope.getMinimum(0), envelope.getMaximum(0));
+        box.setRange(1, envelope.getMinimum(1), envelope.getMaximum(1));
+        return box;
+    }
+
+    /**
+     * Returns an index of the given items by their horizontal boxes, or {@code null} if the region is not finite.
+     *
+     * @param region  union of the boxes.
+     * @param boxes   the items with their horizontal boxes.
+     */
+    private static <T> Orthtree<T> createIndex(final GeneralEnvelope region, final Map<T, GeneralEnvelope> boxes) {
+        if (region == null || !Double.isFinite(region.getSpan(0)) || !Double.isFinite(region.getSpan(1))) {
+            return null;
+        }
+        final Orthtree<T> index = new Orthtree<>(region);
+        index.insertAll(boxes);
+        return index;
+    }
+
     static PreparedTIN create(Collection<TIN> tin) {
         return create(tin.toArray(TIN[]::new));
     }
@@ -76,7 +103,12 @@ public sealed interface PreparedTIN extends TIN
         private final TIN base;
         private final CoordinateReferenceSystem crs;
         private final CoordinateReferenceSystem crs2d;
-        private Quadtree quadTree = new Quadtree();
+
+        /** The triangles of the TIN, read once. */
+        private final Triangle[] patches;
+
+        /** Indices in {@link #patches} by horizontal box, or {@code null} if the TIN has no triangle. */
+        private final Orthtree<Integer> index;
 
         public Single(TIN base) {
             ArgumentChecks.ensureNonNull("tin", base);
@@ -84,45 +116,39 @@ public sealed interface PreparedTIN extends TIN
             this.crs = base.getCoordinateReferenceSystem();
             this.crs2d = CRS.getHorizontalComponent(this.crs);
             ArgumentChecks.ensureNonNull("Horizontal CRS", crs2d);
-            buildQuadTree();
+            patches = new Triangle[base.getNumPatches()];
+            final Map<Integer, GeneralEnvelope> boxes = new LinkedHashMap<>(2 * patches.length);
+            GeneralEnvelope region = null;
+            for (int i = 0; i < patches.length; i++) {
+                patches[i] = base.getPatchN(i);
+                final GeneralEnvelope box = horizontal(patches[i].getEnvelope());
+                boxes.put(i, box);
+                if (region == null) region = new GeneralEnvelope(box);
+                else region.add(box);
+            }
+            index = createIndex(region, boxes);
         }
 
-        private void buildQuadTree() {
-            this.quadTree = new Quadtree();
-            for (int i = 0, n = base.getNumPatches(); i < n; i++) {
-                final Triangle triangle = base.getPatchN(i);
-                final Envelope env = triangle.getEnvelope();
-                final org.locationtech.jts.geom.Envelope e = new org.locationtech.jts.geom.Envelope(
-                    env.getMinimum(0),
-                    env.getMaximum(0),
-                    env.getMinimum(1),
-                    env.getMaximum(1));
-                quadTree.insert(e, triangle);
-            }
+        /**
+         * Returns all the triangles, in the order of the TIN.
+         */
+        private Stream<Triangle> all() {
+            return Arrays.stream(patches);
         }
 
         @Override
         public Stream<Triangle> getPatches(org.opengis.geometry.Envelope env) throws TransformException {
-            final Stream<Triangle> stream;
             if (env == null) {
-                stream = ((List<Triangle>) quadTree.queryAll()).stream();
-            } else {
-                final CoordinateReferenceSystem envCrs = env.getCoordinateReferenceSystem();
-                final org.locationtech.jts.geom.Envelope e;
-                if (CRS.equivalent(envCrs, crs)
-                 || CRS.equivalent(envCrs, crs2d)) {
-                    //compatible crs
-                } else {
-                    env = Envelopes.transform(env, crs2d);
-                }
-                e = new org.locationtech.jts.geom.Envelope(
-                    env.getMinimum(0),
-                    env.getMaximum(0),
-                    env.getMinimum(1),
-                    env.getMaximum(1));
-                stream = ((List<Triangle>) quadTree.query(e)).stream();
+                return all();
             }
-            return stream;
+            if (index == null) {
+                return Stream.empty();
+            }
+            final CoordinateReferenceSystem envCrs = env.getCoordinateReferenceSystem();
+            if (!(CRS.equivalent(envCrs, crs) || CRS.equivalent(envCrs, crs2d))) {
+                env = Envelopes.transform(env, crs2d);
+            }
+            return index.intersecting(horizontal(env)).stream().map((Integer i) -> patches[i]);
         }
 
         @Override
@@ -169,58 +195,43 @@ public sealed interface PreparedTIN extends TIN
     final class Multi implements PreparedTIN {
 
         private final Single[] base;
-        private Quadtree quadTree = new Quadtree();
+
+        /** The TINs by horizontal box, or {@code null} if no TIN has a finite envelope. */
+        private final Orthtree<Single> index;
         private GeneralEnvelope all;
-        private boolean empty;
+        private boolean empty = true;
         private int nbPatches;
         private int[] offsets;
 
         public Multi(Single... base) {
             this.base = base;
-            buildQuadTree();
-        }
-
-        private void buildQuadTree() {
-            this.quadTree = new Quadtree();
             this.offsets = new int[base.length];
+            final Map<Single, GeneralEnvelope> boxes = new IdentityHashMap<>(base.length);
             for (int i = 0; i < base.length; i++) {
                 final Envelope env = base[i].getEnvelope();
-                final org.locationtech.jts.geom.Envelope e = new org.locationtech.jts.geom.Envelope(
-                    env.getMinimum(0),
-                    env.getMaximum(0),
-                    env.getMinimum(1),
-                    env.getMaximum(1));
-                quadTree.insert(e, base[i]);
-
+                boxes.put(base[i], horizontal(env));
                 if (all == null) all = new GeneralEnvelope(env);
                 else all.add(env);
                 empty &= base[i].isEmpty();
                 offsets[i] = nbPatches;
                 nbPatches += base[i].getNumPatches();
             }
+            index = createIndex((all != null) ? horizontal(all) : null, boxes);
         }
 
         @Override
         public Stream<Triangle> getPatches(org.opengis.geometry.Envelope env) throws TransformException {
-            final Stream<Single> stream;
             if (env == null) {
-                stream = ((List<Single>) quadTree.queryAll()).stream();
-            } else {
-                final CoordinateReferenceSystem envCrs = env.getCoordinateReferenceSystem();
-                final org.locationtech.jts.geom.Envelope e;
-                if (CRS.equivalent(envCrs, base[0].crs)
-                 || CRS.equivalent(envCrs, base[0].crs2d)) {
-                    //compatible crs
-                } else {
-                    env = Envelopes.transform(env, base[0].crs2d);
-                }
-                e = new org.locationtech.jts.geom.Envelope(
-                    env.getMinimum(0),
-                    env.getMaximum(0),
-                    env.getMinimum(1),
-                    env.getMaximum(1));
-                stream = ((List<Single>) quadTree.query(e)).stream();
+                return Arrays.stream(base).flatMap(Single::all);
             }
+            if (index == null) {
+                return Stream.empty();
+            }
+            final CoordinateReferenceSystem envCrs = env.getCoordinateReferenceSystem();
+            if (!(CRS.equivalent(envCrs, base[0].crs) || CRS.equivalent(envCrs, base[0].crs2d))) {
+                env = Envelopes.transform(env, base[0].crs2d);
+            }
+            final Stream<Single> stream = index.intersecting(horizontal(env)).stream();
             final org.opengis.geometry.Envelope fenv = env;
             return stream.flatMap((Single t) -> {
                 try {

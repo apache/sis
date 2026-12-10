@@ -77,7 +77,7 @@ public class CodedResourcesTest {
         final List<Object> zones = hierarchy.getGrids().get(1).getZones().map(Zone::getIdentifier).toList();
         final MemoryCodedResource resource = createResource(zones);
         final CodedCoverage coverage = resource.read(resource.getDomain());
-        assertSame(resource.getDomain(), coverage.getGeometry());
+        assertSame(resource.getDomain(), coverage.getDomain());
     }
 
     /**
@@ -92,7 +92,7 @@ public class CodedResourcesTest {
         //query a level 0 zone, the 4 level 1 children are expected
         final Zone face = zoneAt(0, 5, 5);
         final CodedCoverage coverage = resource.read(DiscreteGlobalGridGeometry.unstructured(dggrs, List.of(face.getIdentifier()), null));
-        final List<Object> kept = ((DiscreteGlobalGridGeometry) coverage.getGeometry()).getZoneIds();
+        final List<Object> kept = ((DiscreteGlobalGridGeometry) coverage.getDomain()).getZoneIds();
         assertEquals(4, kept.size());
 
         final CodeIterator iterator = coverage.createIterator();

@@ -90,6 +90,15 @@ public non-sealed class DefaultNurbCurve extends AbstractGeometry implements Nur
         return domainEnd();
     }
 
+    /**
+     * Returns a copy of the weights of the control points, or {@code null} if they all are 1.
+     *
+     * @return the weights of the control points, or {@code null}.
+     */
+    public double[] getWeights() {
+        return (weights != null) ? weights.clone() : null;
+    }
+
     @Override
     public DataPoints getDataPoints() {
         return points;

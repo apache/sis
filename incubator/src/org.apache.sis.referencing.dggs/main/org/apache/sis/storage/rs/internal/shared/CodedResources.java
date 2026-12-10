@@ -18,11 +18,13 @@ package org.apache.sis.storage.rs.internal.shared;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.apache.sis.coverage.Domain;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.util.FactoryException;
 import org.opengis.util.GenericName;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.DisjointExtentException;
+import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.IllegalGridGeometryException;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
 import org.apache.sis.referencing.rs.ReferenceSystems;
@@ -96,14 +98,18 @@ public final class CodedResources {
      * @throws NoSuchDataException if the query does not intersect the resource geometry
      * @throws DataStoreException if the query can not be aligned
      */
-    public static CodedGeometry align(CodedResource resource, CodedGeometry query) throws DataStoreException {
-        final CodedGeometry base = selectGeometry(resource, query);
-        try {
-            return base.derive().subgrid(query).build();
-        } catch (DisjointExtentException ex) {
-            throw new NoSuchDataException(ex.getMessage(), ex);
-        } catch (IllegalGridGeometryException ex) {
-            throw new DataStoreException(ex.getMessage(), ex);
+    public static CodedGeometry align(CodedResource resource, Domain query) throws DataStoreException {
+        if (query instanceof CodedGeometry cg) {
+            final CodedGeometry base = selectGeometry(resource, cg);
+            try {
+                return base.derive().subgrid(cg).build();
+            } catch (DisjointExtentException ex) {
+                throw new NoSuchDataException(ex.getMessage(), ex);
+            } catch (IllegalGridGeometryException ex) {
+                throw new DataStoreException(ex.getMessage(), ex);
+            }
+        } else {
+            throw new DataStoreException("Domain type " + query.getClass().getName() + " not supported yet");
         }
     }
 

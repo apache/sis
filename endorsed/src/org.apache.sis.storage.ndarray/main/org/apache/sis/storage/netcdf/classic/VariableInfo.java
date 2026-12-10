@@ -27,15 +27,13 @@ import java.util.regex.Matcher;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.time.format.DateTimeParseException;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.CDM;      // idem
-import ucar.nc2.constants._Coordinate;
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.DataStoreContentException;
 import org.apache.sis.storage.ndarray.AttributeNames;
+import org.apache.sis.storage.ndarray.base.CF;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.ndarray.base.DataType;
 import org.apache.sis.storage.ndarray.base.Dimension;
@@ -74,10 +72,10 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
      * javadoc, in same order.
      */
     private static final String[] DESCRIPTION_ATTRIBUTES = {
-        CDM.LONG_NAME,
-        CDM.DESCRIPTION,
-        CDM.TITLE,
-        CF.STANDARD_NAME
+        CF.long_name,
+        CF.description,
+        AttributeNames.TITLE,
+        CF.standard_name
     };
 
     /**
@@ -201,7 +199,7 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
         this.dimensions     = dimensions;
         this.attributes     = attributes;
         this.attributeNames = attributeNames;
-        final Object isUnsigned = getAttributeValue(CDM.UNSIGNED, "_unsigned");
+        final Object isUnsigned = getAttributeValue(CF._Unsigned, "_unsigned");
         if (isUnsigned instanceof String) {
             dataType = dataType.unsigned(Boolean.parseBoolean((String) isUnsigned));
         }
@@ -257,7 +255,7 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
                  * instead of the variable name when determining if the variable is a coordinate system axis.
                  * "_CoordinateVariableAlias" seems to be a legacy attribute name for the same purpose.
                  */
-                Object value = getAttributeValue(_Coordinate.AliasForDimension, "_coordinatealiasfordimension");
+                Object value = getAttributeValue(CF._CoordinateAliasForDimension, "_coordinatealiasfordimension");
                 if (value == null) {
                     value = getAttributeValue("_CoordinateVariableAlias", "_coordinatevariablealias");
                     if (value == null) {
@@ -408,7 +406,7 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
      */
     @Override
     protected String getUnitsString() {
-        return getAttributeAsString(CDM.UNITS);
+        return getAttributeAsString(CF.units);
     }
 
     /**
@@ -494,9 +492,9 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
      */
     @Override
     protected String getAxisType() {
-        Object value = getAttributeValue(_Coordinate.AxisType, "_coordinateaxistype");
+        Object value = getAttributeValue(CF._CoordinateAxisType, "_coordinateaxistype");
         if (value == null) {
-            value = getAttributeValue(CF.AXIS);
+            value = getAttributeValue(CF.axis);
         }
         return (value != null) ? value.toString() : null;
     }
@@ -505,7 +503,7 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
      * Returns the names of variables to use as axes for this variable, or an empty array if none.
      */
     final CharSequence[] getCoordinateVariables() {
-        return CharSequences.split(getAttributeAsString(CF.COORDINATES), ' ');
+        return CharSequences.split(getAttributeAsString(CF.coordinates), ' ');
     }
 
     /**
@@ -591,8 +589,8 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
 
     /**
      * Returns the value of the given attribute, or {@code null} if none.
-     * This method does not search the lower-case variant of the given name because the argument given to this method
-     * is usually a hard-coded value from {@link CF} or {@link CDM} conventions, which are already in lower-cases.
+     * This method does not search the lower-case variant of the given name because the argument is usually a
+     * hard-coded value from <abbr>CF</abbr> or <abbr>CDM</abbr> conventions, which are already in lower-cases.
      *
      * <p>All other {@code getAttributeFoo(…)} methods in this class or parent class ultimately invoke this method.
      * This provides a single point to override if the functionality needs to be extended.</p>

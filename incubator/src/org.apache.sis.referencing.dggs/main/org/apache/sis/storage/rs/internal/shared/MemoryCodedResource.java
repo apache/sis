@@ -56,14 +56,14 @@ public final class MemoryCodedResource extends AbstractResource implements Coded
 
     @Override
     public CodedGeometry getDomain() {
-        return coverage.getGeometry();
+        return coverage.getDomain();
     }
 
     @Override
     public CodedCoverage read(CodedGeometry geometry, int... range) throws DataStoreException {
         geometry = CodedResources.align(this, geometry);
         CodedCoverage result = coverage;
-        if (!geometry.equals(coverage.getGeometry())) {
+        if (!geometry.equals(coverage.getDomain())) {
             //view restricted to the requested cells
             try {
                 result = new ResampledCodedCoverage(name, coverage, geometry);
