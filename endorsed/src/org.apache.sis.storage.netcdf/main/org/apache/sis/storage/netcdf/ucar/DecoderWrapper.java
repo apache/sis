@@ -28,7 +28,6 @@ import java.time.temporal.Temporal;
 import ucar.nc2.Group;
 import ucar.nc2.Attribute;
 import ucar.nc2.NetcdfFile;
-import ucar.nc2.NetcdfFiles;
 import ucar.nc2.dataset.DatasetUrl;
 import ucar.nc2.dataset.NetcdfDataset;
 import ucar.nc2.dataset.NetcdfDatasets;
@@ -67,9 +66,10 @@ import org.apache.sis.setup.GeometryLibrary;
 
 
 /**
- * Provides netCDF decoding services based on the netCDF library.
+ * Provides netCDF decoding services based on the <abbr>UCAR</abbr> netCDF library.
  *
  * @author  Martin Desruisseaux (Geomatys)
+ * @author  Quentin Bialota (Geomatys)
  */
 public final class DecoderWrapper extends Decoder implements CancelTask {
     /**
@@ -129,71 +129,47 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     private boolean done;
 
     /**
-     * Creates a new decoder for the given netCDF file. While this constructor accepts arbitrary
-     * {@link NetcdfFile} instance, the {@link NetcdfDataset} subclass is necessary in order to
-     * get coordinate system information.
+     * Creates a new decoder for the given path, filename or netCDF file.
+     * This method accepts arguments of the following types:
      *
-     * @param geomlib    the library for geometric objects, or {@code null} for the default.
-     * @param file       the netCDF file from which to read data.
-     * @param listeners  where to send the warnings.
-     */
-    public DecoderWrapper(final NetcdfFile file, final GeometryLibrary geomlib, final StoreListeners listeners) {
-        super(geomlib, listeners);
-        this.file = file;
-        groups = new Group[1];
-        initialize();
-    }
-
-    /**
-     * Creates a new decoder for the given filename.
+     * <ul>
+     *   <li>{@link NetcdfDataset} for a file already opened with the <abbr>UCAR</abbr> library.</li>
+     *   <li>{@link NetcdfFile} also accepted, but information about coordinate system will be missing.</li>
+     *   <li>{@link Path} for a file on any file system.</li>
+     *   <li>{@link String} for a filename or <abbr>URL</abbr> using a protocol recognized by <abbr>UCAR</abbr>.</li>
+     * </ul>
      *
+     * The {@link Path} argument can be used for paths that the UCAR library cannot open by itself,
+     * for example paths on S3 storage.
+     * The bytes are read through the Java <abbr>NIO</abbr> channel provided by the path file system.
+     *
+     * @param  input      the netCDF file, filename or path from which to read data.
      * @param  geomlib    the library for geometric objects, or {@code null} for the default.
-     * @param  filename   the name of the netCDF file from which to read data.
      * @param  listeners  where to send the warnings.
+     * @throws ClassCastException if the given input is not an instance of one of the types listed above.
      * @throws IOException if an error occurred while opening the netCDF file.
      */
     @SuppressWarnings("LeakingThisInConstructor")
-    public DecoderWrapper(final String filename, final GeometryLibrary geomlib, final StoreListeners listeners)
+    public DecoderWrapper(final Object input, final GeometryLibrary geomlib, final StoreListeners listeners)
             throws IOException
     {
         super(geomlib, listeners);
-        final DatasetUrl url = DatasetUrl.findDatasetUrl(filename);
-        /*
-         * It is important to specify only the `CoordSystems` enhancement. In particular the `ConvertUnsigned`
-         * enhancement shall NOT be enabled because it causes the use of integer types twice bigger than needed
-         * (e.g. `int` instead of `short`).
-         */
-        file = NetcdfDatasets.openDataset(url, Set.of(NetcdfDataset.Enhance.CoordSystems), -1, this, null);
-        groups = new Group[1];
-        initialize();
-    }
-
-    /**
-     * Creates a new decoder for the given path. This constructor is used for paths
-     * that the UCAR library cannot open by itself, for example paths on S3 storage.
-     * The bytes are read through the Java NIO channel provided by the path file system.
-     *
-     * @param  path       the netCDF file from which to read data.
-     * @param  geomlib    the library for geometric objects, or {@code null} for the default.
-     * @param  listeners  where to send the warnings.
-     * @throws IOException if an error occurred while opening the netCDF file.
-     */
-    @SuppressWarnings("LeakingThisInConstructor")
-    public DecoderWrapper(final Path path, final GeometryLibrary geomlib, final StoreListeners listeners)
-            throws IOException
-    {
-        super(geomlib, listeners);
-        final var raf = new ChannelRandomAccessFile(path);
-        try {
-            /*
-             * Same enhancement as in the constructor expecting a filename.
-             * See the comment in that constructor for more details.
-             */
-            file = NetcdfDatasets.enhance(NetcdfFiles.open(raf, raf.getLocation(), this, null),
-                                          Set.of(NetcdfDataset.Enhance.CoordSystems), this);
-        } catch (IOException | RuntimeException e) {
-            raf.close();
-            throw e;
+        if (input instanceof NetcdfFile) {
+            file = (NetcdfFile) input;
+        } else {
+            final Path previous = AccessFileProvider.opening(input);
+            try {
+                final var filename = input.toString();
+                final DatasetUrl url = DatasetUrl.findDatasetUrl(filename);
+                /*
+                 * It is important to specify only the `CoordSystems` enhancement. In particular the `ConvertUnsigned`
+                 * enhancement shall NOT be enabled because it causes the use of integer types twice bigger than needed
+                 * (e.g. `int` instead of `short`).
+                 */
+                file = NetcdfDatasets.openDataset(url, Set.of(NetcdfDataset.Enhance.CoordSystems), -1, this, null);
+            } finally {
+                AccessFileProvider.restore(previous);
+            }
         }
         groups = new Group[1];
         initialize();
@@ -500,7 +476,7 @@ public final class DecoderWrapper extends Decoder implements CancelTask {
     }
 
     /**
-     * Returns the set of features found by UCAR, or {@code null} if none.
+     * Returns the set of features found by <abbr>UCAR</abbr>, or {@code null} if none.
      * May be an instance of {@link FeatureDataset} or {@link GridDataset} among others.
      *
      * <p>Note that invoking this method may be costly. It seems that the UCAR library

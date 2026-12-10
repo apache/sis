@@ -24,13 +24,13 @@ import java.util.LinkedHashSet;
 import java.util.regex.Pattern;
 import java.util.function.Function;
 import java.awt.Color;
-import ucar.nc2.constants.CF;
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
 import org.opengis.referencing.crs.ProjectedCRS;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.storage.ndarray.AttributeNames;
+import org.apache.sis.storage.ndarray.base.CF;
 import org.apache.sis.storage.ndarray.base.Convention;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.ndarray.base.Variable;
@@ -391,8 +391,8 @@ public final class GCOM_C extends Convention {
             return super.projection(node);
         }
         final var definition = new HashMap<String, Object>(4);
-        definition.put(CF.GRID_MAPPING_NAME, method);
-        definition.put(CONVERSION_NAME, name);
+        definition.put(CF.grid_mapping_name, method);
+        definition.put(CF.conversion_name, name);
         return definition;
     }
 

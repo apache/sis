@@ -23,8 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.ServiceLoader;
 import java.util.function.Function;
 import java.awt.Color;
-import ucar.nc2.constants.CDM;      // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.CF;       // idem
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
 import org.opengis.referencing.crs.ProjectedCRS;
@@ -45,7 +43,7 @@ import org.apache.sis.system.Reflect;
 
 
 /**
- * Extends the CF-Conventions with some conventions particular to a data producer.
+ * Extends the <abbr>CF</abbr>-Conventions with some conventions particular to a data producer.
  * By default, Apache SIS netCDF reader applies the <a href="http://cfconventions.org">CF conventions</a>.
  * But some data producers does not provides all necessary information for allowing Apache SIS to read the
  * netCDF file. Some information may be missing because considered implicit by the data producer.
@@ -102,9 +100,9 @@ public class Convention {
      * @see #validRange(Variable)
      */
     private static final String[] RANGE_ATTRIBUTES = {
-        CDM.VALID_RANGE,    // Expected "reasonable" range for variable.
-        "actual_range",     // Actual data range for variable.
-        "valid_min",        // Fallback if "valid_range" is not specified.
+        CF.valid_range,         // Expected "reasonable" range for variable.
+        "actual_range",         // Actual data range for variable.
+        "valid_min",            // Fallback if "valid_range" is not specified.
         "valid_max"
     };
 
@@ -113,8 +111,8 @@ public class Convention {
      * map returned by {@link #nodataValues(Variable)}. The main bit is bit #0, which identifies the background value.
      */
     private static final String[] NODATA_ATTRIBUTES = {
-        CDM.FILL_VALUE,         // Must be at index i=0 in order to get (1 << i) == PAD_VALUE_MASK.
-        CDM.MISSING_VALUE       // Must be at index i=1 in order to get (1 << i) == MISSING_VALUE_MASK.
+        CF._FillValue,         // Must be at index i=0 in order to get (1 << i) == PAD_VALUE_MASK.
+        CF.missing_value       // Must be at index i=1 in order to get (1 << i) == MISSING_VALUE_MASK.
     };
 
     /**
@@ -277,7 +275,7 @@ public class Convention {
      * This happen for example if a netCDF file defines two grids for the same dimensions.
      * The order in returned array will be the axis order in the Coordinate Reference System.
      *
-     * <p>This information is normally provided by the {@value ucar.nc2.constants.CF#COORDINATES} attribute,
+     * <p>This information is normally provided by the {@value CF#coordinates} attribute,
      * which is processed by the UCAR library (which is why we do not read this attribute ourselves here).
      * This method is provided as a fallback when no such attribute is found.
      * The default implementation returns {@code null}.</p>
@@ -385,9 +383,9 @@ public class Convention {
      * For each string in the set, {@link Decoder#findNode(String)} is invoked and the return value
      * (if non-null) is given to {@link #projection(Node)} until a non-null map is obtained.
      *
-     * <p>The default implementation returns the value of {@link CF#GRID_MAPPING} attribute, or an empty set
-     * if the given variable does not contain that attribute. Subclasses may override for example if grid
-     * mapping information are hard-coded in a particular node for a specific product.</p>
+     * <p>The default implementation returns the value of {@link CF#grid_mapping} attribute,
+     * or an empty set if the given variable does not contain that attribute. Subclasses may override
+     * for example if grid mapping information are hard-coded in a particular node for a specific product.</p>
      *
      * <h4>API note</h4>
      * This method name is singular because even if a set is returned, in the end only one value is used.
@@ -396,16 +394,9 @@ public class Convention {
      * @return name of nodes that may contain the grid mapping, or an empty set if none.
      */
     public Set<String> nameOfMappingNode(final Variable data) {
-        final String mapping = data.getAttributeAsString(CF.GRID_MAPPING);
+        final String mapping = data.getAttributeAsString(CF.grid_mapping);
         return (mapping != null) ? Set.of(mapping) : Set.of();
     }
-
-    /**
-     * The {@value} attribute name from CF-convention, defined here because not yet provided in {@link CF}.
-     * Associated value shall be an instance of {@link Number}. This field may be removed in a future SIS
-     * version if this constant become defined in {@link ucar.nc2.constants}.
-     */
-    protected static final String LONGITUDE_OF_PRIME_MERIDIAN = "longitude_of_prime_meridian";
 
     /**
      * Suffix of all attribute names used for CRS component names.
@@ -413,33 +404,11 @@ public class Convention {
     static final String NAME_SUFFIX = "_name";
 
     /**
-     * The {@value} attribute name from CF-convention, defined here because not yet provided in {@link CF}.
-     * Associated value shall be an instance of {@link String}. This field may be removed in a future SIS
-     * version if this constant become defined in {@link ucar.nc2.constants}.
-     */
-    protected static final String ELLIPSOID_NAME      = "reference_ellipsoid_name",
-                                  PRIME_MERIDIAN_NAME = "prime_meridian_name",
-                                  GEODETIC_DATUM_NAME = "horizontal_datum_name",
-                                  GEOGRAPHIC_CRS_NAME = "geographic_crs_name",
-                                  PROJECTED_CRS_NAME  = "projected_crs_name";
-
-    /**
-     * The {@value} attribute name, not yet part of CF-convention.
-     */
-    protected static final String CONVERSION_NAME = "conversion_name";
-
-    /**
-     * The {@value} attribute name from CF-convention, defined here because not yet provided in {@link CF}.
-     * Associated value shall be an instance of {@link BursaWolfParameters}.
-     */
-    protected static final String TOWGS84 = "towgs84";
-
-    /**
      * Returns the map projection defined by the given node. The given {@code node} argument is one of the nodes
-     * named by {@link #nameOfMappingNode(Variable)} (typically a variable referenced by {@value CF#GRID_MAPPING}
+     * named by {@link #nameOfMappingNode(Variable)} (typically a variable referenced by {@value CF#grid_mapping}
      * attribute on the data variable), or if no grid mapping attribute is found {@code node} may be directly the
      * data variable (not a CF-compliant approach, but found in practice). If non-null, the returned map contains
-     * the following information ({@value CF#GRID_MAPPING_NAME} is mandatory, all other entries are optional):
+     * the following information ({@value CF#grid_mapping_name} is mandatory, all other entries are optional):
      *
      * <table class="sis">
      *   <caption>Content of the returned map</caption>
@@ -448,7 +417,7 @@ public class Convention {
      *     <th>Value type</th>
      *     <th>Description</th>
      *   </tr><tr>
-     *     <td>{@value CF#GRID_MAPPING_NAME}</td>
+     *     <td>{@value CF#grid_mapping_name}</td>
      *     <td>{@link String}</td>
      *     <td>Operation method name <strong>(mandatory)</strong></td>
      *   </tr><tr>
@@ -456,7 +425,7 @@ public class Convention {
      *     <td>{@link String}</td>
      *     <td>Name of a component (datum, base CRS, …)</td>
      *   </tr><tr>
-     *     <td>{@value #LONGITUDE_OF_PRIME_MERIDIAN}</td>
+     *     <td>{@value CF#longitude_of_prime_meridian}</td>
      *     <td>{@link Number}</td>
      *     <td>Value in degrees relative to reference meridian.</td>
      *   </tr><tr>
@@ -464,11 +433,11 @@ public class Convention {
      *     <td>{@link Number} or {@code double[]}</td>
      *     <td>Map projection parameter values</td>
      *   </tr><tr>
-     *     <td>{@value CF#SEMI_MAJOR_AXIS} and {@value CF#SEMI_MINOR_AXIS}</td>
+     *     <td>{@value CF#semi_major_axis} and {@value CF#semi_minor_axis}</td>
      *     <td>{@link Number}</td>
      *     <td>Ellipsoid axis lengths.</td>
      *   </tr><tr>
-     *     <td>{@value #TOWGS84}</td>
+     *     <td>{@value CF#towgs84}</td>
      *     <td>{@link BursaWolfParameters}</td>
      *     <td>Datum shift information.</td>
      *   </tr>
@@ -476,35 +445,35 @@ public class Convention {
      *
      * The returned map must be modifiable for allowing callers to modify its content.
      *
-     * @param  node  the {@value CF#GRID_MAPPING} variable (preferred) or the data variable (as a fallback) from which to read attributes.
+     * @param  node  the {@value CF#grid_mapping} variable (preferred) or the data variable (as a fallback) from which to read attributes.
      * @return the map projection definition as a modifiable map, or {@code null} if none.
      *
      * @see <a href="http://cfconventions.org/cf-conventions/cf-conventions.html#grid-mappings-and-projections">CF-conventions</a>
      */
     public Map<String, Object> projection(final Node node) {
-        final String method = node.getAttributeAsString(CF.GRID_MAPPING_NAME);
+        final String method = node.getAttributeAsString(CF.grid_mapping_name);
         if (method == null) {
             return null;
         }
         final var definition = new LinkedHashMap<String, Object>();
-        definition.put(CF.GRID_MAPPING_NAME, method);
+        definition.put(CF.grid_mapping_name, method);
         for (final String name : node.getAttributeNames()) try {
             final String nameLC = name.toLowerCase(Decoder.DATA_LOCALE);
             Object value;
             switch (nameLC) {
-                case CF.GRID_MAPPING_NAME: {
+                case CF.grid_mapping_name: {
                     // Already stored.
                     continue;
                 }
-                case CF.SEMI_MAJOR_AXIS:
-                case CF.SEMI_MINOR_AXIS:
-                case CF.INVERSE_FLATTENING:
-                case LONGITUDE_OF_PRIME_MERIDIAN: {
+                case CF.semi_major_axis:
+                case CF.semi_minor_axis:
+                case CF.inverse_flattening:
+                case CF.longitude_of_prime_meridian: {
                     value = node.getAttributeAsNumber(name);
                     if (value == null) continue;
                     break;
                 }
-                case TOWGS84: {
+                case CF.towgs84: {
                     /*
                      * Conversion to WGS 84 datum may be specified as Bursa-Wolf parameters. Encoding this information
                      * with the CRS is deprecated (the hard-coded WGS84 target datum is not always suitable) but still
@@ -652,8 +621,8 @@ public class Convention {
                  * if the type of the range is equal to the type of the scale, and the type of the
                  * data is not wider, then assume that the minimum and maximum are real values.
                  */
-                final Class<?> scaleType  = data.getAttributeType(CDM.SCALE_FACTOR);
-                final Class<?> offsetType = data.getAttributeType(CDM.ADD_OFFSET);
+                final Class<?> scaleType  = data.getAttributeType(CF.scale_factor);
+                final Class<?> offsetType = data.getAttributeType(CF.add_offset);
                 if ((scaleType != null || offsetType != null)
                         && !rangeType.isNarrowerThan(NumberType.forNumberClasses(scaleType, offsetType))
                         && !data.getDataType().number.isWiderThan(rangeType))
@@ -760,8 +729,8 @@ public class Convention {
          * a "packed" variable. Otherwise the transfer function is the identity transform.
          */
         final var tr = new TransferFunction();
-        final double scale  = data.getAttributeAsDouble(CDM.SCALE_FACTOR);
-        final double offset = data.getAttributeAsDouble(CDM.ADD_OFFSET);
+        final double scale  = data.getAttributeAsDouble(CF.scale_factor);
+        final double offset = data.getAttributeAsDouble(CF.add_offset);
         if (!Double.isNaN(scale))  tr.setScale (scale);
         if (!Double.isNaN(offset)) tr.setOffset(offset);
         return tr;

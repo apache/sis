@@ -24,8 +24,6 @@ import java.util.regex.Pattern;
 import java.lang.reflect.Array;
 import java.io.IOException;
 import java.time.Instant;
-import ucar.nc2.constants.CDM;      // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.CF;       // idem
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
 import org.opengis.referencing.operation.Matrix;
@@ -316,7 +314,7 @@ public abstract class Variable extends Node {
      * @see RasterResource#identifier
      */
     public final String getStandardName() {
-        final String name = getAttributeAsString(CF.STANDARD_NAME);
+        final String name = getAttributeAsString(CF.standard_name);
         return (name != null) ? name : getName();
     }
 
@@ -425,9 +423,9 @@ public abstract class Variable extends Node {
                 return convention.transferFunction(this).isIdentity();
             }
             // Shortcut for common case.
-            Number c = getAttributeAsNumber(CDM.SCALE_FACTOR);
+            Number c = getAttributeAsNumber(CF.scale_factor);
             if (c == null || c.doubleValue() == 1) {
-                c = getAttributeAsNumber(CDM.ADD_OFFSET);
+                c = getAttributeAsNumber(CF.add_offset);
                 return c == null || c.doubleValue() == 0;
             }
         }
@@ -457,7 +455,7 @@ public abstract class Variable extends Node {
         if (role == null) {
             final String name = getName();
             for (final Variable variable : decoder.getVariables()) {
-                if (name.equalsIgnoreCase(variable.getAttributeAsString(CF.BOUNDS))) {
+                if (name.equalsIgnoreCase(variable.getAttributeAsString(CF.bounds))) {
                     role = VariableRole.BOUNDS;
                     return role;
                 }

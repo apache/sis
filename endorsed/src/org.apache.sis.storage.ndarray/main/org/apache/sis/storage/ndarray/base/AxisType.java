@@ -18,7 +18,6 @@ package org.apache.sis.storage.ndarray.base;
 
 import java.util.Map;
 import java.util.HashMap;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
 import javax.measure.Unit;
 import org.opengis.referencing.cs.AxisDirection;
 import org.apache.sis.referencing.internal.shared.AxisDirections;
@@ -134,7 +133,7 @@ public enum AxisType {
         Character abbreviation = abbreviation(axis.getAxisType());
         if (isNullOrAmbiguous(abbreviation)) {
             Character fallback = abbreviation;
-            abbreviation = abbreviation(axis.getAttributeAsString(CF.STANDARD_NAME));    // No fallback on variable name.
+            abbreviation = abbreviation(axis.getAttributeAsString(CF.standard_name));  // No fallback on variable name.
             if (fallback == null) fallback = abbreviation;
             /*
              * If the abbreviation is still unknown, look at the "long_name", "description" or "title" attribute. Those

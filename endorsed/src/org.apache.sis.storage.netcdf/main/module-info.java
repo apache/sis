@@ -27,12 +27,16 @@
  */
 module org.apache.sis.storage.netcdf {
     requires transitive org.apache.sis.storage.ndarray;
-    requires static cdm.core;
-    requires static udunits;
-    requires static com.google.common;
+
+    requires udunits;
+    requires cdm.core;              // UCAR netCDF library.
+    requires com.google.common;     // Appears in UCAR's public API that we invoke.
 
     provides org.apache.sis.storage.DataStoreProvider
         with org.apache.sis.storage.netcdf.NetcdfStoreProvider;
+
+    provides ucar.unidata.io.spi.RandomAccessFileProvider
+        with org.apache.sis.storage.netcdf.ucar.AccessFileProvider;
 
     exports org.apache.sis.storage.netcdf;
 

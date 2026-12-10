@@ -23,8 +23,6 @@ import java.util.HashMap;
 import java.util.Arrays;
 import java.util.OptionalLong;
 import java.io.IOException;
-import ucar.nc2.constants.CDM;      // String constants are copied by the compiler with no UCAR reference left.
-import ucar.nc2.constants.CF;       // idem
 import javax.measure.Unit;
 import javax.measure.UnitConverter;
 import javax.measure.IncommensurableException;
@@ -69,6 +67,11 @@ import org.apache.sis.pending.jdk.JDK18;
  * @see Grid#getAxes(Decoder)
  */
 public final class Axis extends NamedElement {
+    /**
+     * The {@value} value of the {@value CF#positive} attribute for axes with values increasing downward.
+     */
+    public static final String POSITIVE_DOWN = "down";
+
     /**
      * The abbreviation, also used as a way to identify the axis type.
      * This is a controlled vocabulary: if any abbreviation is changed,
@@ -246,7 +249,7 @@ public final class Axis extends NamedElement {
          * Following operation must be done before mainDimensionFirst(…) is invoked, otherwise the order
          * of elements in `gridSizes` would not be okay anymore.
          */
-        if (coordinates.getAttributeType(CDM.FILL_VALUE) != null) {
+        if (coordinates.getAttributeType(CF._FillValue) != null) {
             final int page = getSizeProduct(1);            // Must exclude first dimension from computation.
             final Vector data = coordinates.read();
             int n = data.size();
@@ -567,7 +570,7 @@ public final class Axis extends NamedElement {
         final var properties = new HashMap<String, Object>(4);
         properties.put(CoordinateSystemAxis.NAME_KEY, name);                        // Intentionally no namespace.
         final var aliases = new ArrayList<GenericName>(2);
-        final String standardName = coordinates.getAttributeAsString(CF.STANDARD_NAME);
+        final String standardName = coordinates.getAttributeAsString(CF.standard_name);
         if (standardName != null) {
             final var std = new NamedIdentifier(Citations.NETCDF, standardName);
             if (standardName.equals(name)) {
@@ -580,7 +583,7 @@ public final class Axis extends NamedElement {
          * The long name is stored as an optional description of the primary name.
          * It is also stored as an alias if not redundant with other names.
          */
-        final String alt = coordinates.getAttributeAsString(CDM.LONG_NAME);
+        final String alt = coordinates.getAttributeAsString(CF.long_name);
         if (alt != null && !similar(alt, name)) {
             properties.put(org.apache.sis.referencing.ImmutableIdentifier.DESCRIPTION_KEY, alt);   // Description associated with primary name.
             if (!similar(alt, standardName)) {

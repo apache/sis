@@ -31,7 +31,6 @@ import java.time.ZoneOffset;
 import java.time.temporal.Temporal;
 import java.io.IOException;
 import java.nio.file.Path;
-import ucar.nc2.constants.CF;       // String constants are copied by the compiler with no UCAR reference left.
 import org.opengis.util.NameSpace;
 import org.opengis.referencing.datum.Datum;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
@@ -411,7 +410,7 @@ public abstract class Decoder extends ReferencingFactoryContainer {
      * @throws DataStoreException if a logical error occurred.
      */
     public DiscreteSampling[] getDiscreteSampling(final DataStore lock) throws IOException, DataStoreException {
-        final String type = stringValue(CF.FEATURE_TYPE);
+        final String type = stringValue(CF.featureType);
         if (type == null || type.equalsIgnoreCase(FeatureSet.TRAJECTORY)) try {
             return FeatureSet.create(this, lock);
         } catch (IllegalArgumentException | ArithmeticException e) {

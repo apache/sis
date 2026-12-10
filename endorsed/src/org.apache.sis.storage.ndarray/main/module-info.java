@@ -31,7 +31,6 @@
  */
 module org.apache.sis.storage.ndarray {
     requires transitive org.apache.sis.storage;
-    requires static cdm.core;   // We use only constants inlined by the compiler.
 
     uses org.apache.sis.storage.ndarray.base.Convention;
 
