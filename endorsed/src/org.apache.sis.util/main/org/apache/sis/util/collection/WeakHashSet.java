@@ -137,7 +137,7 @@ public class WeakHashSet<E> extends AbstractSet<E> implements CheckedContainer<E
     @SuppressWarnings({"rawtypes", "unchecked"})    // Generic array creation.
     public WeakHashSet(final Class<E> type) {
         elementType            = type;
-        mayContainArrays       = type.isArray() || type.equals(Object.class);
+        mayContainArrays       = type.isArray() || (type == Object.class);
         lastTimeNormalCapacity = System.nanoTime();
         table = new WeakHashSet.Entry[MIN_CAPACITY];
     }

@@ -70,7 +70,7 @@ public final class Classes {
      * from {@link Object}. Only no-argument methods having a non-void return value need to be
      * declared in this list.
      *
-     * <p>Note that testing {@code type.getDeclaringClass().equals(Object.class)}
+     * <p>Note that testing {@code type.getDeclaringClass() == Object.class}
      * is not sufficient because those methods may be overridden in subclasses.</p>
      */
     private static final String[] EXCLUDES = {

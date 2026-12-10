@@ -125,10 +125,10 @@ final class CacheKey<T> {
         }
         if (obj instanceof CacheKey<?>) {
             final CacheKey<?> that = (CacheKey<?>) obj;
-            return type.equals(that.type) &&
-                   key .equals(that.key)  &&
-                   Objects.equals(ext,  that.ext)  &&
-                    Arrays.equals(area, that.area);
+            return type == that.type &&
+                   key.equals(that.key) &&
+                   Objects.equals(ext, that.ext) &&
+                   Arrays.equals(area, that.area);
         }
         return false;
     }

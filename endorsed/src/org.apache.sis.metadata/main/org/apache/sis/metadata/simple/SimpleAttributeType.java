@@ -136,6 +136,8 @@ public final class SimpleAttributeType<V> implements AttributeType<V>, Type, Ser
 
     /**
      * Unsupported operation.
+     *
+     * @return never returned.
      */
     @Override
     public Attribute<V> newInstance() {
@@ -164,8 +166,8 @@ public final class SimpleAttributeType<V> implements AttributeType<V>, Type, Ser
             return true;
         }
         if (object instanceof SimpleAttributeType) {
-            final SimpleAttributeType<?> other = (SimpleAttributeType<?>) object;
-            return name.equals(other.name) && valueClass.equals(other.valueClass);
+            final var other = (SimpleAttributeType<?>) object;
+            return name.equals(other.name) && valueClass == other.valueClass;
         }
         return false;
     }

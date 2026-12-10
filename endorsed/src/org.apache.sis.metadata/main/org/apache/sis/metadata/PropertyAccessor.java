@@ -861,7 +861,7 @@ class PropertyAccessor {
                 }
                 if (MetadataStandard.IMPLEMENTATION_CAN_ALTER_API) try {
                     final Method specific = metadata.getClass().getMethod(method.getName(), method.getParameterTypes());
-                    if (method.getReturnType().equals(specific.getReturnType())) {
+                    if (method.getReturnType() == specific.getReturnType()) {
                         return specific.invoke(metadata, (Object[]) null);
                     }
                 } catch (NoSuchMethodException ex) {

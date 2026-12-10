@@ -267,7 +267,7 @@ public final class AllMetadataTest extends PropertyConsistencyCheck {
      */
     @Override
     protected Class<?> getWrapperFor(final Class<?> type) throws ClassNotFoundException {
-        if (type.equals(org.opengis.metadata.Metadata.class)) {
+        if (type == org.opengis.metadata.Metadata.class) {
             /*
              * We don't have adapter for Metadata, since it is the root element.
              * We explicitly exclude it for avoiding confusion with PropertyType,

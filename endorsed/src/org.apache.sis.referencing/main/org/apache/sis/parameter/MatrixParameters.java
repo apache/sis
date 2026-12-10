@@ -938,9 +938,9 @@ public class MatrixParameters<E> implements CheckedContainer<E>, Serializable {
         }
         if (other.getClass() == getClass()) {
             final var that = (MatrixParameters<?>) other;
-            return elementType.equals(that.elementType) &&
-                   prefix     .equals(that.prefix)      &&
-                   separator  .equals(that.separator)   &&
+            return elementType == that.elementType    &&
+                   prefix     .equals(that.prefix)    &&
+                   separator  .equals(that.separator) &&
                    Arrays.equals(dimensions, that.dimensions);
         }
         return false;
