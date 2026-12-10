@@ -46,11 +46,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.storage.DataStoreTestCase;
 import org.apache.sis.storage.ndarray.MetadataReaderTest;
+import static org.apache.sis.test.Assertions.assertSingleton;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.test.dataset.TestData;
 import static org.apache.sis.feature.Assertions.assertExtentEquals;
-import static org.apache.sis.test.Assertions.assertSingleton;
 
 
 /**

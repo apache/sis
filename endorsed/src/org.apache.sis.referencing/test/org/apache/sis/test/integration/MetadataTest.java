@@ -38,7 +38,6 @@ import org.opengis.metadata.maintenance.*;
 import org.opengis.metadata.spatial.GeometricObjectType;
 import org.opengis.referencing.cs.AxisDirection;
 import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.*;
 import org.apache.sis.metadata.iso.citation.*;
 import org.apache.sis.metadata.iso.constraint.*;
@@ -74,6 +73,9 @@ import org.apache.sis.xml.test.TestCase;
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.referencing.ObjectDomain;
 import org.opengis.referencing.datum.RealizationMethod;
+
+// Specific to the geoapi-4.0 branch:
+import org.apache.sis.measure.Quantities;
 
 
 /**

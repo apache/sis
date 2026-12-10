@@ -21,10 +21,8 @@ import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.ndarray.base.Decoder;
 
 // Test dependencies
-import org.apache.sis.storage.ndarray.base.GridTestCase;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.test.dataset.TestData;
+import org.apache.sis.storage.ndarray.base.GridTestCase;
 
 
 /**

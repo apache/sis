@@ -19,17 +19,18 @@ package org.apache.sis.storage.coverage;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAmount;
 import java.util.Optional;
-import org.apache.sis.geometries.GeometryType;
-import org.apache.sis.geometry.Envelopes;
-import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
-import org.apache.sis.metadata.iso.identification.DefaultResolution;
-import org.apache.sis.referencing.CommonCRS;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.geometries.GeometryType;
+import org.apache.sis.geometry.Envelopes;
+import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
+import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.internal.shared.TemporalAccessor;
+
 
 /**
  * Domain of a coverage whose locations are geometries.

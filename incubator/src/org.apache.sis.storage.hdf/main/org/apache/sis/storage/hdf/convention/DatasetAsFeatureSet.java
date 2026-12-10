@@ -57,8 +57,8 @@ import org.apache.sis.storage.hdf.datatype.DataType;
 import org.apache.sis.storage.hdf.message.DataspaceMessage;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
-import java.time.Instant;
 import java.util.HashMap;
+import java.time.Instant;
 import org.opengis.feature.AttributeType;
 import org.opengis.feature.Feature;
 import org.opengis.feature.FeatureType;

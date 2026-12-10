@@ -16,10 +16,10 @@
  */
 package org.apache.sis.storage.netcdf;
 
-import org.apache.sis.storage.ndarray.MultiDimensionalArrayStore;
 import org.apache.sis.storage.DataStoreProvider;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.StorageConnector;
+import org.apache.sis.storage.ndarray.MultiDimensionalArrayStore;
 
 
 /**

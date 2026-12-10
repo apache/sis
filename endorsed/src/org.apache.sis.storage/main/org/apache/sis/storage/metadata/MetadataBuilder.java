@@ -106,10 +106,12 @@ import org.apache.sis.pending.jdk.JDK21;
 import org.apache.sis.measure.Units;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import org.opengis.feature.FeatureType;
+
+// Specific to the geoapi-4.0 branch:
 import javax.measure.Quantity;
 import javax.measure.quantity.Angle;
 import javax.measure.quantity.Dimensionless;
-import org.opengis.feature.FeatureType;
 import org.apache.sis.measure.Quantities;
 
 

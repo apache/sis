@@ -38,7 +38,6 @@ import org.opengis.referencing.operation.CoordinateOperation;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.ImmutableIdentifier;
-import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.referencing.operation.MissingSourceDimensionsException;
 import org.apache.sis.referencing.operation.matrix.Matrix2;
 import org.apache.sis.referencing.operation.matrix.Matrix3;
@@ -48,7 +47,10 @@ import org.apache.sis.referencing.operation.matrix.MatrixSIS;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
 import org.apache.sis.referencing.operation.transform.WraparoundTransform;
 import org.apache.sis.referencing.internal.shared.ExtendedPrecisionMatrix;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.util.ComparisonMode;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
@@ -66,8 +68,6 @@ import static org.apache.sis.feature.Assertions.assertGridToCornerEquals;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.referencing.ObjectDomain;
-import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import static org.opengis.test.Assertions.assertAxisDirectionsEqual;
 import static org.apache.sis.feature.Assertions.assertExtentEquals;
 

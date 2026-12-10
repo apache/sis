@@ -27,8 +27,6 @@ import org.opengis.metadata.content.ContentInformation;
 import org.opengis.metadata.content.FeatureCatalogueDescription;
 import org.opengis.metadata.content.ImagingCondition;
 import org.opengis.metadata.content.ImageDescription;
-import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.DefaultIdentifier;
 import org.apache.sis.metadata.iso.DefaultMetadata;
 import org.apache.sis.metadata.iso.citation.DefaultCitation;
@@ -44,6 +42,10 @@ import static org.apache.sis.test.Assertions.assertSetEquals;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.metadata.content.CoverageDescription;
+
+// Specific to the geoapi-4.0 branch:
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 
 
 /**

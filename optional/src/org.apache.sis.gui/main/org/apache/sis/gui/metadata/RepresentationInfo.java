@@ -16,7 +16,6 @@
  */
 package org.apache.sis.gui.metadata;
 
-import javax.measure.Quantity;
 import org.opengis.metadata.Metadata;
 import org.opengis.metadata.spatial.Dimension;
 import org.opengis.metadata.spatial.SpatialRepresentation;
@@ -26,6 +25,9 @@ import org.apache.sis.referencing.IdentifiedObjects;
 import org.apache.sis.util.resources.Vocabulary;
 import org.apache.sis.util.iso.Types;
 import static org.apache.sis.util.collection.Containers.nonNull;
+
+// Specific to the geoapi-4.0 branch:
+import javax.measure.Quantity;
 
 
 /**

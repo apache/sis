@@ -29,6 +29,7 @@ import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.OperationNotFoundException;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.util.FactoryException;
+import org.opengis.metadata.identification.Resolution;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.geometry.Envelopes;
@@ -38,7 +39,6 @@ import org.apache.sis.storage.coverage.DomainExt;
 import org.apache.sis.storage.dggs.DiscreteGlobalGridGeometry;
 import org.apache.sis.storage.rs.internal.shared.CodeTransforms;
 import org.apache.sis.util.ArraysExt;
-import org.opengis.metadata.identification.Resolution;
 
 
 /**

@@ -75,7 +75,6 @@ import org.opengis.referencing.ReferenceSystem;
 import org.opengis.temporal.Period;
 import org.opengis.util.Record;
 import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.DefaultIdentifier;
 import org.apache.sis.metadata.iso.DefaultMetadata;
 import org.apache.sis.metadata.iso.DefaultMetadataScope;
@@ -86,7 +85,6 @@ import org.apache.sis.metadata.iso.citation.DefaultContact;
 import org.apache.sis.metadata.iso.citation.DefaultIndividual;
 import org.apache.sis.metadata.iso.citation.DefaultOnlineResource;
 import org.apache.sis.metadata.iso.citation.DefaultOrganisation;
-import org.apache.sis.metadata.iso.citation.DefaultResponsibility;
 import org.apache.sis.metadata.iso.citation.DefaultTelephone;
 import org.apache.sis.metadata.iso.constraint.DefaultConstraints;
 import org.apache.sis.metadata.iso.constraint.DefaultLegalConstraints;
@@ -138,6 +136,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
+// Specific to the geoapi-4.0 branch:
+import org.apache.sis.measure.Quantities;
+import org.apache.sis.metadata.iso.citation.DefaultResponsibility;
 
 
 /**

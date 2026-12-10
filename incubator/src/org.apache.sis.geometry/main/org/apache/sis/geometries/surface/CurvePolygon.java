@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import static org.opengis.annotation.Specification.ISO_19107;
 import org.opengis.annotation.UML;
-import org.opengis.geometry.coordinate.GriddedSurface;
 import org.apache.sis.geometries.Curve;
 import org.apache.sis.geometries.DataPoints;
 import org.apache.sis.geometries.GeometryType;
@@ -32,6 +31,9 @@ import org.apache.sis.geometries.Representation;
 import org.apache.sis.geometries.internal.shared.Centroids;
 import org.apache.sis.geometries.internal.shared.ConcatenatedDataPoints;
 import org.apache.sis.geometries.internal.shared.DefaultCurvePolygon;
+
+// Specific to the geoapi-4.0 branch:
+import org.opengis.geometry.coordinate.GriddedSurface;
 
 
 /**

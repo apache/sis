@@ -16,19 +16,21 @@
  */
 package org.apache.sis.metadata.iso.acquisition;
 
-import javax.measure.quantity.Length;
-import javax.measure.quantity.Temperature;
-import javax.measure.quantity.Dimensionless;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import javax.measure.quantity.Length;
+import javax.measure.quantity.Temperature;
+import javax.measure.quantity.Dimensionless;
 import org.opengis.metadata.acquisition.EnvironmentalRecord;
 import org.opengis.util.InternationalString;
-import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
 import org.apache.sis.metadata.iso.ISOMetadata;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensureInRange;
+
+// Specific to the geoapi-4.0 branch:
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 
 
 /**

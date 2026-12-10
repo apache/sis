@@ -23,10 +23,8 @@ import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.ndarray.base.Variable;
 
 // Test dependencies
-import org.apache.sis.storage.ndarray.base.VariableTestCase;
-
-// Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.test.dataset.TestData;
+import org.apache.sis.storage.ndarray.base.VariableTestCase;
 
 
 /**

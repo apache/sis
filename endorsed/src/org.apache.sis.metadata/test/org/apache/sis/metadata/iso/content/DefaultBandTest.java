@@ -18,8 +18,6 @@ package org.apache.sis.metadata.iso.content;
 
 import jakarta.xml.bind.JAXBException;
 import org.apache.sis.util.Version;
-import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ISO_NAMESPACE;
 
 // Test dependencies
@@ -29,6 +27,8 @@ import org.apache.sis.xml.test.TestCase;
 
 // Specific to the geoapi-4.0 branch:
 import org.opengis.metadata.content.PolarisationOrientation;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 
 
 /**

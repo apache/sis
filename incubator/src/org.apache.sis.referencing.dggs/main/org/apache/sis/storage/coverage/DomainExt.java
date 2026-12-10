@@ -20,6 +20,7 @@ package org.apache.sis.storage.coverage;
 import org.apache.sis.coverage.Domain;
 import org.apache.sis.storage.DataStoreException;
 
+
 /**
  *
  * @author Johann Sorel (Geomatys)

@@ -26,8 +26,6 @@ import javax.measure.quantity.Length;
 import org.opengis.metadata.content.Band;
 import org.opengis.metadata.content.BandDefinition;
 import org.opengis.metadata.content.TransferFunctionType;
-import org.apache.sis.measure.Units;
-import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
 import org.apache.sis.xml.bind.gco.GO_Real;
 import org.apache.sis.xml.bind.gco.UnitAdapter;
@@ -35,6 +33,8 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
 
 // Specific to the geoapi-4.0 branch:
 import org.opengis.metadata.content.PolarisationOrientation;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 
 
 /**

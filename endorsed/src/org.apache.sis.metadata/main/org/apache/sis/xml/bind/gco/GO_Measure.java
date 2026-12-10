@@ -16,11 +16,13 @@
  */
 package org.apache.sis.xml.bind.gco;
 
-import javax.measure.Quantity;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import org.apache.sis.xml.bind.gml.Measure;
+
+// Specific to the geoapi-4.0 branch:
+import javax.measure.Quantity;
 
 
 /**
