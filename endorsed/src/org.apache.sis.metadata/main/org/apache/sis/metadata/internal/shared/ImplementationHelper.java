@@ -21,6 +21,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Objects;
+import javax.measure.Unit;
+import javax.measure.UnitConverter;
+import javax.measure.Quantity;
 import org.apache.sis.xml.NilObject;
 import org.apache.sis.xml.NilReason;
 import org.apache.sis.xml.IdentifierSpace;
@@ -87,6 +90,23 @@ public final class ImplementationHelper {
      * @throws IllegalArgumentException if the given value is negative and the problem has not been logged.
      */
     public static boolean ensurePositive(final Class<?> classe,
+            final String property, final boolean strict, final Quantity<?> newValue) throws IllegalArgumentException
+    {
+        return (newValue == null) || ensurePositive(classe, property, strict, newValue.getValue());
+    }
+
+    /**
+     * Ensures that the given property value is positive.
+     * This is the same check as the above method, but on {@link Number} instead of {@link Quantity}.
+     *
+     * @param  classe    the class which invoke this method.
+     * @param  property  the property name. Method name will be inferred by the usual Java bean convention.
+     * @param  strict    {@code true} if the value was expected to be strictly positive, or {@code false} if 0 is accepted.
+     * @param  newValue  the argument value to verify.
+     * @return {@code true} if the value is valid.
+     * @throws IllegalArgumentException if the given value is negative and the problem has not been logged.
+     */
+    public static boolean ensurePositive(final Class<?> classe,
             final String property, final boolean strict, final Number newValue) throws IllegalArgumentException
     {
         if (newValue != null) {
@@ -110,6 +130,35 @@ public final class ImplementationHelper {
      * Ensures that the given argument is either null or between the given minimum and maximum values.
      * If the user argument is outside the expected range of values, then this method logs a warning
      * if we are in process of (un)marshalling a XML document or throw an exception otherwise.
+     *
+     * @param  <Q>       the type of quantity to validate.
+     * @param  classe    the class which invoke this method.
+     * @param  property  name of the property to check.
+     * @param  minimum   the minimal legal value.
+     * @param  maximum   the maximal legal value.
+     * @param  unit      the unit of measurement of the minimum and maximum values.
+     * @param  newValue  the value given by the user.
+     * @return {@code true} if the value is valid.
+     * @throws IllegalArgumentException if the given value is out of range and the problem has not been logged.
+     */
+    public static <Q extends Quantity<Q>> boolean ensureInRange(
+            final Class<?> classe,
+            final String property,
+            final Number minimum,
+            final Number maximum,
+            final Unit<Q> unit,
+            final Quantity<Q> newValue) throws IllegalArgumentException
+    {
+        if (newValue != null) {
+            final UnitConverter c = unit.getConverterTo(newValue.getUnit());
+            return ensureInRange(classe, property, c.convert(minimum), c.convert(maximum), newValue.getValue());
+        }
+        return true;
+    }
+
+    /**
+     * Ensures that the given argument is either null or between the given minimum and maximum values.
+     * This is the same check as the above method, but on {@link Number} instead of {@link Quantity}.
      *
      * @param  classe    the class which invoke this method.
      * @param  property  name of the property to check.

@@ -88,7 +88,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     /**
      * Serial number for compatibility with different versions.
      */
-    private static final long serialVersionUID = 4333582736458380544L;
+    private static final long serialVersionUID = 7829032206164823190L;
 
     /**
      * Enumeration of possible values for {@link #property}.
@@ -277,14 +277,6 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
                 t.property = property;
             }
         }
-        // Workaround for current version returning `Double` instead of `Quantity`.
-        for (final DefaultResolution t : result) {
-            if (t != null) {
-                t.value = ((Quantity) t.value)
-                        .to(t.property == ANGULAR ? Units.DEGREE : Units.METRE)
-                        .getValue().doubleValue();
-            }
-        }
         return ArraysExt.resize(result, ArraysExt.removeNulls(result));
     }
 
@@ -335,11 +327,9 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @return the ground sample distance, or {@code null}.
      */
     @Override
-    @XmlElement(name = "distance")
-    @XmlJavaTypeAdapter(GO_Distance.class)
     @ValueRange(minimum=0, isMinIncluded=false)
-    public Double getDistance() {
-        return (property == DISTANCE) ? (Double) value : null;
+    public Length getDistance() {
+        return (property == DISTANCE) ? (Length) value : null;
     }
 
     /**
@@ -349,7 +339,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @param  newValue  the new distance, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
      */
-    public void setDistance(final Double newValue) {
+    public void setDistance(final Length newValue) {
         if (ensurePositive(DefaultResolution.class, "distance", true, newValue)) {
             setProperty(DISTANCE, newValue);
         }
@@ -363,11 +353,9 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @since SIS 0.5
      */
     @Override
-    @XmlElement(name = "vertical")
-    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
     @ValueRange(minimum=0, isMinIncluded=false)
-    public Double getVertical() {
-        return (property == VERTICAL) ? (Double) value : null;
+    public Length getVertical() {
+        return (property == VERTICAL) ? (Length) value : null;
     }
 
     /**
@@ -379,7 +367,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      *
      * @since SIS 0.5
      */
-    public void setVertical(final Double newValue) {
+    public void setVertical(final Length newValue) {
         if (ensurePositive(DefaultResolution.class, "vertical", true, newValue)) {
             setProperty(VERTICAL, newValue);
         }
@@ -393,11 +381,9 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @since SIS 0.5
      */
     @Override
-    @XmlElement(name = "angularDistance")
-    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
     @ValueRange(minimum=0, isMinIncluded=false)
-    public Double getAngularDistance() {
-        return (property == ANGULAR) ? (Double) value : null;
+    public Angle getAngularDistance() {
+        return (property == ANGULAR) ? (Angle) value : null;
     }
 
     /**
@@ -409,7 +395,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      *
      * @since SIS 0.5
      */
-    public void setAngularDistance(final Double newValue) {
+    public void setAngularDistance(final Angle newValue) {
         if (ensurePositive(DefaultResolution.class, "angular", true, newValue)) {
             setProperty(ANGULAR, newValue);
         }
@@ -439,5 +425,78 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      */
     public void setLevelOfDetail(final InternationalString newValue) {
         setProperty(TEXT, newValue);
+    }
+
+
+
+
+    /*
+     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+     ┃                                                                                  ┃
+     ┃                               XML support with JAXB                              ┃
+     ┃                                                                                  ┃
+     ┃        The following methods are invoked by JAXB using reflection (even if       ┃
+     ┃        they are private) or are helpers for other methods invoked by JAXB.       ┃
+     ┃        Those methods can be safely removed if Geographic Markup Language         ┃
+     ┃        (GML) support is not needed.                                              ┃
+     ┃                                                                                  ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+     */
+
+    /**
+     * Returns the ground sample distance in metres.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "distance")
+    @XmlJavaTypeAdapter(GO_Distance.class)
+    private Double getDistanceValue() {
+        final Length m = getDistance();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the ground sample distance in metres.
+     */
+    @SuppressWarnings("unused")
+    private void setDistanceValue(final Double newValue) {
+        setDistance(newValue == null ? null : Quantities.create(newValue, Units.METRE));
+    }
+
+    /**
+     * Returns the vertical sampling distance in metres.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "vertical")
+    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
+    private Double getVerticalValue() {
+        final Length m = getVertical();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the vertical sampling distance in metres.
+     */
+    @SuppressWarnings("unused")
+    private void setVerticalValue(final Double newValue) {
+        setVertical(newValue == null ? null : Quantities.create(newValue, Units.METRE));
+    }
+
+    /**
+     * Returns the angular sampling measure in degrees.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "angularDistance")
+    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
+    private Double getAngularDistanceValue() {
+        final Angle m = getAngularDistance();
+        return (m == null) ? null : m.to(Units.DEGREE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the angular sampling measure in degrees.
+     */
+    @SuppressWarnings("unused")
+    private void setAngularDistanceValue(final Double newValue) {
+        setAngularDistance(newValue == null ? null : Quantities.create(newValue, Units.DEGREE));
     }
 }

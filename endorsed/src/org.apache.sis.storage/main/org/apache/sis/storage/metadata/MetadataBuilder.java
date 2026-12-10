@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.net.URI;
 import java.nio.charset.Charset;
@@ -107,7 +106,11 @@ import org.apache.sis.pending.jdk.JDK21;
 import org.apache.sis.measure.Units;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import javax.measure.Quantity;
+import javax.measure.quantity.Angle;
+import javax.measure.quantity.Dimensionless;
 import org.opengis.feature.FeatureType;
+import org.apache.sis.measure.Quantities;
 
 
 /**
@@ -2010,35 +2013,15 @@ public class MetadataBuilder {
      */
     public final void addSpatioTemporalResolution(final double[] resolution, final CoordinateSystem cs) {
         if (resolution != null && cs != null) try {
+            for (final DefaultResolution r : DefaultResolution.of(resolution, cs)) {
+                addIfNotPresent(identification().getSpatialResolutions(), r);
+            }
             final int dimension = Math.min(resolution.length, cs.getDimension());
             for (int i=0; i<dimension; i++) {
                 final CoordinateSystemAxis axis = cs.getAxis(i);
                 final Unit<?> unit = axis.getUnit();
-                final Unit<?> targetUnit;
-                final BiConsumer<DefaultResolution,Double> setter;
-                if (Units.isLinear(unit)) {
-                    targetUnit = Units.METRE;
-                    if (AxisDirections.isVertical(axis.getDirection())) {
-                        setter = DefaultResolution::setVertical;
-                    } else {
-                        setter = DefaultResolution::setDistance;
-                    }
-                } else if (Units.isAngular(unit)) {
-                    targetUnit = Units.DEGREE;
-                    setter = DefaultResolution::setAngularDistance;
-                } else if (Units.isTemporal(unit) && AxisDirections.isTemporal(axis.getDirection())) {
-                    targetUnit = Units.DAY;
-                    setter = null;
-                } else {
-                    continue;
-                }
-                final double distance = unit.getConverterToAny(targetUnit).convert(resolution[i]);
-                if (setter == null) {
-                    addTemporalResolution(distance);
-                } else if (distance > 0 && distance != Double.POSITIVE_INFINITY) {
-                    var r = new DefaultResolution();
-                    setter.accept(r, shared(distance));
-                    addIfNotPresent(identification().getSpatialResolutions(), r);
+                if (Units.isTemporal(unit) && AxisDirections.isTemporal(axis.getDirection())) {
+                    addTemporalResolution(unit.getConverterToAny(Units.DAY).convert(resolution[i]));
                 }
             }
         } catch (IncommensurableException e) {
@@ -2060,7 +2043,7 @@ public class MetadataBuilder {
     public final void addLinearResolution(final double distance) {
         if (distance > 0 && distance != Double.POSITIVE_INFINITY) {
             final var r = new DefaultResolution();
-            r.setDistance(shared(distance));
+            r.setDistance(shared(Length.class, Quantities.create(distance, Units.METRE)));
             addIfNotPresent(identification().getSpatialResolutions(), r);
         }
     }
@@ -2290,15 +2273,7 @@ public class MetadataBuilder {
      */
     public final void setAxisResolution(final int dimension, double resolution, final Unit<?> unit) {
         if (resolution > 0 && resolution != Double.POSITIVE_INFINITY) {
-            /*
-             * Value should be a Quantity<?>. Since GeoAPI does not yet allow that,
-             * we convert to metres for now. Future version should store the value
-             * as-is with its unit of measurement (TODO).
-             */
-            if (Units.isLinear(unit)) {
-                resolution = unit.asType(Length.class).getConverterTo(Units.METRE).convert(resolution);
-            }
-            axis(dimension).setResolution(shared(resolution));
+            axis(dimension).setResolution(shared(Quantity.class, Quantities.create(resolution, unit)));
         }
     }
 
@@ -2622,7 +2597,8 @@ public class MetadataBuilder {
      */
     public final void setCloudCoverPercentage(final double value) {
         if (!Double.isNaN(value)) {
-            ((DefaultImageDescription) coverageDescription()).setCloudCoverPercentage(shared(value));
+            ((DefaultImageDescription) coverageDescription()).setCloudCoverPercentage(
+                    shared(Dimensionless.class, Quantities.create(value, Units.PERCENT)));
         }
     }
 
@@ -2643,7 +2619,8 @@ public class MetadataBuilder {
      */
     public final void setIlluminationAzimuthAngle(final double value) {
         if (!Double.isNaN(value)) {
-            ((DefaultImageDescription) coverageDescription()).setIlluminationAzimuthAngle(shared(value));
+            ((DefaultImageDescription) coverageDescription()).setIlluminationAzimuthAngle(
+                    shared(Angle.class, Quantities.create(value, Units.DEGREE)));
         }
     }
 
@@ -2665,7 +2642,8 @@ public class MetadataBuilder {
      */
     public final void setIlluminationElevationAngle(final double value) {
         if (!Double.isNaN(value)) {
-            ((DefaultImageDescription) coverageDescription()).setIlluminationElevationAngle(shared(value));
+            ((DefaultImageDescription) coverageDescription()).setIlluminationElevationAngle(
+                    shared(Angle.class, Quantities.create(value, Units.DEGREE)));
         }
     }
 

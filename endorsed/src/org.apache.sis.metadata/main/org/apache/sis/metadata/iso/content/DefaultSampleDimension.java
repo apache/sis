@@ -23,6 +23,7 @@ import jakarta.xml.bind.annotation.XmlSeeAlso;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import javax.measure.Unit;
+import javax.measure.quantity.Length;
 import org.opengis.metadata.content.Band;
 import org.opengis.metadata.content.CoverageContentType;
 import org.opengis.metadata.content.TransferFunctionType;
@@ -92,7 +93,7 @@ public class DefaultSampleDimension extends DefaultRangeDimension implements Sam
     /**
      * Serial number for inter-operability with different versions.
      */
-    private static final long serialVersionUID = 4517148689016920767L;
+    private static final long serialVersionUID = 2305828685521803527L;
 
     /**
      * Number of values used in a thematic classification resource.
@@ -158,10 +159,10 @@ public class DefaultSampleDimension extends DefaultRangeDimension implements Sam
     private Collection<RangeElementDescription> rangeElementDescriptions;
 
     /**
-     * Smallest distance between which separate points can be distinguished, as specified in
-     * instrument design.
+     * Smallest distance between which separate points can be distinguished, as specified in instrument design.
      */
-    private Double nominalSpatialResolution;
+    @SuppressWarnings("serial")
+    private Length nominalSpatialResolution;
 
     /**
      * Type of other attribute description.
@@ -524,7 +525,7 @@ public class DefaultSampleDimension extends DefaultRangeDimension implements Sam
      */
     @Override
     @ValueRange(minimum = 0, isMinIncluded = false)
-    public Double getNominalSpatialResolution() {
+    public Length getNominalSpatialResolution() {
         return nominalSpatialResolution;
     }
 
@@ -535,7 +536,7 @@ public class DefaultSampleDimension extends DefaultRangeDimension implements Sam
      * @param  newValue  the new nominal spatial resolution.
      * @throws IllegalArgumentException if the given value is negative.
      */
-    public void setNominalSpatialResolution(final Double newValue) {
+    public void setNominalSpatialResolution(final Length newValue) {
         checkWritePermission(nominalSpatialResolution);
         if (ensurePositive(DefaultSampleDimension.class, "nominalSpatialResolution", true, newValue)) {
             nominalSpatialResolution = newValue;

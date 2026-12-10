@@ -16,11 +16,16 @@
  */
 package org.apache.sis.metadata.iso.acquisition;
 
+import javax.measure.quantity.Length;
+import javax.measure.quantity.Temperature;
+import javax.measure.quantity.Dimensionless;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import org.opengis.metadata.acquisition.EnvironmentalRecord;
 import org.opengis.util.InternationalString;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
 import org.apache.sis.metadata.iso.ISOMetadata;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensureInRange;
@@ -47,13 +52,13 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  *
  * @author  Cédric Briançon (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "MI_EnvironmentalRecord_Type", propOrder = {
-    "averageAirTemperature",
-    "maxRelativeHumidity",
-    "maxAltitude",
+    "averageAirTemperatureValue",   // averageAirTemperature
+    "maxRelativeHumidityValue",     // maxRelativeHumidity
+    "maxAltitudeValue",             // maxAltitude
     "meteorologicalConditions"
 })
 @XmlRootElement(name = "MI_EnvironmentalRecord")
@@ -61,22 +66,25 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
     /**
      * Serial number for inter-operability with different versions.
      */
-    private static final long serialVersionUID = 3634348015931833471L;
+    private static final long serialVersionUID = 8869681395025536803L;
 
     /**
      * Average air temperature along the flight pass during the photo flight.
      */
-    private Double averageAirTemperature;
+    @SuppressWarnings("serial")
+    private Temperature averageAirTemperature;
 
     /**
      * Maximum relative humidity along the flight pass during the photo flight.
      */
-    private Double maxRelativeHumidity;
+    @SuppressWarnings("serial")
+    private Dimensionless maxRelativeHumidity;
 
     /**
      * Maximum altitude during the photo flight.
      */
-    private Double maxAltitude;
+    @SuppressWarnings("serial")
+    private Length maxAltitude;
 
     /**
      * Meteorological conditions in the photo flight area, in particular clouds, snow and wind.
@@ -146,8 +154,7 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
      * @return average air temperature along the flight pass during the photo flight, or {@code null}.
      */
     @Override
-    @XmlElement(name = "averageAirTemperature", required = true)
-    public Double getAverageAirTemperature() {
+    public Temperature getAverageAirTemperature() {
         return averageAirTemperature;
     }
 
@@ -156,7 +163,7 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
      *
      * @param  newValue  the new average air temperature value.
      */
-    public void setAverageAirTemperature(final Double newValue) {
+    public void setAverageAirTemperature(final Temperature newValue) {
         checkWritePermission(averageAirTemperature);
         averageAirTemperature = newValue;
     }
@@ -168,8 +175,7 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
      */
     @Override
     @ValueRange(minimum = 0, maximum = 100)
-    @XmlElement(name = "maxRelativeHumidity", required = true)
-    public Double getMaxRelativeHumidity() {
+    public Dimensionless getMaxRelativeHumidity() {
         return maxRelativeHumidity;
     }
 
@@ -179,9 +185,9 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
      * @param  newValue  the new maximum relative humidity, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
      */
-    public void setMaxRelativeHumidity(final Double newValue) {
+    public void setMaxRelativeHumidity(final Dimensionless newValue) {
         checkWritePermission(maxRelativeHumidity);
-        if (ensureInRange(DefaultEnvironmentalRecord.class, "maxRelativeHumidity", 0, 100, newValue)) {
+        if (ensureInRange(DefaultEnvironmentalRecord.class, "maxRelativeHumidity", 0, 100, Units.PERCENT, newValue)) {
             maxRelativeHumidity = newValue;
         }
     }
@@ -192,8 +198,7 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
      * @return maximum altitude during the photo flight, or {@code null}.
      */
     @Override
-    @XmlElement(name = "maxAltitude", required = true)
-    public Double getMaxAltitude() {
+    public Length getMaxAltitude() {
         return maxAltitude;
     }
 
@@ -202,7 +207,7 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
      *
      * @param  newValue  the new maximum altitude value.
      */
-    public void setMaxAltitude(final Double newValue) {
+    public void setMaxAltitude(final Length newValue) {
         checkWritePermission(maxAltitude);
         maxAltitude = newValue;
     }
@@ -226,5 +231,75 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
     public void setMeteorologicalConditions(final InternationalString newValue) {
         checkWritePermission(meteorologicalConditions);
         meteorologicalConditions = newValue;
+    }
+
+
+
+
+    /*
+     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+     ┃                                                                                  ┃
+     ┃                               XML support with JAXB                              ┃
+     ┃                                                                                  ┃
+     ┃        The following methods are invoked by JAXB using reflection (even if       ┃
+     ┃        they are private) or are helpers for other methods invoked by JAXB.       ┃
+     ┃        Those methods can be safely removed if Geographic Markup Language         ┃
+     ┃        (GML) support is not needed.                                              ┃
+     ┃                                                                                  ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+     */
+
+    /**
+     * Returns the average air temperature in degrees Celsius.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "averageAirTemperature", required = true)
+    private Double getAverageAirTemperatureValue() {
+        final Temperature m = getAverageAirTemperature();
+        return (m == null) ? null : m.to(Units.CELSIUS).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the average air temperature in degrees Celsius.
+     */
+    @SuppressWarnings("unused")
+    private void setAverageAirTemperatureValue(final Double newValue) {
+        setAverageAirTemperature(newValue == null ? null : Quantities.create(newValue, Units.CELSIUS));
+    }
+
+    /**
+     * Returns the maximum relative humidity in percents.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "maxRelativeHumidity", required = true)
+    private Double getMaxRelativeHumidityValue() {
+        final Dimensionless m = getMaxRelativeHumidity();
+        return (m == null) ? null : m.to(Units.PERCENT).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the maximum relative humidity in percents.
+     */
+    @SuppressWarnings("unused")
+    private void setMaxRelativeHumidityValue(final Double newValue) {
+        setMaxRelativeHumidity(newValue == null ? null : Quantities.create(newValue, Units.PERCENT));
+    }
+
+    /**
+     * Returns the maximum altitude in metres.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "maxAltitude", required = true)
+    private Double getMaxAltitudeValue() {
+        final Length m = getMaxAltitude();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the maximum altitude in metres.
+     */
+    @SuppressWarnings("unused")
+    private void setMaxAltitudeValue(final Double newValue) {
+        setMaxAltitude(newValue == null ? null : Quantities.create(newValue, Units.METRE));
     }
 }

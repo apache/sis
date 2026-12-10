@@ -27,6 +27,8 @@ import org.opengis.metadata.content.ContentInformation;
 import org.opengis.metadata.content.FeatureCatalogueDescription;
 import org.opengis.metadata.content.ImagingCondition;
 import org.opengis.metadata.content.ImageDescription;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.DefaultIdentifier;
 import org.apache.sis.metadata.iso.DefaultMetadata;
 import org.apache.sis.metadata.iso.citation.DefaultCitation;
@@ -72,7 +74,7 @@ public final class MergerTest extends TestCase {
         metadata.getContentInfo().add(coverage);
 
         image.setImagingCondition(ImagingCondition.CLOUD);
-        image.setCloudCoverPercentage(0.8);
+        image.setCloudCoverPercentage(Quantities.create(0.8, Units.PERCENT));
         metadata.getContentInfo().add(image);
 
         metadata.setLocalesAndCharsets(Map.of(Locale.JAPANESE, StandardCharsets.UTF_16));
@@ -121,7 +123,7 @@ public final class MergerTest extends TestCase {
         assertFalse(it.hasNext());
 
         assertEquals(ImagingCondition.CLOUD, image   .getImagingCondition());
-        assertEquals(Double.valueOf(0.8),    image   .getCloudCoverPercentage());
+        assertEquals(Quantities.create(0.8, Units.PERCENT), image.getCloudCoverPercentage());
         assertEquals("Level 2",              image   .getProcessingLevelCode().getCode());
         assertEquals("Level 1",              coverage.getProcessingLevelCode().getCode());
         assertEquals(Boolean.TRUE,           features.isIncludedWithDataset());

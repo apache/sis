@@ -66,6 +66,8 @@ import static org.apache.sis.feature.Assertions.assertGridToCornerEquals;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.referencing.ObjectDomain;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import static org.opengis.test.Assertions.assertAxisDirectionsEqual;
 import static org.apache.sis.feature.Assertions.assertExtentEquals;
 
@@ -400,7 +402,7 @@ public final class GridGeometryTest extends TestCase {
         verifyGridToCRS(grid);
 
         final var resolution = new DefaultResolution();
-        resolution.setAngularDistance(0.5);
+        resolution.setAngularDistance(Quantities.create(0.5, Units.DEGREE));
         assertArrayEquals(new DefaultResolution[] {resolution}, grid.getSpatialResolution());
         assertEquals(0, grid.getTemporalResolution().length);
     }
@@ -768,8 +770,8 @@ public final class GridGeometryTest extends TestCase {
                                              0,   0,    1), reduced);
         final var resolution = new DefaultResolution();
         final var verticalRs = new DefaultResolution();
-        resolution.setAngularDistance(0.5);
-        verticalRs.setVertical(2.0);
+        resolution.setAngularDistance(Quantities.create(0.5, Units.DEGREE));
+        verticalRs.setVertical(Quantities.create(2.0, Units.METRE));
         assertArrayEquals(new DefaultResolution[] {resolution, verticalRs}, grid.getSpatialResolution());
         assertEquals(0, grid.getTemporalResolution().length);
         /*
@@ -868,7 +870,7 @@ public final class GridGeometryTest extends TestCase {
         assertTrue(actual.equals(expected, ComparisonMode.DEBUG));
 
         final var resolution = new DefaultResolution();
-        resolution.setAngularDistance(1.0);
+        resolution.setAngularDistance(Quantities.create(1.0, Units.DEGREE));
         assertArrayEquals(new DefaultResolution[] {resolution}, actual.getSpatialResolution());
         assertArrayEquals(new Duration[] {Duration.ofDays(8)},  actual.getTemporalResolution());
     }

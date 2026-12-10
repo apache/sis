@@ -20,11 +20,15 @@ import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlSeeAlso;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import javax.measure.quantity.Angle;
+import javax.measure.quantity.Dimensionless;
 import org.opengis.metadata.Identifier;
 import org.opengis.metadata.content.ImageDescription;
 import org.opengis.metadata.content.ImagingCondition;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensureInRange;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensurePositive;
@@ -49,15 +53,15 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Touraïvane (IRD)
  * @author  Cédric Briançon (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "MD_ImageDescription_Type", propOrder = {
-    "illuminationElevationAngle",
-    "illuminationAzimuthAngle",
+    "elevationAngle",   // illuminationElevationAngle
+    "azimuthAngle",     // illuminationAzimuthAngle
     "imagingCondition",
     "imageQualityCode",
-    "cloudCoverPercentage",
+    "cloudCover",       // cloudCoverPercentage
     "processingLevel",
     "compressionGenerationQuantity",
     "triangulationIndicator",
@@ -72,20 +76,22 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
     /**
      * Serial number for inter-operability with different versions.
      */
-    private static final long serialVersionUID = -239683653229623567L;
+    private static final long serialVersionUID = 4419962940731339370L;
 
     /**
      * Illumination elevation measured in degrees clockwise from the target plane
      * at intersection of the optical line of sight with the Earth's surface.
      * For images from a scanning device, refer to the centre pixel of the image.
      */
-    private Double illuminationElevationAngle;
+    @SuppressWarnings("serial")
+    private Angle illuminationElevationAngle;
 
     /**
      * Illumination azimuth measured in degrees clockwise from true north at the time the image is taken.
      * For images from a scanning device, refer to the centre pixel of the image.
      */
-    private Double illuminationAzimuthAngle;
+    @SuppressWarnings("serial")
+    private Angle illuminationAzimuthAngle;
 
     /**
      * Conditions affected the image.
@@ -101,7 +107,8 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
     /**
      * Area of the dataset obscured by clouds, expressed as a percentage of the spatial extent.
      */
-    private Double cloudCoverPercentage;
+    @SuppressWarnings("serial")
+    private Dimensionless cloudCoverPercentage;
 
     /**
      * Count of the number of lossy compression cycles performed on the image.
@@ -209,8 +216,7 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      */
     @Override
     @ValueRange(minimum = -90, maximum = +90)
-    @XmlElement(name = "illuminationElevationAngle")
-    public Double getIlluminationElevationAngle() {
+    public Angle getIlluminationElevationAngle() {
         return illuminationElevationAngle;
     }
 
@@ -222,9 +228,9 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * @param  newValue  the new illumination elevation angle, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
      */
-    public void setIlluminationElevationAngle(final Double newValue) {
+    public void setIlluminationElevationAngle(final Angle newValue) {
         checkWritePermission(illuminationElevationAngle);
-        if (ensureInRange(DefaultImageDescription.class, "illuminationElevationAngle", -90, +90, newValue)) {
+        if (ensureInRange(DefaultImageDescription.class, "illuminationElevationAngle", -90, +90, Units.DEGREE, newValue)) {
             illuminationElevationAngle = newValue;
         }
     }
@@ -237,8 +243,7 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      */
     @Override
     @ValueRange(minimum = 0, maximum = 360)
-    @XmlElement(name = "illuminationAzimuthAngle")
-    public Double getIlluminationAzimuthAngle() {
+    public Angle getIlluminationAzimuthAngle() {
         return illuminationAzimuthAngle;
     }
 
@@ -249,9 +254,9 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * @param  newValue  the new illumination azimuth angle, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
      */
-    public void setIlluminationAzimuthAngle(final Double newValue) {
+    public void setIlluminationAzimuthAngle(final Angle newValue) {
         checkWritePermission(illuminationAzimuthAngle);
-        if (ensureInRange(DefaultImageDescription.class, "illuminationAzimuthAngle", 0, 360, newValue)) {
+        if (ensureInRange(DefaultImageDescription.class, "illuminationAzimuthAngle", 0, 360, Units.DEGREE, newValue)) {
             illuminationAzimuthAngle = newValue;
         }
     }
@@ -305,8 +310,7 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      */
     @Override
     @ValueRange(minimum = 0, maximum = 100)
-    @XmlElement(name = "cloudCoverPercentage")
-    public Double getCloudCoverPercentage() {
+    public Dimensionless getCloudCoverPercentage() {
         return cloudCoverPercentage;
     }
 
@@ -316,9 +320,9 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * @param  newValue  the new cloud cover percentage, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
      */
-    public void setCloudCoverPercentage(final Double newValue) {
+    public void setCloudCoverPercentage(final Dimensionless newValue) {
         checkWritePermission(cloudCoverPercentage);
-        if (ensureInRange(DefaultImageDescription.class, "cloudCoverPercentage", 0, 100, newValue)) {
+        if (ensureInRange(DefaultImageDescription.class, "cloudCoverPercentage", 0, 100, Units.PERCENT, newValue)) {
             cloudCoverPercentage = newValue;
         }
     }
@@ -477,6 +481,7 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * two versions separately for proper attribute ordering, and for avoiding this
      * attribute to be written for subtypes other than {@code ImageDescription}.
      */
+    @SuppressWarnings("unused")
     @XmlElement(name = "processingLevelCode", namespace = LegacyNamespaces.GMD)
     private Identifier getProcessingLevel() {
         return FilterByVersion.LEGACY_METADATA.accept() ? getProcessingLevelCode() : null;
@@ -488,5 +493,75 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
     @SuppressWarnings("unused")
     private void setProcessingLevel(final Identifier newValue) {
         setProcessingLevelCode(newValue);
+    }
+
+    private static Double real(final Angle m) {
+        return (m == null) ? null : m.to(Units.DEGREE).getValue().doubleValue();
+    }
+
+    private static Angle angle(final Double m) {
+        return (m == null) ? null : Quantities.create(m, Units.DEGREE);
+    }
+
+    /**
+     * Returns the illumination elevation measured in degrees clockwise from the target plane
+     * at intersection of the optical line of sight with the Earth's surface.
+     *
+     * @return a value between -90° and +90°, or {@code null} if unspecified.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "illuminationElevationAngle")
+    private Double getElevationAngle() {
+        return real(getIlluminationElevationAngle());
+    }
+
+    /**
+     * Sets the illumination elevation.
+     */
+    @SuppressWarnings("unused")
+    private void setElevationAngle(final Double newValue) {
+        setIlluminationElevationAngle(angle(newValue));
+    }
+
+    /**
+     * Returns the illumination azimuth measured in degrees clockwise from true north at the time the image is taken.
+     * For images from a scanning device, refer to the centre pixel of the image.
+     *
+     * @return a value between 0° and 360°, or {@code null} if unspecified.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "illuminationAzimuthAngle")
+    private Double getAzimuthAngle() {
+        return real(getIlluminationAzimuthAngle());
+    }
+
+    /**
+     * Sets the illumination azimuth measured in degrees clockwise from true north at the time the image is taken.
+     * For images from a scanning device, refer to the centre pixel of the image.
+     *
+     * @param  newValue  the new illumination azimuth angle, or {@code null}.
+     * @throws IllegalArgumentException if the given value is out of range.
+     */
+    @SuppressWarnings("unused")
+    private void setAzimuthAngle(final Double newValue) {
+        setIlluminationAzimuthAngle(angle(newValue));
+    }
+
+    /**
+     * Returns the area of the dataset obscured by clouds, expressed as a percentage of the spatial extent.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "cloudCoverPercentage")
+    private Double getCloudCover() {
+        final Dimensionless m = getCloudCoverPercentage();
+        return (m == null) ? null : m.to(Units.PERCENT).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the area of the dataset obscured by clouds, expressed as a percentage of the spatial extent.
+     */
+    @SuppressWarnings("unused")
+    private void setCloudCover(final Double newValue) {
+        setCloudCoverPercentage(newValue == null ? null : Quantities.create(newValue, Units.PERCENT));
     }
 }

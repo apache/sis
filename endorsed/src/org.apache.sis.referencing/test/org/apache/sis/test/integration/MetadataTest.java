@@ -38,6 +38,7 @@ import org.opengis.metadata.maintenance.*;
 import org.opengis.metadata.spatial.GeometricObjectType;
 import org.opengis.referencing.cs.AxisDirection;
 import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.*;
 import org.apache.sis.metadata.iso.citation.*;
 import org.apache.sis.metadata.iso.constraint.*;
@@ -279,7 +280,7 @@ public final class MetadataTest extends TestCase.WithLogs {
          */
         {
             final var contentInfo = new DefaultImageDescription();
-            contentInfo.setCloudCoverPercentage(50.0);
+            contentInfo.setCloudCoverPercentage(Quantities.create(50, Units.PERCENT));
             metadata.setContentInfo(Set.of(contentInfo));
         }
         /*

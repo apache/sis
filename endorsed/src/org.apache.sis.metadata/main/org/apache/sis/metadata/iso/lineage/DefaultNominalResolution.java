@@ -16,11 +16,14 @@
  */
 package org.apache.sis.metadata.iso.lineage;
 
+import javax.measure.quantity.Length;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 import org.opengis.metadata.lineage.NominalResolution;
 import org.apache.sis.metadata.iso.ISOMetadata;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensurePositive;
 
@@ -44,31 +47,33 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  *
  * @author  Cédric Briançon (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "LE_NominalResolution_Type", propOrder = {
-    "scanningResolution",
-    "groundResolution"
+    "scanningValue",    // scanningResolution
+    "groundValue"       // groundResolution
 })
 @XmlRootElement(name = "LE_NominalResolution")
 public class DefaultNominalResolution extends ISOMetadata implements NominalResolution {
     /**
      * Serial number for inter-operability with different versions.
      */
-    private static final long serialVersionUID = -4000422414866855607L;
+    private static final long serialVersionUID = 3659709947307984155L;
 
     /**
      * Distance between consistent parts of (centre, left side, right side) adjacent pixels
      * in the scan plane.
      */
-    private Double scanningResolution;
+    @SuppressWarnings("serial")
+    private Length scanningResolution;
 
     /**
      * Distance between consistent parts of (centre, left side, right side) adjacent pixels
      * in the object space.
      */
-    private Double groundResolution;
+    @SuppressWarnings("serial")
+    private Length groundResolution;
 
     /**
      * Constructs an initially empty nominal resolution.
@@ -132,8 +137,7 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
      */
     @Override
     @ValueRange(minimum=0, isMinIncluded=false)
-    @XmlElement(name = "scanningResolution")
-    public Double getScanningResolution() {
+    public Length getScanningResolution() {
         return scanningResolution;
     }
 
@@ -144,7 +148,7 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
      * @param  newValue  the new scanning resolution value.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
      */
-    public void setScanningResolution(final Double newValue) {
+    public void setScanningResolution(final Length newValue) {
         checkWritePermission(scanningResolution);
         if (ensurePositive(DefaultNominalResolution.class, "scanningResolution", true, newValue)) {
             scanningResolution = newValue;
@@ -159,8 +163,7 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
      */
     @Override
     @ValueRange(minimum=0, isMinIncluded=false)
-    @XmlElement(name = "groundResolution")
-    public Double getGroundResolution() {
+    public Length getGroundResolution() {
         return groundResolution;
     }
 
@@ -171,10 +174,62 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
      * @param  newValue  the new ground resolution value.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
      */
-    public void setGroundResolution(final Double newValue) {
+    public void setGroundResolution(final Length newValue) {
         checkWritePermission(groundResolution);
         if (ensurePositive(DefaultNominalResolution.class, "groundResolution", true, newValue)) {
             groundResolution = newValue;
         }
+    }
+
+
+
+
+    /*
+     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+     ┃                                                                                  ┃
+     ┃                               XML support with JAXB                              ┃
+     ┃                                                                                  ┃
+     ┃        The following methods are invoked by JAXB using reflection (even if       ┃
+     ┃        they are private) or are helpers for other methods invoked by JAXB.       ┃
+     ┃        Those methods can be safely removed if Geographic Markup Language         ┃
+     ┃        (GML) support is not needed.                                              ┃
+     ┃                                                                                  ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+     */
+
+    /**
+     * Returns the distance between adjacent pixels in the scan plane, in metres.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "scanningResolution")
+    private Double getScanningValue() {
+        final Length m = getScanningResolution();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the distance between adjacent pixels in the scan plane, in metres.
+     */
+    @SuppressWarnings("unused")
+    private void setScanningValue(final Double newValue) {
+        setScanningResolution(newValue == null ? null : Quantities.create(newValue, Units.METRE));
+    }
+
+    /**
+     * Returns the distance between adjacent pixels in the object space, in metres.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "groundResolution")
+    private Double getGroundValue() {
+        final Length m = getGroundResolution();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the distance between adjacent pixels in the object space, in metres.
+     */
+    @SuppressWarnings("unused")
+    private void setGroundValue(final Double newValue) {
+        setGroundResolution(newValue == null ? null : Quantities.create(newValue, Units.METRE));
     }
 }

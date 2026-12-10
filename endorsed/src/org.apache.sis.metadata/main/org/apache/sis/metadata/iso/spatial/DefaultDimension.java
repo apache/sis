@@ -16,6 +16,7 @@
  */
 package org.apache.sis.metadata.iso.spatial;
 
+import javax.measure.Quantity;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
@@ -71,7 +72,7 @@ public class DefaultDimension extends ISOMetadata implements Dimension {
     /**
      * Serial number for inter-operability with different versions.
      */
-    private static final long serialVersionUID = 1104542984724265236L;
+    private static final long serialVersionUID = 6463471752623617625L;
 
     /**
      * Name of the axis.
@@ -86,7 +87,8 @@ public class DefaultDimension extends ISOMetadata implements Dimension {
     /**
      * Degree of detail in the grid dataset.
      */
-    private Double resolution;
+    @SuppressWarnings("serial")
+    private Quantity<?> resolution;
 
     /**
      * Enhancement/ modifier of the dimension name.
@@ -226,7 +228,7 @@ public class DefaultDimension extends ISOMetadata implements Dimension {
     @ValueRange(minimum=0, isMinIncluded=false)
     @XmlJavaTypeAdapter(GO_Measure.class)
     @XmlElement(name = "resolution")
-    public Double getResolution() {
+    public Quantity<?> getResolution() {
         return resolution;
     }
 
@@ -236,7 +238,7 @@ public class DefaultDimension extends ISOMetadata implements Dimension {
      * @param  newValue  the new resolution, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
      */
-    public void setResolution(final Double newValue) {
+    public void setResolution(final Quantity<?> newValue) {
         checkWritePermission(resolution);
         if (ensurePositive(DefaultDimension.class, "resolution", true, newValue)) {
             resolution = newValue;

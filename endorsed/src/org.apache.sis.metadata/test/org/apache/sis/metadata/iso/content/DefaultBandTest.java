@@ -18,6 +18,8 @@ package org.apache.sis.metadata.iso.content;
 
 import jakarta.xml.bind.JAXBException;
 import org.apache.sis.util.Version;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ISO_NAMESPACE;
 
 // Test dependencies
@@ -108,7 +110,7 @@ public final class DefaultBandTest extends TestCase {
     private void marshal(final Version version, final String expected) throws JAXBException {
         final DefaultBand band = new DefaultBand();
         band.setNumberOfValues(1000);
-        band.setNominalSpatialResolution(10d);
+        band.setNominalSpatialResolution(Quantities.create(10, Units.METRE));
         band.setDetectedPolarisation(PolarisationOrientation.VERTICAL);
         final String actual = marshal(band, version);
         assertXmlEquals(expected, actual, "xmlns:*");
@@ -142,7 +144,7 @@ public final class DefaultBandTest extends TestCase {
      */
     private void unmarshal(final String xml, final Integer numberOfValues) throws JAXBException {
         final DefaultBand band = unmarshal(DefaultBand.class, xml);
-        assertEquals(Double.valueOf(10), band.getNominalSpatialResolution());
+        assertEquals(Quantities.create(10, Units.METRE), band.getNominalSpatialResolution());
         assertEquals(PolarisationOrientation.VERTICAL, band.getDetectedPolarisation());
         assertEquals(numberOfValues, band.getNumberOfValues());
     }

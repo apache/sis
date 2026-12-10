@@ -55,6 +55,7 @@ import org.apache.sis.util.SimpleInternationalString;
 import org.apache.sis.util.DefaultInternationalString;
 import org.apache.sis.util.iso.Names;
 import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.xml.XML;
 import org.apache.sis.xml.NilReason;
 import org.apache.sis.xml.MarshallerPool;
@@ -257,8 +258,8 @@ public final class MarshallingTest extends TestUsingFile {
             georectified.setNumberOfDimensions(2);
             final var rows = new DefaultDimension(DimensionNameType.ROW,    7777);
             final var cols = new DefaultDimension(DimensionNameType.COLUMN, 2233);
-            rows.setResolution(10.0);
-            cols.setResolution( 5.0);
+            rows.setResolution(Quantities.create(10, Units.METRE));
+            cols.setResolution(Quantities.create( 5, Units.METRE));
             georectified.setAxisDimensionProperties(List.of(rows, cols));
             georectified.setCellGeometry(CellGeometry.AREA);
             georectified.setPointInPixel(PixelOrientation.UPPER_RIGHT);
@@ -397,7 +398,7 @@ public final class MarshallingTest extends TestUsingFile {
         {
             // Spatial resolution
             final var resolution = new DefaultResolution();
-            resolution.setDistance(56777.0);
+            resolution.setDistance(Quantities.create(56777, Units.METRE));
             dataId.getSpatialResolutions().add(resolution);
         }
         dataId.setTopicCategories(List.of(TopicCategory.OCEANS, TopicCategory.SOCIETY));

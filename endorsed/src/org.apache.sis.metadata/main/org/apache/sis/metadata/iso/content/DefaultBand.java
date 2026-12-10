@@ -26,6 +26,8 @@ import javax.measure.quantity.Length;
 import org.opengis.metadata.content.Band;
 import org.opengis.metadata.content.BandDefinition;
 import org.opengis.metadata.content.TransferFunctionType;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
 import org.apache.sis.xml.bind.gco.GO_Real;
 import org.apache.sis.xml.bind.gco.UnitAdapter;
@@ -57,7 +59,7 @@ import org.opengis.metadata.content.PolarisationOrientation;
  * @author  Cédric Briançon (Geomatys)
  * @author  Rémi Maréchal (Geomatys)
  * @author  Cullen Rombach (Image Matters)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "MD_Band_Type", propOrder = {
@@ -67,7 +69,7 @@ import org.opengis.metadata.content.PolarisationOrientation;
     "peakResponse",
     "toneGradation",
     "bandBoundaryDefinition",
-    "nominalSpatialResolution",
+    "resolution",   // nominalSpatialResolution
     "transferFunctionType",
     "transmittedPolarisation",
     "detectedPolarisation"
@@ -345,27 +347,6 @@ public class DefaultBand extends DefaultSampleDimension implements Band {
     }
 
     /**
-     * Returns the smallest distance between which separate points can be distinguished,
-     * as specified in instrument design.
-     *
-     * @return {@inheritDoc}
-     */
-    @Override
-    @ValueRange(minimum = 0, isMinIncluded = false)
-    @XmlElement(name = "nominalSpatialResolution")
-    public Double getNominalSpatialResolution() {
-        return super.getNominalSpatialResolution();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void setNominalSpatialResolution(final Double newValue) {
-        super.setNominalSpatialResolution(newValue);
-    }
-
-    /**
      * Returns type of transfer function to be used when scaling a physical value for a given element.
      *
      * @return {@inheritDoc}
@@ -424,5 +405,39 @@ public class DefaultBand extends DefaultSampleDimension implements Band {
     public void setDetectedPolarisation(final PolarisationOrientation newValue) {
         checkWritePermission(detectedPolarisation);
         detectedPolarisation = newValue;
+    }
+
+
+
+
+    /*
+     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+     ┃                                                                                  ┃
+     ┃                               XML support with JAXB                              ┃
+     ┃                                                                                  ┃
+     ┃        The following methods are invoked by JAXB using reflection (even if       ┃
+     ┃        they are private) or are helpers for other methods invoked by JAXB.       ┃
+     ┃        Those methods can be safely removed if Geographic Markup Language         ┃
+     ┃        (GML) support is not needed.                                              ┃
+     ┃                                                                                  ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+     */
+
+    /**
+     * Returns the smallest distance between which separate points can be distinguished.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "nominalSpatialResolution")
+    private Double getResolution() {
+        final Length m = getNominalSpatialResolution();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the smallest distance between which separate points can be distinguished.
+     */
+    @SuppressWarnings("unused")
+    private void setResolution(final Double newValue) {
+        setNominalSpatialResolution(newValue == null ? null : Quantities.create(newValue, Units.METRE));
     }
 }

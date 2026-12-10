@@ -16,6 +16,7 @@
  */
 package org.apache.sis.gui.metadata;
 
+import javax.measure.Quantity;
 import org.opengis.metadata.Metadata;
 import org.opengis.metadata.spatial.Dimension;
 import org.opengis.metadata.spatial.SpatialRepresentation;
@@ -109,12 +110,12 @@ final class RepresentationInfo extends Section<SpatialRepresentation> {
                     hasName = true;
                 }
             }
-            final Double r = dim.getResolution();
+            final Quantity<?> r = dim.getResolution();
             if (r != null) {
                 if (resolution.length() != 0) {
                     resolution.append(" × ");
                 }
-                owner.format(r, resolution);
+                owner.format(r.getValue(), resolution);
             }
         }
         if (gridSize.length() != 0) {

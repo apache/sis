@@ -16,11 +16,11 @@
  */
 package org.apache.sis.xml.bind.gco;
 
+import javax.measure.Quantity;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import org.apache.sis.xml.bind.gml.Measure;
-import org.apache.sis.measure.Units;
 
 
 /**
@@ -34,7 +34,7 @@ import org.apache.sis.measure.Units;
  * @author  Martin Desruisseaux (Geomatys)
  */
 @XmlType(name = "Measure_PropertyType")
-public final class GO_Measure extends XmlAdapter<GO_Measure, Double> {
+public final class GO_Measure extends XmlAdapter<GO_Measure, Quantity<?>> {
     /**
      * A proxy representation of the {@code <gco:Measure>} element.
      */
@@ -51,28 +51,25 @@ public final class GO_Measure extends XmlAdapter<GO_Measure, Double> {
      * Constructs an adapter for the given value before marshalling.
      *
      * @param  value  the value.
-     *
-     * @todo The unit of measurement is fixed to metres for now because we do not have this information
-     *       in current metadata interface. This will need to be revisited in a future SIS version if we
-     *       replace the Double type by some quantity type.
      */
-    private GO_Measure(final Double value) {
-        measure = new Measure(value, Units.METRE);
+    private GO_Measure(final Quantity<?> value) {
+        measure = new Measure(value);
         measure.asXPointer = true;
     }
 
     /**
-     * Allows JAXB to generate a Double object using the value found in the adapter.
+     * Allows JAXB to generate a {@code Quantity<?>} object using the value found in the adapter.
      *
      * @param  value  the value wrapped in an adapter.
-     * @return the double value extracted from the adapter.
+     * @return the value extracted from the adapter.
      */
     @Override
-    public Double unmarshal(final GO_Measure value) {
+    public Quantity<?> unmarshal(final GO_Measure value) {
         if (value != null) {
+            @SuppressWarnings("LocalVariableHidesMemberVariable")
             final Measure measure = value.measure;
             if (measure != null) {
-                return measure.value;
+                return measure.quantity();
             }
         }
         return null;
@@ -86,7 +83,7 @@ public final class GO_Measure extends XmlAdapter<GO_Measure, Double> {
      * @return a double value wrapped by {@code <gco:Measure>} element with an {@code uom} attribute.
      */
     @Override
-    public GO_Measure marshal(final Double value) {
+    public GO_Measure marshal(final Quantity<?> value) {
         return (value != null) ? new GO_Measure(value) : null;
     }
 }

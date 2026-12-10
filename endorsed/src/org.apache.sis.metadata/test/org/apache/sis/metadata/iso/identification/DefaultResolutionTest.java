@@ -16,8 +16,11 @@
  */
 package org.apache.sis.metadata.iso.identification;
 
+import javax.measure.quantity.Length;
 import jakarta.xml.bind.JAXBException;
 import org.opengis.metadata.identification.RepresentativeFraction;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.xml.bind.Context;
@@ -68,8 +71,9 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
         final var scale = new DefaultRepresentativeFraction();
         scale.setDenominator(100);
 
-        metadata.setDistance(2.0);
-        assertEquals(Double.valueOf(2.0), metadata.getDistance());
+        final Length resolution = Quantities.create(2, Units.METRE);
+        metadata.setDistance(resolution);
+        assertEquals(resolution, metadata.getDistance());
         assertNull(metadata.getEquivalentScale());
         loggings.assertNoUnexpectedLog();
 
@@ -106,7 +110,7 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
     @Test
     public void testXML() throws JAXBException {
         final var resolution = new DefaultResolution();
-        resolution.setDistance(1000.0);
+        resolution.setDistance(Quantities.create(1000, Units.METRE));
         final String xml = marshal(resolution);
         assertXmlEquals(
                 "<mri:MD_Resolution xmlns:mri=\"" + Namespaces.MRI + '"' +
@@ -138,7 +142,7 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
     @Test
     public void testLegacyXML() throws JAXBException {
         final var resolution = new DefaultResolution();
-        resolution.setDistance(1000.0);
+        resolution.setDistance(Quantities.create(1000, Units.METRE));
         final String xml = marshal(resolution, VERSION_2007);
         assertXmlEquals(
                 "<gmd:MD_Resolution xmlns:gmd=\"" + LegacyNamespaces.GMD + '"' +

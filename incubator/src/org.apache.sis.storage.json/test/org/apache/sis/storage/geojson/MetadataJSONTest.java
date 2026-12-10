@@ -75,6 +75,7 @@ import org.opengis.referencing.ReferenceSystem;
 import org.opengis.temporal.Period;
 import org.opengis.util.Record;
 import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.DefaultIdentifier;
 import org.apache.sis.metadata.iso.DefaultMetadata;
 import org.apache.sis.metadata.iso.DefaultMetadataScope;
@@ -196,7 +197,7 @@ public final class MetadataJSONTest {
         assertEquals(Year.of(2021), citation.getEditionDate());
         assertEquals("9780000000002", citation.getISBN());
         assertEquals("2021", citation.getSeries().getIssueIdentification().toString());
-        assertEquals(Double.valueOf(250), single(identification.getSpatialResolutions()).getDistance());
+        assertEquals(Quantities.create(250.0, Units.METRE), single(identification.getSpatialResolutions()).getDistance());
         assertEquals(java.time.Period.ofDays(1), single(identification.getTemporalResolutions()));
         assertEquals(List.of(TopicCategory.IMAGERY_BASE_MAPS_EARTH_COVER), new ArrayList<>(identification.getTopicCategories()));
         assertEquals(List.of(SpatialRepresentationType.VECTOR), new ArrayList<>(identification.getSpatialRepresentationTypes()));
@@ -597,8 +598,8 @@ public final class MetadataJSONTest {
         final DefaultCitation citation = new DefaultCitation("Test dataset");
         citation.setDates(List.of(new DefaultCitationDate(LocalDate.of(2010, 1, 1), DateType.PUBLICATION)));
         citation.setISBN("9780000000002");
-        final DefaultResolution resolution = new DefaultResolution();
-        resolution.setDistance(250.0);
+        final var resolution = new DefaultResolution();
+        resolution.setDistance(Quantities.create(250.0, Units.METRE));
         final DefaultExtent extent = new DefaultExtent("Australia",
                 new DefaultGeographicBoundingBox(112, 156, -44, -10),
                 new DefaultVerticalExtent(-10, 100, null),

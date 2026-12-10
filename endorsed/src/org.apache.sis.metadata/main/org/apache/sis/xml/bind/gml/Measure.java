@@ -31,6 +31,7 @@ import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.util.internal.shared.DefinitionURI;
 import org.apache.sis.measure.UnitFormat;
 import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.util.resources.Errors;
 
 
@@ -38,11 +39,6 @@ import org.apache.sis.util.resources.Errors;
  * A measurement value together with its unit of measure.
  * This is used for marshalling an element defined by ISO 19103.
  *
- * <p>This class duplicates {@code org.apache.sis.measure.Measure}, but we have to do that way
- * because that {@code Measure} extends {@link Number} and we are not allowed to use the
- * {@code @XmlValue} annotation on a class that extends another class.</p>
- *
- * <h2>XML marshalling</h2>
  * Measures are used in different ways by the ISO 19115 (Metadata) and GML standards.
  * The former expresses some measurements with an object of XML type {@code gco:Distance}
  * (as a substitution for XML type {@code gco:Measure}):
@@ -115,6 +111,33 @@ public final class Measure {
     public Measure(final double value, final Unit<?> unit) {
         this.value = value;
         this.unit  = unit;
+    }
+
+    /**
+     * Constructs a representation of the measure as defined in ISO 19103 standard,
+     * with the UOM attribute like {@code "gmxUom.xml#xpointer(//*[@gml:id='m'])"}.
+     *
+     * @param quantity  the value of the measure.
+     */
+    public Measure(final Quantity<?> quantity) {
+        if (quantity != null) {
+            value = quantity.getValue().doubleValue();
+            unit  = quantity.getUnit();
+        } else {
+            value = Double.NaN;
+        }
+    }
+
+    /**
+     * Returns this measure as a quantity.
+     *
+     * @return this measure as a quantity.
+     */
+    public Quantity<?> quantity() {
+        if (Double.isNaN(value)) {
+            return null;
+        }
+        return Quantities.create(value, unit);
     }
 
     /**
