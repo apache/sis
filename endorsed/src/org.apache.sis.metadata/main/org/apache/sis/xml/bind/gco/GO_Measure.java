@@ -20,6 +20,8 @@ import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import org.apache.sis.xml.bind.gml.Measure;
+
+// Specific to the main and geoapi-3.1 branches:
 import org.apache.sis.measure.Units;
 
 

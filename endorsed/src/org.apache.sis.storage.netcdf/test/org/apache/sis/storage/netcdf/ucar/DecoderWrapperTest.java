@@ -19,6 +19,8 @@ package org.apache.sis.storage.netcdf.ucar;
 import java.io.IOException;
 import ucar.nc2.NetcdfFile;
 import ucar.nc2.NetcdfFiles;
+import ucar.nc2.dataset.NetcdfDataset;
+import ucar.nc2.dataset.NetcdfDatasets;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.setup.GeometryLibrary;
@@ -28,8 +30,6 @@ import org.apache.sis.storage.ndarray.base.DecoderTestCase;
 
 // Specific to the main branch:
 import org.apache.sis.storage.ndarray.base.TestData;
-import ucar.nc2.dataset.NetcdfDataset;
-import ucar.nc2.dataset.NetcdfDatasets;
 
 
 /**
