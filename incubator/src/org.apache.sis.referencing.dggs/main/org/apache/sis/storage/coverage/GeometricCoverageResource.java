@@ -16,6 +16,7 @@
  */
 package org.apache.sis.storage.coverage;
 
+
 /**
  *
  * @author Johann Sorel (Geomatys)

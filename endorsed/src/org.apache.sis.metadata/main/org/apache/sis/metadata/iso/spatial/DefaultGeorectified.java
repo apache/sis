@@ -29,7 +29,7 @@ import org.opengis.util.InternationalString;
 import org.apache.sis.xml.bind.Context;
 import org.apache.sis.util.resources.Messages;
 
-// Specific to the geoapi-3.1 and master branches:
+// Specific to the main and geoapi-3.1 branches:
 import org.opengis.geometry.primitive.Point;
 
 

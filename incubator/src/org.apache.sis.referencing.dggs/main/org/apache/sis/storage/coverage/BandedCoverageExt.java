@@ -18,6 +18,7 @@ package org.apache.sis.storage.coverage;
 
 import org.apache.sis.coverage.BandedCoverage;
 
+
 /**
  * Subclass of BandedCoverage to support missing capabilities.
  *

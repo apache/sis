@@ -85,7 +85,6 @@ import org.apache.sis.metadata.iso.citation.DefaultContact;
 import org.apache.sis.metadata.iso.citation.DefaultIndividual;
 import org.apache.sis.metadata.iso.citation.DefaultOnlineResource;
 import org.apache.sis.metadata.iso.citation.DefaultOrganisation;
-import org.apache.sis.metadata.iso.citation.DefaultResponsibleParty;
 import org.apache.sis.metadata.iso.citation.DefaultTelephone;
 import org.apache.sis.metadata.iso.constraint.DefaultConstraints;
 import org.apache.sis.metadata.iso.constraint.DefaultLegalConstraints;
@@ -121,7 +120,6 @@ import org.apache.sis.metadata.iso.quality.DefaultFullInspection;
 import org.apache.sis.metadata.iso.quality.DefaultMeasureReference;
 import org.apache.sis.metadata.iso.quality.DefaultQuantitativeResult;
 import org.apache.sis.referencing.AbstractReferenceSystem;
-import org.apache.sis.referencing.NamedIdentifier;
 import org.apache.sis.metadata.iso.spatial.DefaultDimension;
 import org.apache.sis.metadata.iso.spatial.DefaultGridSpatialRepresentation;
 import org.apache.sis.storage.geojson.binding.GeoJSONFeature;
@@ -138,6 +136,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
+// Specific to the geoapi-3.1 branch:
+import org.apache.sis.metadata.iso.citation.DefaultResponsibleParty;
+import org.apache.sis.referencing.NamedIdentifier;
 import org.junit.jupiter.api.Disabled;
 
 

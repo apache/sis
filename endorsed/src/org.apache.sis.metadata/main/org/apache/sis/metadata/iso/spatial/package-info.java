@@ -84,7 +84,7 @@
  * @author  Touraïvane (IRD)
  * @author  Cédric Briançon (Geomatys)
  * @author  Cullen Rombach (Image Matters)
- * @version 1.5
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlSchema(location="https://schemas.isotc211.org/19115/-3/msr/1.0/msr.xsd",

@@ -16,11 +16,11 @@
  */
 package org.apache.sis.metadata.iso.spatial;
 
-import javax.measure.Quantity;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
+import javax.measure.Quantity;
 import org.opengis.util.InternationalString;
 import org.opengis.metadata.spatial.Dimension;
 import org.opengis.metadata.spatial.DimensionNameType;
@@ -56,7 +56,7 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  * @author  Cédric Briançon (Geomatys)
  * @author  Rémi Maréchal (Geomatys)
  * @author  Cullen Rombach (Image Matters)
- * @version 1.5
+ * @version 1.8
  * @since SIS 0.3
  */
 @TitleProperty(name = "dimensionName")

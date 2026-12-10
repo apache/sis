@@ -28,6 +28,7 @@ import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
 import org.apache.sis.storage.dggs.DiscreteGlobalGridGeometry;
 import org.apache.sis.storage.rs.CodeIterator;
 
+
 /**
  *
  * @author Johann Sorel (Geomatys)

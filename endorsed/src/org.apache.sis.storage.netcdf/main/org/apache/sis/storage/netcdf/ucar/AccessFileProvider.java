@@ -16,9 +16,9 @@
  */
 package org.apache.sis.storage.netcdf.ucar;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Files;
-import java.io.IOException;
 import ucar.unidata.io.RandomAccessFile;
 import ucar.unidata.io.spi.RandomAccessFileProvider;
 

@@ -18,10 +18,10 @@ package org.apache.sis.storage.rs.internal.shared;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.apache.sis.coverage.Domain;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.util.FactoryException;
 import org.opengis.util.GenericName;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.DisjointExtentException;
 import org.apache.sis.coverage.grid.GridGeometry;
