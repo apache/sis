@@ -62,7 +62,7 @@ import static org.opengis.annotation.Specification.ISO_19115;
  * @author  Cédric Briançon (Geomatys)
  * @author  Rémi Maréchal (Geomatys)
  * @author  Cullen Rombach (Image Matters)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "MD_Band_Type", propOrder = {
@@ -72,7 +72,7 @@ import static org.opengis.annotation.Specification.ISO_19115;
     "peakResponse",
     "toneGradation",
     "bandBoundaryDefinition",
-    "nominalSpatialResolution",
+    "resolution",   // nominalSpatialResolution
     "transferFunctionType",
     "transmittedPolarization",
     "detectedPolarization"
@@ -386,27 +386,6 @@ public class DefaultBand extends DefaultSampleDimension implements Band {
     }
 
     /**
-     * Returns the smallest distance between which separate points can be distinguished,
-     * as specified in instrument design.
-     *
-     * @return {@inheritDoc}
-     */
-    @Override
-    @ValueRange(minimum = 0, isMinIncluded = false)
-    @XmlElement(name = "nominalSpatialResolution")
-    public Double getNominalSpatialResolution() {
-        return super.getNominalSpatialResolution();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void setNominalSpatialResolution(final Double newValue) {
-        super.setNominalSpatialResolution(newValue);
-    }
-
-    /**
      * Returns type of transfer function to be used when scaling a physical value for a given element.
      *
      * @return {@inheritDoc}
@@ -485,5 +464,38 @@ public class DefaultBand extends DefaultSampleDimension implements Band {
     public void setDetectedPolarization(final PolarizationOrientation newValue) {
         checkWritePermission(detectedPolarization);
         detectedPolarization = newValue;
+    }
+
+
+
+
+    /*
+     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+     ┃                                                                                  ┃
+     ┃                               XML support with JAXB                              ┃
+     ┃                                                                                  ┃
+     ┃        The following methods are invoked by JAXB using reflection (even if       ┃
+     ┃        they are private) or are helpers for other methods invoked by JAXB.       ┃
+     ┃        Those methods can be safely removed if Geographic Markup Language         ┃
+     ┃        (GML) support is not needed.                                              ┃
+     ┃                                                                                  ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+     */
+
+    /**
+     * Returns the smallest distance between which separate points can be distinguished.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "nominalSpatialResolution")
+    private Double getResolution() {
+        return getNominalSpatialResolution();
+    }
+
+    /**
+     * Sets the smallest distance between which separate points can be distinguished.
+     */
+    @SuppressWarnings("unused")
+    private void setResolution(final Double newValue) {
+        setNominalSpatialResolution(newValue);
     }
 }

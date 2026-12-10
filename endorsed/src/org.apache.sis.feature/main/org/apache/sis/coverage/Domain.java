@@ -18,9 +18,11 @@ package org.apache.sis.coverage;
 
 import java.util.Optional;
 import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAmount;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicExtent;
 import org.opengis.metadata.extent.GeographicBoundingBox;
+import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 
@@ -83,7 +85,34 @@ public abstract class Domain {
      * Otherwise, this method returns an array of length 2 with the start time (inclusive)
      * in the first element and the end time (exclusive) in the last element.
      *
-     * @return time range as an array of length 0 (if none), 1 or 2.
+     * @return time range as an array of length 0 (if none), 1 (if point in time) or 2 (if time range).
      */
     public abstract Temporal[] getTemporalExtent();
+
+    /**
+     * Returns an estimation of the spatial (horizontal and vertical) resolution.
+     * The resolution can be specified as a representative fraction (as used for maps printed on papers),
+     * as a distance (for example in kilometers) or as an angle. In the case of three-dimensional domains,
+     * the horizontal and vertical resolutions are specified separately using two {@code Resolution} instances.
+     *
+     * @return resolution as an array of length 0 (if none), 1 (if only horizontal or only vertical) or 2 (if both).
+     */
+    public abstract Resolution[] getSpatialResolution();
+
+    /**
+     * Returns an estimation of the temporal period in a resource.
+     * The period can be a quantity convertible to a fixed number of seconds ({@link java.time.Duration}),
+     * or can be a component of a calendar system such as months ({@link java.time.Period}) which do not
+     * have a fixed duration in seconds.
+     *
+     * <p>This method returns an empty array if this domain has no temporal resolution.
+     * If a temporal resolution is available, the array length is usually 1.
+     * The array length may also be 2 if the domain has two temporal axes, as used sometime in meteorological data.
+     * For example, the first value can be the temporal resolution of forecasts and the second value the temporal
+     * resolution of model runs. In general, callers can just check whether the returned array is empty
+     * and, if not empty, assume that the first value is the interesting one.</p>
+     *
+     * @return estimation of the temporal period in a resource for each temporal axis.
+     */
+    public abstract TemporalAmount[] getTemporalResolution();
 }

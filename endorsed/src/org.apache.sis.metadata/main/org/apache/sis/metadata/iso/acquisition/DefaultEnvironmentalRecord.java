@@ -16,6 +16,9 @@
  */
 package org.apache.sis.metadata.iso.acquisition;
 
+import javax.measure.quantity.Length;
+import javax.measure.quantity.Temperature;
+import javax.measure.quantity.Dimensionless;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
@@ -47,7 +50,7 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  *
  * @author  Cédric Briançon (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "MI_EnvironmentalRecord_Type", propOrder = {
@@ -143,6 +146,10 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
     /**
      * Returns the average air temperature along the flight pass during the photo flight.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Temperature} in GeoAPI 4.0.
+     * </div>
+     *
      * @return average air temperature along the flight pass during the photo flight, or {@code null}.
      */
     @Override
@@ -163,6 +170,10 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
 
     /**
      * Returns the maximum relative humidity along the flight pass during the photo flight.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Dimensionless} in GeoAPI 4.0.
+     * </div>
      *
      * @return maximum relative humidity along the flight pass during the photo flight, or {@code null}.
      */
@@ -188,6 +199,10 @@ public class DefaultEnvironmentalRecord extends ISOMetadata implements Environme
 
     /**
      * Returns the maximum altitude during the photo flight.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
      *
      * @return maximum altitude during the photo flight, or {@code null}.
      */

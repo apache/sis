@@ -16,6 +16,7 @@
  */
 package org.apache.sis.metadata.iso.spatial;
 
+import javax.measure.Quantity;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
@@ -227,6 +228,10 @@ public class DefaultDimension extends ISOMetadata implements Dimension {
     /**
      * Returns the degree of detail in the grid dataset.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Quantity} in GeoAPI 4.0.
+     * </div>
+     *
      * @return degree of detail in the grid dataset, or {@code null}.
      */
     @Override
@@ -239,6 +244,10 @@ public class DefaultDimension extends ISOMetadata implements Dimension {
 
     /**
      * Sets the degree of detail in the grid dataset.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Quantity} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new resolution, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.

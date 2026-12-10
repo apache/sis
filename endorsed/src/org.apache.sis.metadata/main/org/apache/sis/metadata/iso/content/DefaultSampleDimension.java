@@ -23,6 +23,7 @@ import jakarta.xml.bind.annotation.XmlSeeAlso;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import javax.measure.Unit;
+import javax.measure.quantity.Length;
 import org.opengis.metadata.content.Band;
 import org.opengis.metadata.content.CoverageContentType;
 import org.opengis.metadata.content.TransferFunctionType;
@@ -170,8 +171,7 @@ public class DefaultSampleDimension extends DefaultRangeDimension {
     private Collection<RangeElementDescription> rangeElementDescriptions;
 
     /**
-     * Smallest distance between which separate points can be distinguished, as specified in
-     * instrument design.
+     * Smallest distance between which separate points can be distinguished, as specified in instrument design.
      */
     private Double nominalSpatialResolution;
 
@@ -517,6 +517,10 @@ public class DefaultSampleDimension extends DefaultRangeDimension {
      * Returns the smallest distance between which separate points can be distinguished,
      * as specified in instrument design.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
+     *
      * <h4>Note on XML marshalling</h4>
      * ISO 19115-2 defines this property in {@linkplain DefaultBand a subtype} for historical reasons.
      * Apache SIS moves this property up in the hierarchy since this property can apply to any sample dimension,
@@ -533,6 +537,10 @@ public class DefaultSampleDimension extends DefaultRangeDimension {
     /**
      * Sets the smallest distance between which separate points can be distinguished,
      * as specified in instrument design.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new nominal spatial resolution.
      * @throws IllegalArgumentException if the given value is negative.

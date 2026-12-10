@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.stream.DoubleStream;
 import java.time.Instant;
+import java.time.temporal.TemporalAmount;
 import java.text.NumberFormat;
 import java.math.RoundingMode;
 import java.io.Serializable;
@@ -32,6 +33,7 @@ import java.io.UncheckedIOException;
 import java.awt.image.RenderedImage;            // For javadoc only.
 import org.opengis.util.FactoryException;
 import org.opengis.metadata.Identifier;
+import org.opengis.metadata.identification.Resolution;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.geometry.Envelope;
 import org.opengis.geometry.DirectPosition;
@@ -70,6 +72,7 @@ import org.apache.sis.referencing.factory.InvalidGeodeticParameterException;
 import org.apache.sis.referencing.internal.shared.ExtendedPrecisionMatrix;
 import org.apache.sis.referencing.internal.shared.TemporalAccessor;
 import org.apache.sis.referencing.internal.shared.AxisDirections;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
 import org.apache.sis.metadata.internal.shared.ReferencingServices;
 import org.apache.sis.feature.internal.Resources;
@@ -304,8 +307,9 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
     private transient volatile GeographicBoundingBox geographicBBox;
 
     /**
-     * The start time and end time, or {@code null} if not yet computed. If there is no time range, then the array is empty.
-     * If there is only a start time or an end time, then the array length is 1. Otherwise the array length is 2.
+     * The start time and end time, or {@code null} if not yet computed.
+     * The array length is 0 if there is no time range,
+     * 1 if there is only a start time or only an end time, or 2 otherwise.
      *
      * @see #TEMPORAL_EXTENT
      * @see #getTemporalExtent()
@@ -1209,11 +1213,13 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
     /**
      * Returns the start time and end time of coordinates of the grid.
      * If the grid has no temporal dimension, then this method returns an empty array.
+     * If the <abbr>CRS</abbr> contains two {@link org.opengis.referencing.crs.TemporalCRS} components
+     * (as seen sometime with meteorological data), only the first component is used.
      * If only the start time or end time is defined, then the array has a length of 1.
      * Otherwise, this method returns an array of length 2 with the start time (inclusive)
      * in the first element and the end time (exclusive) in the last element.
      *
-     * @return time range as an array of length 0 (if none), 1 or 2.
+     * @return time range as an array of length 0 (if none), 1 (if point in time) or 2 (if time range).
      *
      * @see #instantStream(PixelInCell)
      */
@@ -1233,7 +1239,7 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
     private Instant[] timeRange() {
         Instant[] times = timeRange;
         if (times == null) {
-            final TemporalAccessor t = TemporalAccessor.of(getCoordinateReferenceSystem(envelope));
+            final TemporalAccessor t = TemporalAccessor.ofFirst(getCoordinateReferenceSystem(envelope));
             times = (t != null) ? t.getTimeBounds(envelope) : TemporalAccessor.EMPTY;
             timeRange = times;
         }
@@ -1377,6 +1383,8 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
      * @throws IncompleteGridGeometryException if this grid geometry has no resolution —
      *         i.e. <code>{@linkplain #isDefined(int) isDefined}({@linkplain #RESOLUTION})</code> returned {@code false}.
      *
+     * @see #getSpatialResolution()
+     * @see #getTemporalResolution()
      * @see org.apache.sis.storage.GridCoverageResource#getAvailableResolutions()
      * @see org.apache.sis.storage.AbstractGridCoverageResource#convertResolutionOf(GridGeometry)
      */
@@ -1444,6 +1452,42 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
             resolution[j] = MathFunctions.magnitude(buffer);
         }
         return resolution;
+    }
+
+    /**
+     * Returns an estimation of the spatial (horizontal and vertical) resolution.
+     * The resolution can be specified as a distance (for example in kilometers) or as an angle.
+     * In the case of three-dimensional grid geometries, the horizontal and vertical resolutions
+     * are specified separately using two {@code Resolution} instances.
+     *
+     * @return resolution as an array of length 0 (if none), 1 (if only horizontal or only vertical) or 2 (if both).
+     *
+     * @see #getResolution(boolean)
+     * @see #getTemporalResolution()
+     * @since SIS 1.8
+     */
+    @Override
+    public Resolution[] getSpatialResolution() {
+        final CoordinateReferenceSystem crs = getCoordinateReferenceSystem(envelope);
+        return DefaultResolution.of(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
+    }
+
+    /**
+     * Returns an estimation of the temporal period.
+     * By default, the period of a grid geometry is a quantity convertible to a fixed number of seconds
+     * ({@link java.time.Duration}), but calendar-based periods ({@link java.time.Period}) are also allowed.
+     * The array length is usually 0 (no time) or 1, but may also be 2 if the <abbr>CRS</abbr> contains two
+     * {@link org.opengis.referencing.crs.TemporalCRS} components (as seen sometime with meteorological data).
+     *
+     * @return estimation of the temporal period for each temporal axis.
+     *
+     * @see #getResolution(boolean)
+     * @see #getSpatialResolution()
+     * @since SIS 1.8
+     */
+    @Override
+    public TemporalAmount[] getTemporalResolution() {
+        return TemporalAccessor.getTemporalResolution(resolution, getCoordinateReferenceSystem(envelope));
     }
 
     /**
@@ -2107,6 +2151,8 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
      * Creates a stream of instants for all lattices inside the grid extent.
      * This grid geometry must have an extent, a <abbr>CRS</abbr> and "grid to <abbr>CRS</abbr>" transform.
      * If the <abbr>CRS</abbr> has no temporal component, then the stream will be empty.
+     * If the <abbr>CRS</abbr> contains two {@link org.opengis.referencing.crs.TemporalCRS} components
+     * (as seen sometime with meteorological data), only the first component is used.
      *
      * @param  anchor  the cell part to map (center or corner).
      * @return a stream of all instants in the grid, or an empty stream if there is no temporal axis.
@@ -2121,7 +2167,7 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
         GridExtent slice = getExtent();     // Cause an exception early if this information is missing.
         MathTransform tr = getGridToCRS(anchor);
         final CoordinateReferenceSystem crs = getReferenceSystem();
-        final TemporalAccessor t = TemporalAccessor.of(crs);
+        final TemporalAccessor t = TemporalAccessor.ofFirst(crs);
         if (t == null) {
             return Stream.empty();
         }

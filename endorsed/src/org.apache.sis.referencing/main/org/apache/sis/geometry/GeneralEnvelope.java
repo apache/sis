@@ -466,6 +466,8 @@ public class GeneralEnvelope extends ArrayEnvelope implements Cloneable, Seriali
      * Otherwise this method does nothing. This convenience method converts the given instants to
      * floating point values using {@link org.apache.sis.referencing.crs.DefaultTemporalCRS},
      * then delegates to {@link #setRange(int, double, double)}.
+     * If the <abbr>CRS</abbr> contains two {@link org.opengis.referencing.crs.TemporalCRS} components
+     * (as seen sometime with meteorological data), only the range associated to the first component is modified.
      *
      * <p>Null value means no time limit. More specifically
      * null {@code startTime} is mapped to {@linkplain Double#NEGATIVE_INFINITY −∞} and
@@ -485,7 +487,7 @@ public class GeneralEnvelope extends ArrayEnvelope implements Cloneable, Seriali
      * @see Envelopes#toTimeRange(Envelope)
      */
     public boolean setTimeRange(final Instant startTime, final Instant endTime) {
-        final TemporalAccessor t = TemporalAccessor.of(crs);
+        final TemporalAccessor t = TemporalAccessor.ofFirst(crs);
         if (t != null) {
             double lower = t.timeCRS.toValue(startTime);
             double upper = t.timeCRS.toValue(endTime);

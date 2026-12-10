@@ -211,6 +211,7 @@ module org.apache.sis.metadata {
      */
     opens org.apache.sis.util.iso                    to jakarta.xml.bind, org.glassfish.jaxb.core, org.glassfish.jaxb.runtime;
     opens org.apache.sis.metadata.iso                to jakarta.xml.bind;
+    opens org.apache.sis.metadata.iso.acquisition    to jakarta.xml.bind, org.glassfish.jaxb.runtime;
     opens org.apache.sis.metadata.iso.citation       to jakarta.xml.bind, org.glassfish.jaxb.runtime;
     opens org.apache.sis.metadata.iso.constraint     to jakarta.xml.bind, org.glassfish.jaxb.runtime;
     opens org.apache.sis.metadata.iso.identification to jakarta.xml.bind, org.glassfish.jaxb.runtime;
