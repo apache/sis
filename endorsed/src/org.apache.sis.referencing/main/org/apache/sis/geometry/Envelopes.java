@@ -1148,9 +1148,11 @@ poles:  for (int i=0; i<dimension; i++) {
     };
 
     /**
-     * Returns the time range of the first dimension associated with a temporal CRS.
+     * Returns the time range of the dimension associated with a temporal <abbr>CRS</abbr>.
      * This convenience method converts floating point values to instants using
      * {@link org.apache.sis.referencing.crs.DefaultTemporalCRS#toInstant(double)}.
+     * If the <abbr>CRS</abbr> contains two {@link org.opengis.referencing.crs.TemporalCRS} components
+     * (as seen sometime with meteorological data), the range associated to the first component is returned.
      *
      * @param  envelope  envelope from which to extract time range, or {@code null} if none.
      * @return time range in the given envelope.
@@ -1162,7 +1164,7 @@ poles:  for (int i=0; i<dimension; i++) {
      */
     public static Optional<Range<Instant>> toTimeRange(final Envelope envelope) {
         if (envelope != null) {
-            final TemporalAccessor t = TemporalAccessor.of(envelope.getCoordinateReferenceSystem());
+            final TemporalAccessor t = TemporalAccessor.ofFirst(envelope.getCoordinateReferenceSystem());
             if (t != null) {
                 return Optional.of(t.getTimeRange(envelope));
             }

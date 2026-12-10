@@ -552,9 +552,11 @@ public abstract class AbstractEnvelope extends FormattableObject implements Enve
     }
 
     /**
-     * Returns the time range of the first dimension associated with a temporal CRS.
+     * Returns the time range of the first dimension associated with a temporal <abbr>CRS</abbr>.
      * This convenience method converts floating point values to instants using
      * {@link org.apache.sis.referencing.crs.DefaultTemporalCRS#toInstant(double)}.
+     * If the <abbr>CRS</abbr> contains two {@link org.opengis.referencing.crs.TemporalCRS} components
+     * (as seen sometime with meteorological data), the range associated to the first component is returned.
      *
      * @return time range in this given envelope.
      *
@@ -564,7 +566,7 @@ public abstract class AbstractEnvelope extends FormattableObject implements Enve
      * @since SIS 1.1
      */
     public Optional<Range<Instant>> getTimeRange() {
-        final TemporalAccessor t = TemporalAccessor.of(getCoordinateReferenceSystem());
+        final TemporalAccessor t = TemporalAccessor.ofFirst(getCoordinateReferenceSystem());
         return (t != null) ? Optional.of(t.getTimeRange(this)) : Optional.empty();
     }
 

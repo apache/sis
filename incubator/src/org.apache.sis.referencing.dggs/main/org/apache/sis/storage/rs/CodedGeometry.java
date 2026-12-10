@@ -17,6 +17,7 @@
 package org.apache.sis.storage.rs;
 
 import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAmount;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -37,6 +38,7 @@ import org.apache.sis.storage.coverage.DomainExt;
 import org.apache.sis.storage.dggs.DiscreteGlobalGridGeometry;
 import org.apache.sis.storage.rs.internal.shared.CodeTransforms;
 import org.apache.sis.util.ArraysExt;
+import org.opengis.metadata.identification.Resolution;
 
 
 /**
@@ -188,6 +190,26 @@ public class CodedGeometry extends DomainExt {
             }
             return res;
         }
+    }
+
+    /**
+     * Returns an estimation of the spatial (horizontal and vertical) resolution.
+     *
+     * @return resolution as an array of length 0 (if none), 1 (if only horizontal or only vertical) or 2 (if both).
+     */
+    @Override
+    public Resolution[] getSpatialResolution() {
+        return new Resolution[0];
+    }
+
+    /**
+     * Returns an estimation of the temporal period.
+     *
+     * @return estimation of the temporal period for each temporal axis.
+     */
+    @Override
+    public TemporalAmount[] getTemporalResolution() {
+        return new TemporalAmount[0];
     }
 
     @Override

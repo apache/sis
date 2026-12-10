@@ -22,6 +22,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import javax.measure.Quantity;
 import javax.measure.Unit;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -198,6 +199,9 @@ public final class JSONMDWriter {
      * Returns the JSON value of a singleton property, or {@code null} if the value cannot be encoded.
      */
     private JsonNode single(final Class<?> type, final String key, final Object value, final Class<?> elementType) {
+        if (value instanceof Quantity<?> quantity) {
+            return encoder.measure(quantity.getValue(), quantity.getUnit());
+        }
         final Unit<?> unit = JSONMDProperties.unit(type, key);
         if (unit != null && value instanceof Number number) {
             return encoder.measure(number, unit);

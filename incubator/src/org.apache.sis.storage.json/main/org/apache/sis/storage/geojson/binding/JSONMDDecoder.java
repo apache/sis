@@ -32,6 +32,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.measure.IncommensurableException;
 import javax.measure.UnconvertibleException;
+import javax.measure.Quantity;
 import javax.measure.Unit;
 import javax.measure.format.MeasurementParseException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -47,6 +48,7 @@ import org.opengis.util.InternationalString;
 import org.opengis.util.Record;
 import org.apache.sis.measure.Angle;
 import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.metadata.iso.citation.DefaultCitationDate;
 import org.apache.sis.metadata.iso.citation.DefaultTelephone;
 import org.apache.sis.referencing.CRS;
@@ -275,9 +277,9 @@ final class JSONMDDecoder {
      *
      * @see "OGC 24-017r1 requirement 4 B"
      */
-    Double measure(final JsonNode node, final Unit<?> target) {
+    Quantity<?> measure(final JsonNode node, final Unit<?> target) {
         if (node.isNumber()) {
-            return node.doubleValue();
+            return quantity(node.doubleValue(), target);
         }
         JsonNode number = node.path(JSONMDEncoder.PROPERTY_VALUE);
         if (number.isArray() && number.size() == 1) {
@@ -289,18 +291,28 @@ final class JSONMDDecoder {
         }
         final JsonNode symbol = node.path(JSONMDEncoder.PROPERTY_UOM);
         if (!symbol.isTextual()) {
-            return number.doubleValue();
+            return quantity(number.doubleValue(), target);
         }
         final Unit<?> unit = unit(symbol.textValue());
         if (unit == null) {
             return null;
         }
         try {
-            return unit.getConverterToAny(target).convert(number.doubleValue());
+            return quantity(unit.getConverterToAny(target).convert(number.doubleValue()), target);
         } catch (IncommensurableException | UnconvertibleException e) {
             warning("Unit \"" + unit + "\" can not be converted to " + target + ": " + e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Creates a quantity for the given value in the given unit of measurement.
+     * The parameterized type is not known at compile time, but the returned object
+     * is an instance of the quantity type associated to the given unit (e.g. {@code Length}).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Quantity<?> quantity(final double value, final Unit<?> unit) {
+        return Quantities.create(value, (Unit) unit);
     }
 
     /**

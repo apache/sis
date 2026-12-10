@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.net.URI;
 import java.nio.charset.Charset;
@@ -2013,35 +2012,15 @@ public class MetadataBuilder {
      */
     public final void addSpatioTemporalResolution(final double[] resolution, final CoordinateSystem cs) {
         if (resolution != null && cs != null) try {
+            for (final DefaultResolution r : DefaultResolution.of(resolution, cs)) {
+                addIfNotPresent(identification().getSpatialResolutions(), r);
+            }
             final int dimension = Math.min(resolution.length, cs.getDimension());
             for (int i=0; i<dimension; i++) {
                 final CoordinateSystemAxis axis = cs.getAxis(i);
                 final Unit<?> unit = axis.getUnit();
-                final Unit<?> targetUnit;
-                final BiConsumer<DefaultResolution,Double> setter;
-                if (Units.isLinear(unit)) {
-                    targetUnit = Units.METRE;
-                    if (AxisDirections.isVertical(axis.getDirection())) {
-                        setter = DefaultResolution::setVertical;
-                    } else {
-                        setter = DefaultResolution::setDistance;
-                    }
-                } else if (Units.isAngular(unit)) {
-                    targetUnit = Units.DEGREE;
-                    setter = DefaultResolution::setAngularDistance;
-                } else if (Units.isTemporal(unit) && AxisDirections.isTemporal(axis.getDirection())) {
-                    targetUnit = Units.DAY;
-                    setter = null;
-                } else {
-                    continue;
-                }
-                final double distance = unit.getConverterToAny(targetUnit).convert(resolution[i]);
-                if (setter == null) {
-                    addTemporalResolution(distance);
-                } else if (distance > 0 && distance != Double.POSITIVE_INFINITY) {
-                    var r = new DefaultResolution();
-                    setter.accept(r, shared(distance));
-                    addIfNotPresent(identification().getSpatialResolutions(), r);
+                if (Units.isTemporal(unit) && AxisDirections.isTemporal(axis.getDirection())) {
+                    addTemporalResolution(unit.getConverterToAny(Units.DAY).convert(resolution[i]));
                 }
             }
         } catch (IncommensurableException e) {

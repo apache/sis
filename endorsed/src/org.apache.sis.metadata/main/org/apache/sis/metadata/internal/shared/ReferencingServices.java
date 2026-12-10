@@ -25,6 +25,7 @@ import org.opengis.geometry.DirectPosition;
 import org.opengis.parameter.ParameterDescriptor;
 import org.opengis.referencing.IdentifiedObject;
 import org.opengis.referencing.crs.VerticalCRS;
+import org.opengis.referencing.cs.AxisDirection;
 import org.opengis.referencing.operation.MathTransform1D;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.util.FactoryException;
@@ -281,6 +282,20 @@ public class ReferencingServices extends OptionalDependency {
      * @throws FactoryException if the transform cannot be found.
      */
     public MathTransform1D findTransform(VerticalCRS source, VerticalCRS target) throws FactoryException {
+        throw moduleNotFound();
+    }
+
+    /**
+     * Returns {@code true} if the specified direction is {@code NORTH}, {@code EAST}, {@code NORTH_EAST}, etc.
+     */
+    public boolean isCompass(final AxisDirection dir) {
+        throw moduleNotFound();
+    }
+
+    /**
+     * Returns {@code true} if the given direction is {@code UP} or {@code DOWN}.
+     */
+    public boolean isVertical(final AxisDirection dir) {
         throw moduleNotFound();
     }
 

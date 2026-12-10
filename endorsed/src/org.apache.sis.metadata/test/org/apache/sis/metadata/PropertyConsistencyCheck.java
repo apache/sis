@@ -22,10 +22,16 @@ import java.util.Random;
 import java.util.Collection;
 import java.util.Map;
 import java.lang.reflect.Method;
+import javax.measure.Quantity;
+import javax.measure.quantity.Angle;
+import javax.measure.quantity.Temperature;
+import javax.measure.quantity.Dimensionless;
 import org.opengis.util.CodeList;
 import org.opengis.metadata.Identifier;
 import org.opengis.metadata.citation.Citation;
 import org.apache.sis.math.NumberType;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.collection.CheckedContainer;
 import org.apache.sis.metadata.internal.Dependencies;
@@ -108,7 +114,7 @@ public abstract class PropertyConsistencyCheck extends AnnotationConsistencyChec
 
     /**
      * Returns a dummy value of the given type. The default implementation returns values for
-     * {@link CharSequence}, {@link Number}, {@link Date}, {@link Locale}, {@link CodeList},
+     * {@link CharSequence}, {@link Number}, {@link Date}, {@link Quantity}, {@link Locale}, {@link CodeList},
      * {@link Enum} and types in the {@link #types} list.
      *
      * <p>The returned value may be of another type than the given one if the
@@ -133,6 +139,13 @@ public abstract class PropertyConsistencyCheck extends AnnotationConsistencyChec
         }
         if (Date.class.isAssignableFrom(type)) {
             return new Date(random.nextInt() * 1000L);
+        }
+        if (Quantity.class.isAssignableFrom(type)) {
+            final double value = random.nextDouble() * 90;
+            if (type == Angle.class)         return Quantities.create(value, Units.DEGREE);
+            if (type == Temperature.class)   return Quantities.create(value, Units.CELSIUS);
+            if (type == Dimensionless.class) return Quantities.create(value, Units.PERCENT);
+            return Quantities.create(value, Units.METRE);       // For `Length` and unspecified `Quantity`.
         }
         if (ControlledVocabulary.class.isAssignableFrom(type)) try {
             if (type == CodeList.class) {

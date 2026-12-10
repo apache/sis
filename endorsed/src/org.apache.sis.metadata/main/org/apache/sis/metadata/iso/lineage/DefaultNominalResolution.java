@@ -16,6 +16,7 @@
  */
 package org.apache.sis.metadata.iso.lineage;
 
+import javax.measure.quantity.Length;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
@@ -44,7 +45,7 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  *
  * @author  Cédric Briançon (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "LE_NominalResolution_Type", propOrder = {
@@ -128,6 +129,10 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
      * Returns the distance between consistent parts of (centre, left side, right side)
      * adjacent pixels in the scan plane.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
+     *
      * @return distance between consistent parts of adjacent pixels in the scan plane, or {@code null}.
      */
     @Override
@@ -140,6 +145,10 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
     /**
      * Sets the distance between consistent parts of (centre, left side, right side) adjacent
      * pixels in the scan plane.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new scanning resolution value.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
@@ -155,6 +164,10 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
      * Returns the distance between consistent parts of (centre, left side, right side) adjacent
      * pixels in the object space.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
+     *
      * @return distance between consistent parts of adjacent pixels in the object space, or {@code null}.
      */
     @Override
@@ -167,6 +180,10 @@ public class DefaultNominalResolution extends ISOMetadata implements NominalReso
     /**
      * Sets the distance between consistent parts of (centre, left side, right side) adjacent pixels
      * in the object space.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new ground resolution value.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.

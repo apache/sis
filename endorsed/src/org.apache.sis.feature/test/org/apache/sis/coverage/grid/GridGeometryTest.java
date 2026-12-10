@@ -19,6 +19,7 @@ package org.apache.sis.coverage.grid;
 import java.util.Set;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.time.Duration;
 import org.opengis.util.FactoryException;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.Identifier;
@@ -37,6 +38,7 @@ import org.opengis.referencing.operation.CoordinateOperation;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.ImmutableIdentifier;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.referencing.operation.MissingSourceDimensionsException;
 import org.apache.sis.referencing.operation.matrix.Matrix2;
 import org.apache.sis.referencing.operation.matrix.Matrix3;
@@ -64,6 +66,8 @@ import static org.apache.sis.feature.Assertions.assertGridToCornerEquals;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.referencing.ObjectDomain;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import static org.opengis.test.Assertions.assertAxisDirectionsEqual;
 import static org.apache.sis.feature.Assertions.assertExtentEquals;
 
@@ -396,6 +400,11 @@ public final class GridGeometryTest extends TestCase {
         assertArrayEquals(new double[] {0.5, 0.5}, grid.getResolution(false), "resolution");
         assertTrue(grid.isConversionLinear(0, 1), "isConversionLinear");
         verifyGridToCRS(grid);
+
+        final var resolution = new DefaultResolution();
+        resolution.setAngularDistance(Quantities.create(0.5, Units.DEGREE));
+        assertArrayEquals(new DefaultResolution[] {resolution}, grid.getSpatialResolution());
+        assertEquals(0, grid.getTemporalResolution().length);
     }
 
     /**
@@ -659,6 +668,8 @@ public final class GridGeometryTest extends TestCase {
             grid = new GridGeometry(extent, PixelInCell.CELL_CENTER, gridToCRS, HardCodedCRS.CARTESIAN_2D);
         }
         final GridGeometry upsampled = grid.upsample(4, 4);
+        assertSame(grid.getEnvelope(), upsampled.getEnvelope(), "envelope");
+
         final GridGeometry expected;
         {   // Expected grid
             var extent = new GridExtent(null, new long[] {40,-32}, new long[] {400, 200}, false);
@@ -669,10 +680,9 @@ public final class GridGeometryTest extends TestCase {
             MathTransform gridToCRS = MathTransforms.linear(mat);
             expected = new GridGeometry(extent, PixelInCell.CELL_CENTER, gridToCRS, HardCodedCRS.CARTESIAN_2D);
         }
-        assertSame(grid.getEnvelope(), upsampled.getEnvelope(), "envelope");
-        assertEquals(expected, upsampled, "GridGeometry");
         assertArrayEquals(new double[] {9.5, 51}, expected.getOrigin(), "origin");
         assertArrayEquals(new double[] {0.25, 0.5}, expected.getResolution(false), "resolution");
+        assertEquals(expected, upsampled, "GridGeometry");
     }
 
     /**
@@ -758,6 +768,12 @@ public final class GridGeometryTest extends TestCase {
         assertGridToCornerEquals(new Matrix3(0, 0.5,  -90,
                                              0.5, 0, -180,
                                              0,   0,    1), reduced);
+        final var resolution = new DefaultResolution();
+        final var verticalRs = new DefaultResolution();
+        resolution.setAngularDistance(Quantities.create(0.5, Units.DEGREE));
+        verticalRs.setVertical(Quantities.create(2.0, Units.METRE));
+        assertArrayEquals(new DefaultResolution[] {resolution, verticalRs}, grid.getSpatialResolution());
+        assertEquals(0, grid.getTemporalResolution().length);
         /*
          * Tests on the last dimension.
          */
@@ -852,6 +868,11 @@ public final class GridGeometryTest extends TestCase {
 
         final var actual = new GridGeometry(lower, upper);
         assertTrue(actual.equals(expected, ComparisonMode.DEBUG));
+
+        final var resolution = new DefaultResolution();
+        resolution.setAngularDistance(Quantities.create(1.0, Units.DEGREE));
+        assertArrayEquals(new DefaultResolution[] {resolution}, actual.getSpatialResolution());
+        assertArrayEquals(new Duration[] {Duration.ofDays(8)},  actual.getTemporalResolution());
     }
 
     /**

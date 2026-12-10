@@ -17,15 +17,19 @@
 package org.apache.sis.storage.coverage;
 
 import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAmount;
 import java.util.Optional;
 import org.apache.sis.geometries.GeometryType;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.referencing.CommonCRS;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicBoundingBox;
+import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.referencing.internal.shared.TemporalAccessor;
 
 /**
  * Domain of a coverage whose locations are geometries.
@@ -129,4 +133,30 @@ public final class GeometricDomain extends DomainExt {
         return resolution.clone();
     }
 
+    /**
+     * Returns an estimation of the spatial (horizontal and vertical) resolution.
+     * The resolution can be specified as a distance (for example in kilometers) or as an angle.
+     * In the case of three-dimensional grid geometries, the horizontal and vertical resolutions
+     * are specified separately using two {@code Resolution} instances.
+     *
+     * @return resolution as an array of length 0 (if none), 1 (if only horizontal or only vertical) or 2 (if both).
+     */
+    @Override
+    public Resolution[] getSpatialResolution() {
+        return DefaultResolution.of(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
+    }
+
+    /**
+     * Returns an estimation of the temporal period.
+     * By default, the period of a grid geometry is a quantity convertible to a fixed number of seconds
+     * ({@link java.time.Duration}), but calendar-based periods ({@link java.time.Period}) are also allowed.
+     * The array length is usually 0 (no time) or 1, but may also be 2 if the <abbr>CRS</abbr> contains two
+     * {@link org.opengis.referencing.crs.TemporalCRS} components (as seen sometime with meteorological data).
+     *
+     * @return estimation of the temporal period for each temporal axis.
+     */
+    @Override
+    public TemporalAmount[] getTemporalResolution() {
+        return TemporalAccessor.getTemporalResolution(resolution, crs);
+    }
 }

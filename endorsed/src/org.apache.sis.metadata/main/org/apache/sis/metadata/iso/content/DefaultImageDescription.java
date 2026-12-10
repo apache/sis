@@ -20,6 +20,8 @@ import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlSeeAlso;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import javax.measure.quantity.Angle;
+import javax.measure.quantity.Dimensionless;
 import org.opengis.metadata.Identifier;
 import org.opengis.metadata.content.ImageDescription;
 import org.opengis.metadata.content.ImagingCondition;
@@ -49,7 +51,7 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Touraïvane (IRD)
  * @author  Cédric Briançon (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.3
  */
 @XmlType(name = "MD_ImageDescription_Type", propOrder = {
@@ -203,6 +205,10 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * at intersection of the optical line of sight with the Earth's surface.
      * For images from a scanning device, refer to the centre pixel of the image.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Angle} in GeoAPI 4.0.
+     * </div>
+     *
      * <p>The horizon is at 0°, straight up has an elevation of 90°.</p>
      *
      * @return a value between -90° and +90°, or {@code null} if unspecified.
@@ -219,6 +225,10 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * at intersection of the optical line of sight with the Earth's surface.
      * For images from a scanning device, refer to the centre pixel of the image.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Angle} in GeoAPI 4.0.
+     * </div>
+     *
      * @param  newValue  the new illumination elevation angle, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
      */
@@ -233,6 +243,10 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * Returns the illumination azimuth measured in degrees clockwise from true north at the time the image is taken.
      * For images from a scanning device, refer to the centre pixel of the image.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Angle} in GeoAPI 4.0.
+     * </div>
+     *
      * @return a value between 0° and 360°, or {@code null} if unspecified.
      */
     @Override
@@ -245,6 +259,10 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
     /**
      * Sets the illumination azimuth measured in degrees clockwise from true north at the time the image is taken.
      * For images from a scanning device, refer to the centre pixel of the image.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Angle} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new illumination azimuth angle, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
@@ -301,6 +319,10 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
     /**
      * Returns the area of the dataset obscured by clouds, expressed as a percentage of the spatial extent.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Dimensionless} in GeoAPI 4.0.
+     * </div>
+     *
      * @return a value between 0 and 100, or {@code null} if unspecified.
      */
     @Override
@@ -312,6 +334,10 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
 
     /**
      * Sets the area of the dataset obscured by clouds, expressed as a percentage of the spatial extent.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Dimensionless} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new cloud cover percentage, or {@code null}.
      * @throws IllegalArgumentException if the given value is out of range.
@@ -477,6 +503,7 @@ public class DefaultImageDescription extends DefaultCoverageDescription implemen
      * two versions separately for proper attribute ordering, and for avoiding this
      * attribute to be written for subtypes other than {@code ImageDescription}.
      */
+    @SuppressWarnings("unused")
     @XmlElement(name = "processingLevelCode", namespace = LegacyNamespaces.GMD)
     private Identifier getProcessingLevel() {
         return FilterByVersion.LEGACY_METADATA.accept() ? getProcessingLevelCode() : null;

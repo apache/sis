@@ -16,6 +16,9 @@
  */
 package org.apache.sis.metadata.iso.identification;
 
+import javax.measure.Quantity;
+import javax.measure.quantity.Angle;
+import javax.measure.quantity.Length;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
@@ -23,12 +26,19 @@ import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 import org.opengis.util.InternationalString;
 import org.opengis.metadata.identification.RepresentativeFraction;
 import org.opengis.metadata.identification.Resolution;
+import org.opengis.referencing.cs.AxisDirection;
+import org.opengis.referencing.cs.CoordinateSystem;
+import org.opengis.referencing.cs.CoordinateSystemAxis;
 import org.apache.sis.xml.bind.Context;
 import org.apache.sis.xml.bind.gco.GO_Distance;
 import org.apache.sis.xml.bind.gco.GO_Real;
 import org.apache.sis.xml.bind.gco.InternationalStringAdapter;
+import org.apache.sis.metadata.internal.shared.ReferencingServices;
 import org.apache.sis.metadata.iso.ISOMetadata;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.ValueRange;
+import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.resources.Messages;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensurePositive;
 
@@ -65,9 +75,10 @@ import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensur
  * @author  Touraïvane (IRD)
  * @author  Cédric Briançon (Geomatys)
  * @author  Cullen Rombach (Image Matters)
- * @version 1.4
+ * @version 1.8
  *
  * @see AbstractIdentification#getSpatialResolutions()
+ * @see AbstractIdentification#getTemporalResolutions()
  *
  * @since SIS 0.3
  */
@@ -77,10 +88,11 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     /**
      * Serial number for compatibility with different versions.
      */
-    private static final long serialVersionUID = 4333582736458380544L;
+    private static final long serialVersionUID = 7829032206164823191L;
 
     /**
      * Enumeration of possible values for {@link #property}.
+     * Smallest values have precedence in {@link #DefaultResolution(Resolution)} constructor.
      */
     private static final byte SCALE=1, DISTANCE=2, VERTICAL=3, ANGULAR=4, TEXT=5;
 
@@ -162,7 +174,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     public DefaultResolution(final Resolution object) {
         super(object);
         if (object != null) {
-            for (byte p=SCALE; ; p++) {
+            for (byte p=1; ; p++) {   // Valid values start at 1, no matter what this value is.
                 final Object c;
                 switch (p) {
                     case SCALE:    c = object.getEquivalentScale(); break;
@@ -204,6 +216,73 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
             return (DefaultResolution) object;
         }
         return new DefaultResolution(object);
+    }
+
+    /**
+     * Returns the specified resolutions as metadata objects.
+     * The elements in the {@code resolutions} array shall be in the same order as the coordinate system axes.
+     * The unit of measurement of each resolution is given by the corresponding axis of the coordinate system.
+     * Whether the resolution is horizontal or vertical is determined by the axis direction.
+     * Unrecognized axis directions or units are ignored.
+     *
+     * <p>Negative or NaN resolution values are ignored. If the {@code resolutions} array is longer or shorter
+     * than the number of dimensions of the coordinate system, extraneous or missing resolutions are ignored.
+     * If one of the given argument is {@code null}, this method returns an empty array.
+     * The returned dimensions are {@linkplain State#EDITABLE editable}.</p>
+     *
+     * @param  resolutions  the resolutions to return as metadata objects, or {@code null} if none.
+     * @param  cs  the coordinate system in which the resolutions are expressed, or {@code null} if none.
+     * @return the given resolutions as metadata objects. The array length can be between 0 and 3 inclusive.
+     *
+     * @since SIS 1.8
+     */
+    @SuppressWarnings("unchecked")
+    public static DefaultResolution[] of(final double[] resolutions, final CoordinateSystem cs) {
+        if (resolutions == null || cs == null) {
+            return new DefaultResolution[0];
+        }
+        final ReferencingServices s = ReferencingServices.getInstance();
+        final var result = new DefaultResolution[3];  // Length determined by `index` in this method body.
+        for (int i = Math.min(resolutions.length, cs.getDimension()); --i >= 0;) {
+            final double r = resolutions[i];
+            if (r >= 0) {
+                final CoordinateSystemAxis axis = cs.getAxis(i);
+                final AxisDirection dir = axis.getDirection();
+                byte property;
+                int index;
+                if (s.isCompass(dir)) {
+                    property = DISTANCE;
+                    index = 1;
+                } else if (s.isVertical(dir)) {
+                    property = VERTICAL;
+                    index = 2;
+                } else {
+                    continue;
+                }
+                final Quantity<?> value = Quantities.create(resolutions[i], axis.getUnit());
+                if (!(value instanceof Length)) {
+                    if (property == DISTANCE && value instanceof Angle) {
+                        property = ANGULAR;
+                        index = 0;
+                    } else {
+                        continue;
+                    }
+                }
+                DefaultResolution t = result[index];
+                if (t == null) {
+                    result[index] = t = new DefaultResolution();
+                }
+                // Above checks ensured that the parameterized types are consistent.
+                t.value = Quantities.max((Quantity) t.value, (Quantity) value);
+                t.property = property;
+            }
+        }
+        // Specific to GeoAPI 3.0/3.1 for compatibility reason:
+        final DefaultResolution r = result[1];  // The `DISTANCE` property.
+        if (r != null) {
+            r.value = ((Length) r.value).to(Units.METRE).getValue().doubleValue();
+        }
+        return ArraysExt.resize(result, ArraysExt.removeNulls(result));
     }
 
     /**
@@ -250,6 +329,10 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     /**
      * Returns the ground sample distance.
      *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
+     *
      * @return the ground sample distance, or {@code null}.
      */
     @Override
@@ -263,6 +346,10 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     /**
      * Sets the ground sample distance.
      * If the {@code newValue} is non-null, this method discards all other properties.
+     *
+     * <div class="warning"><b>Upcoming API change</b><br>
+     * {@code Double} may be replaced by {@link Length} in GeoAPI 4.0.
+     * </div>
      *
      * @param  newValue  the new distance, or {@code null}.
      * @throws IllegalArgumentException if the given value is NaN, zero or negative.
@@ -281,11 +368,9 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @since SIS 0.5
      */
     @Override
-    @XmlElement(name = "vertical")
-    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
     @ValueRange(minimum=0, isMinIncluded=false)
-    public Double getVertical() {
-        return (property == VERTICAL) ? (Double) value : null;
+    public Length getVertical() {
+        return (property == VERTICAL) ? (Length) value : null;
     }
 
     /**
@@ -297,7 +382,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      *
      * @since SIS 0.5
      */
-    public void setVertical(final Double newValue) {
+    public void setVertical(final Length newValue) {
         if (ensurePositive(DefaultResolution.class, "vertical", true, newValue)) {
             setProperty(VERTICAL, newValue);
         }
@@ -311,11 +396,9 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @since SIS 0.5
      */
     @Override
-    @XmlElement(name = "angularDistance")
-    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
     @ValueRange(minimum=0, isMinIncluded=false)
-    public Double getAngularDistance() {
-        return (property == ANGULAR) ? (Double) value : null;
+    public Angle getAngularDistance() {
+        return (property == ANGULAR) ? (Angle) value : null;
     }
 
     /**
@@ -327,7 +410,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      *
      * @since SIS 0.5
      */
-    public void setAngularDistance(final Double newValue) {
+    public void setAngularDistance(final Angle newValue) {
         if (ensurePositive(DefaultResolution.class, "angular", true, newValue)) {
             setProperty(ANGULAR, newValue);
         }
@@ -357,5 +440,59 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      */
     public void setLevelOfDetail(final InternationalString newValue) {
         setProperty(TEXT, newValue);
+    }
+
+
+
+
+    /*
+     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+     ┃                                                                                  ┃
+     ┃                               XML support with JAXB                              ┃
+     ┃                                                                                  ┃
+     ┃        The following methods are invoked by JAXB using reflection (even if       ┃
+     ┃        they are private) or are helpers for other methods invoked by JAXB.       ┃
+     ┃        Those methods can be safely removed if Geographic Markup Language         ┃
+     ┃        (GML) support is not needed.                                              ┃
+     ┃                                                                                  ┃
+     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+     */
+
+    /**
+     * Returns the vertical sampling distance in metres.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "vertical")
+    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
+    private Double getVerticalValue() {
+        final Length m = getVertical();
+        return (m == null) ? null : m.to(Units.METRE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the vertical sampling distance in metres.
+     */
+    @SuppressWarnings("unused")
+    private void setVerticalValue(final Double newValue) {
+        setVertical(newValue == null ? null : Quantities.create(newValue, Units.METRE));
+    }
+
+    /**
+     * Returns the angular sampling measure in degrees.
+     */
+    @SuppressWarnings("unused")
+    @XmlElement(name = "angularDistance")
+    @XmlJavaTypeAdapter(GO_Real.Since2014.class)
+    private Double getAngularDistanceValue() {
+        final Angle m = getAngularDistance();
+        return (m == null) ? null : m.to(Units.DEGREE).getValue().doubleValue();
+    }
+
+    /**
+     * Sets the angular sampling measure in degrees.
+     */
+    @SuppressWarnings("unused")
+    private void setAngularDistanceValue(final Double newValue) {
+        setAngularDistance(newValue == null ? null : Quantities.create(newValue, Units.DEGREE));
     }
 }
