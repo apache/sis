@@ -16,11 +16,18 @@
  */
 package org.apache.sis.process;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.opengis.metadata.Identifier;
 import org.opengis.util.NoSuchIdentifierException;
 import org.apache.sis.metadata.iso.citation.Citations;
+import org.apache.sis.util.logging.Logging;
 
 
 /**
@@ -33,8 +40,13 @@ import org.apache.sis.metadata.iso.citation.Citations;
  *     }
  *
  * or, for libraries on the class-path, in a {@code META-INF/services/org.apache.sis.process.ProcessDescriptor} file.
- * Descriptors are loaded at the first call of a {@code ProcessFinder} method, then cached.
+ * Descriptors which cannot be declared one by one can be provided by a {@link ProcessRegistry},
+ * declared as a service in the same way.
+ * Services are loaded at the first call of a {@code ProcessFinder} method, then cached.
+ * The descriptors of registries are requested again at each call, because their content may change.
  * Invoke {@link #scanForPlugins()} for discarding the cache.
+ * Descriptors and registries which cannot be loaded, and registries which fail to provide their descriptors,
+ * are logged as warnings and ignored.
  *
  * <h2>Usage example</h2>
  * {@snippet lang="java" :
@@ -53,10 +65,21 @@ import org.apache.sis.metadata.iso.citation.Citations;
  */
 public final class ProcessFinder {
     /**
+     * The logger for warnings about descriptors or registries which cannot be loaded.
+     */
+    private static final Logger LOGGER = Logger.getLogger("org.apache.sis.process");
+
+    /**
      * All process descriptors found by the service loader,
      * or {@code null} if not yet loaded or if a rescan has been requested.
      */
     private static List<ProcessDescriptor> descriptors;
+
+    /**
+     * All process registries found by the service loader,
+     * or {@code null} if not yet loaded or if a rescan has been requested.
+     */
+    private static List<ProcessRegistry> registries;
 
     /**
      * Do not allow instantiation of this class.
@@ -65,15 +88,66 @@ public final class ProcessFinder {
     }
 
     /**
-     * Returns all process descriptors declared as services.
+     * Returns all process descriptors declared as services or provided by process registries.
      *
      * @return all available process descriptors (unmodifiable).
      */
     public static synchronized List<ProcessDescriptor> getProcessDescriptors() {
         if (descriptors == null) {
-            descriptors = ServiceLoader.load(ProcessDescriptor.class).stream().map(ServiceLoader.Provider::get).toList();
+            descriptors = load(ProcessDescriptor.class, "descriptor");
+            registries  = load(ProcessRegistry.class, "registry");
         }
-        return descriptors;
+        if (registries.isEmpty()) {
+            return descriptors;
+        }
+        final List<ProcessDescriptor> all = new ArrayList<>(descriptors);
+        for (final ProcessRegistry registry : registries) {
+            try {
+                all.addAll(registry.getDescriptors());
+            } catch (RuntimeException e) {
+                warning("Ignored the process registry " + registry.getClass().getName()
+                        + " because it failed to provide its descriptors.", e);
+            }
+        }
+        return List.copyOf(all);
+    }
+
+    /**
+     * Loads all services of the given type, skipping the ones which cannot be loaded.
+     * The {@link ServiceLoader} iterator makes a best effort to continue after an error,
+     * which is reported with the name of the provider class in the error message.
+     *
+     * @param  <S>   type of services to load.
+     * @param  type  type of services to load.
+     * @param  kind  kind of service, used in the warning message.
+     * @return the services which have been successfully loaded (unmodifiable).
+     */
+    private static <S> List<S> load(final Class<S> type, final String kind) {
+        final List<S> services = new ArrayList<>();
+        final Iterator<S> it = ServiceLoader.load(type).iterator();
+        while (true) {
+            try {
+                if (!it.hasNext()) {
+                    break;
+                }
+                services.add(it.next());
+            } catch (ServiceConfigurationError e) {
+                warning("Ignored a process " + kind + " which cannot be loaded: " + e.getMessage(), e);
+            }
+        }
+        return List.copyOf(services);
+    }
+
+    /**
+     * Logs a warning about a descriptor or registry which has been ignored.
+     *
+     * @param  message  the warning message, including the name of the ignored service.
+     * @param  error    the cause of the failure.
+     */
+    private static void warning(final String message, final Throwable error) {
+        final LogRecord record = new LogRecord(Level.WARNING, message);
+        record.setThrown(error);
+        Logging.completeAndLog(LOGGER, ProcessFinder.class, "getProcessDescriptors", record);
     }
 
     /**
@@ -122,5 +196,6 @@ public final class ProcessFinder {
      */
     public static synchronized void scanForPlugins() {
         descriptors = null;
+        registries  = null;
     }
 }

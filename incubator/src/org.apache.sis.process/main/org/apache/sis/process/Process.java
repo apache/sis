@@ -29,8 +29,9 @@ import org.opengis.parameter.ParameterValueGroup;
  *
  * <h2>Event notifications</h2>
  * All {@code Process} implementations <strong>must</strong> notify all their {@link ProcessListener}s
- * when the {@link #call()} method is starting and when it is terminating, either successfully or on
- * failure.
+ * when the {@link #call()} method is starting and when it is terminating, either successfully, on
+ * failure or after being {@linkplain #dismiss() dismissed}. Callers which poll the process instead
+ * of registering a listener can get its current state with {@link #getStatus()}.
  *
  * @author Johann Sorel (Geomatys)
  */
@@ -80,12 +81,14 @@ public interface Process extends Callable<ParameterValueGroup> {
      *   <li>{@link ProcessListener#started(ProcessEvent) started} (<em>mandatory</em>) at the beginning of this {@code call()} method;</li>
      *   <li>{@link ProcessListener#progressing(ProcessEvent) progressing} (<em>optional</em>) during the process execution;</li>
      *   <li>When this {@code call()} method is about to exit, exactly <strong>one</strong> of the following:<ul>
-     *     <li>{@link ProcessListener#completed(ProcessEvent) completed} on success, or</li>
-     *     <li>{@link ProcessListener#failed(ProcessEvent) failed} if an error occurred.</li></ul>
+     *     <li>{@link ProcessListener#completed(ProcessEvent) completed} on success,</li>
+     *     <li>{@link ProcessListener#failed(ProcessEvent) failed} if an error occurred, or</li>
+     *     <li>{@link ProcessListener#dismissed(ProcessEvent) dismissed} if the process stopped after a call to {@link #dismiss()}.</li></ul>
      *   </li>
      * </ul>
      *
      * @return The computation results as an parameter value groups.
+     * @throws DismissProcessException if the process stopped after a call to {@link #dismiss()}.
      * @throws ProcessException if the process failed.
      *
      * @see ProcessDescriptor#getOutputDescriptor()
@@ -93,6 +96,43 @@ public interface Process extends Callable<ParameterValueGroup> {
      */
     @Override
     ParameterValueGroup call() throws ProcessException;
+
+    /**
+     * Requests this process to stop. This method returns immediately, without waiting for the process to stop.
+     * The process stops at the next point where it can stop safely, notifies its listeners with
+     * {@link ProcessListener#dismissed(ProcessEvent) dismissed}, then {@link #call()} throws a
+     * {@link DismissProcessException}.
+     *
+     * <ul>
+     *   <li>If {@link #call()} has not been invoked yet, the process stops as soon as it starts.</li>
+     *   <li>If the process has already terminated, this method does nothing.</li>
+     *   <li>A process which cannot be stopped, for example a remote process refusing the request,
+     *       terminates normally. Callers know whether the process stopped by the final event.</li>
+     *   <li>This method can be invoked from any thread.</li>
+     * </ul>
+     *
+     * @see ProcessListener#dismissed(ProcessEvent)
+     * @see DismissProcessException
+     */
+    void dismiss();
+
+    /**
+     * Returns the current state of this process.
+     * The returned event describes the process at the time of this call.
+     * It is unrelated to the events sent to {@linkplain ProcessListener listeners}.
+     *
+     * <ul>
+     *   <li>Before {@link #call()} is invoked, the {@linkplain ProcessEvent#getStatus() status} is
+     *       {@link ProcessStatus#ACCEPTED} and the {@linkplain ProcessEvent#getProgress() progress} is {@link Float#NaN}.</li>
+     *   <li>After a success, the {@linkplain ProcessEvent#getOutput() output} is the value returned by {@link #call()}.</li>
+     *   <li>After a failure or a {@linkplain #dismiss() dismiss}, the {@linkplain ProcessEvent#getException() exception}
+     *       is the one thrown by {@link #call()}.</li>
+     *   <li>This method can be invoked from any thread while {@link #call()} is running.</li>
+     * </ul>
+     *
+     * @return the current state of this process (never {@code null}).
+     */
+    ProcessEvent getStatus();
 
     /**
      * Returns a description of the process, the geographic inputs and outputs and other metadata.

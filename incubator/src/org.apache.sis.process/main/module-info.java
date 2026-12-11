@@ -27,4 +27,5 @@ module org.apache.sis.process {
     exports org.apache.sis.process;
 
     uses org.apache.sis.process.ProcessDescriptor;
+    uses org.apache.sis.process.ProcessRegistry;
 }

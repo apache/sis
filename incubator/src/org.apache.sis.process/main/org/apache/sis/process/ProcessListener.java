@@ -53,7 +53,9 @@ public interface ProcessListener extends EventListener {
     void progressing(ProcessEvent event);
 
     /**
-     * Reports that a process has been dismissed.
+     * Reports that a process stopped after a call to {@link Process#dismiss()}.
+     * {@link Process} implementations are required to call exactly one of this method,
+     * {@link #completed(ProcessEvent)} or {@link #failed(ProcessEvent)}.
      *
      * @param event The progress event.
      */
@@ -79,8 +81,8 @@ public interface ProcessListener extends EventListener {
     void resumed(ProcessEvent event);
 
     /**
-     * Reports that a process has completed successfully. {@link Process} implementations
-     * are required to call either this method or {@link #failed(ProcessEvent)} exactly once.
+     * Reports that a process has completed successfully. {@link Process} implementations are required
+     * to call exactly one of this method, {@link #failed(ProcessEvent)} or {@link #dismissed(ProcessEvent)}.
      * In addition to the source and task name, the event argument shall contain the following
      * information:
      * <ul>
@@ -93,7 +95,7 @@ public interface ProcessListener extends EventListener {
 
     /**
      * Reports that a process has failed. {@link Process} implementations are required to call
-     * either this method or {@link #completed(ProcessEvent)} exactly once. In addition to the
+     * exactly one of this method, {@link #completed(ProcessEvent)} or {@link #dismissed(ProcessEvent)}. In addition to the
      * source and task name, the event argument may contain the following optional information:
      * <ul>
      *   <li>{@link ProcessEvent#getException()}, if non-null, indicates the failure cause.</li>
