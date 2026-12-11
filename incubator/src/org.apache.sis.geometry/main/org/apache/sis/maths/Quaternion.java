@@ -362,6 +362,90 @@ public class Quaternion {
     }
 
     /**
+     * Returns the angle of the rotation turning this rotation to the given one.
+     * The quaternions do not need to be of unit length, and {@code q} and {@code -q} give the same angle.
+     *
+     * @param other the other rotation, not null
+     * @return the angle in radians, from 0 to π
+     */
+    public double angle(final Quaternion other) {
+        final double[] d = Quaternions.multiplyQuaternion(Quaternions.inverse(values, null), other.values, null);
+        return 2 * Math.atan2(Math.sqrt(d[0]*d[0] + d[1]*d[1] + d[2]*d[2]), Math.abs(d[3]));
+    }
+
+    /**
+     * Negates this quaternion if it is not in the hemisphere of the given one.
+     * The quaternions {@code q} and {@code -q} are the same rotation, but an interpolation
+     * between quaternions of the same hemisphere follows the shortest path.
+     *
+     * @param reference the quaternion giving the hemisphere, not null
+     * @return this quaternion
+     */
+    public Quaternion alignHemisphere(final Quaternion reference) {
+        if (Quaternions.dot(values, reference.values) < 0) {
+            Quaternions.scale(values, -1, values);
+        }
+        return this;
+    }
+
+    /**
+     * Splits this rotation in a swing, turning the given axis, and a twist around the given axis.
+     * The product {@code swing.multiply(twist)} is this quaternion. This quaternion is unchanged.
+     *
+     * <ul>
+     *   <li>The axis is a direction in three dimensions and does not need to be of unit length.</li>
+     *   <li>The twist is the identity if this rotation is a half turn around an axis perpendicular to the given one.</li>
+     * </ul>
+     *
+     * @param axis the twist axis, not null
+     * @return new quaternions: the swing at index 0 and the twist at index 1
+     * @throws IllegalArgumentException if the axis has a zero length
+     */
+    public Quaternion[] swingTwist(final Vector<?> axis) {
+        final double length = axis.length();
+        if (!(length > 0) || !Double.isFinite(length)) {
+            throw new IllegalArgumentException("Axis has no direction: " + axis);
+        }
+        final double ax = axis.get(0) / length;
+        final double ay = axis.get(1) / length;
+        final double az = axis.get(2) / length;
+        final double projection = values[0]*ax + values[1]*ay + values[2]*az;
+        final Quaternion twist = new Quaternion(ax*projection, ay*projection, az*projection, values[3]);
+        if (twist.norm() > 1E-12 * norm()) {
+            twist.normalize();
+        } else {
+            twist.set(new Quaternion());
+        }
+        final Quaternion swing = copy().multiply(twist.copy().inverse());
+        return new Quaternion[] {swing, twist};
+    }
+
+    /**
+     * Mirrors this rotation by a plane through the origin.
+     * The result is the rotation of the mirror image of an object rotated by this quaternion.
+     * For example the mirror by the YZ plane (normal X) changes the sign of y and z.
+     *
+     * @param normal normal of the plane, in three dimensions, not necessarily of unit length
+     * @return this quaternion
+     * @throws IllegalArgumentException if the normal has a zero length
+     */
+    public Quaternion mirror(final Vector<?> normal) {
+        final double length = normal.length();
+        if (!(length > 0) || !Double.isFinite(length)) {
+            throw new IllegalArgumentException("Normal has no direction: " + normal);
+        }
+        final double nx = normal.get(0) / length;
+        final double ny = normal.get(1) / length;
+        final double nz = normal.get(2) / length;
+        // The axis is a pseudovector: its mirror image is the opposite of the reflected vector.
+        final double twice = 2 * (values[0]*nx + values[1]*ny + values[2]*nz);
+        values[0] = twice * nx - values[0];
+        values[1] = twice * ny - values[1];
+        values[2] = twice * nz - values[2];
+        return this;
+    }
+
+    /**
      * Transform quaternion in a rotation matrix 3x3.
      * Source : http://jeux.developpez.com/faq/math/?page=quaternions#Q54
      *
@@ -403,6 +487,8 @@ public class Quaternion {
 
     /**
      * Extract rotation from matrix.
+     * The component computed from the square root is the largest one (w, x, y or z),
+     * so that the result stays accurate for rotations close to a half turn.
      * http://jeux.developpez.com/faq/math/?page=quaternions#Q55
      *
      * @param matrix
@@ -410,11 +496,11 @@ public class Quaternion {
      */
     public Quaternion setFromMatrix(final ReadOnly.Matrix<?> matrix){
         final double[][] m = matrix.toArray2Double(ROW_ORDER);
-        final double trace = m[0][0] + m[1][1] + m[2][2] + 1;
+        final double trace = m[0][0] + m[1][1] + m[2][2];
 
         final double s,x,y,z,w;
         if (trace>0){
-            s = 0.5 / Math.sqrt(trace);
+            s = 0.5 / Math.sqrt(trace + 1);
             x = ( m[2][1] - m[1][2] ) * s;
             y = ( m[0][2] - m[2][0] ) * s;
             z = ( m[1][0] - m[0][1] ) * s;
@@ -424,7 +510,7 @@ public class Quaternion {
             x = 0.25 * s;
             y = (m[0][1] + m[1][0]) / s;
             z = (m[0][2] + m[2][0]) / s;
-            w = (m[1][2] - m[2][1]) / s;
+            w = (m[2][1] - m[1][2]) / s;
         } else if (m[1][1] >= m[2][2]) {
             s = Math.sqrt(1.0 - m[0][0] + m[1][1] - m[2][2]) * 2;
             x = (m[0][1] + m[1][0]) / s;
@@ -436,7 +522,7 @@ public class Quaternion {
             x = (m[0][2] + m[2][0]) / s;
             y = (m[1][2] + m[2][1]) / s;
             z = 0.25 * s;
-            w = (m[0][1] - m[1][0]) / s;
+            w = (m[1][0] - m[0][1]) / s;
         }
         values[0] = x;
         values[1] = y;
@@ -497,6 +583,61 @@ public class Quaternion {
             normalize();
         }
         return this;
+    }
+
+    /**
+     * Set quaternion values to the rotation turning a frame to another.
+     * A frame is given by an axis and an up direction, in three dimensions.
+     *
+     * <ul>
+     *   <li>The axes are matched exactly.</li>
+     *   <li>The up directions are made perpendicular to their axis before being matched.</li>
+     *   <li>The vectors do not need to be of unit length.</li>
+     * </ul>
+     *
+     * @param fromAxis axis of the start frame
+     * @param fromUp up direction of the start frame
+     * @param toAxis axis of the target frame
+     * @param toUp up direction of the target frame
+     * @return this quaternion
+     * @throws IllegalArgumentException if an axis has a zero length or is parallel to its up direction
+     */
+    public Quaternion setFromFrames(final Vector<?> fromAxis, final Vector<?> fromUp,
+                                    final Vector<?> toAxis, final Vector<?> toUp) {
+        final Vector<?>[] from = frame(fromAxis, fromUp);
+        final Vector<?>[] to = frame(toAxis, toUp);
+        // R = B·Aᵀ where the columns of A and B are the directions of the frames.
+        final Matrix3D rotation = new Matrix3D();
+        final Matrix3D transposed = new Matrix3D();
+        for (int i = 0; i < 3; i++) {
+            rotation.setCol(i, to[i].toArrayDouble());
+            transposed.setRow(i, from[i].toArrayDouble());
+        }
+        return setFromMatrix(rotation.multiply(transposed));
+    }
+
+    /**
+     * Returns the orthonormal directions of a frame: the axis, the up direction made perpendicular
+     * to the axis, and their cross product.
+     *
+     * @param axis axis of the frame
+     * @param up up direction of the frame
+     * @return the three unit directions of the frame
+     * @throws IllegalArgumentException if the axis has a zero length or is parallel to the up direction
+     */
+    private static Vector<?>[] frame(final Vector<?> axis, final Vector<?> up) {
+        final double axisLength = axis.length();
+        if (!(axisLength > 0) || !Double.isFinite(axisLength)) {
+            throw new IllegalArgumentException("Axis has no direction: " + axis);
+        }
+        final Vector<?> x = axis.scale(1 / axisLength);
+        final Vector<?> perpendicular = up.subtract(x.scale(up.dot(x)));
+        final double upLength = perpendicular.length();
+        if (!(upLength > 1E-12 * up.length()) || !Double.isFinite(upLength)) {
+            throw new IllegalArgumentException("Up direction is parallel to the axis: " + up);
+        }
+        final Vector<?> y = perpendicular.scale(1 / upLength);
+        return new Vector<?>[] {x, y, x.cross(y)};
     }
 
     @Override
