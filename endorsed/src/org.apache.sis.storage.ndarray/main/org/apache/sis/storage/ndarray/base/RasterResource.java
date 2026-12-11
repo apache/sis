@@ -39,6 +39,7 @@ import org.apache.sis.storage.metadata.MetadataBuilder;
 import org.apache.sis.storage.base.StoreResource;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.internal.shared.Strings;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.IllegalSampleDimensionException;
 import org.apache.sis.coverage.grid.GridExtent;
@@ -619,7 +620,7 @@ public final class RasterResource extends AbstractGridCoverageResource implement
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
     @Override
-    public GridCoverage read(final GridGeometry domain, final int... ranges) throws DataStoreException {
+    public GridCoverage read(final Domain domain, final int... ranges) throws DataStoreException {
         final long startTime = System.nanoTime();
         final RangeArgument rangeIndices = RangeArgument.validate(sampleDimensions.length, ranges, listeners);
         final Variable first = data[bandDimension >= 0 ? 0 : rangeIndices.getFirstSpecified()];
@@ -646,9 +647,12 @@ public final class RasterResource extends AbstractGridCoverageResource implement
         final var bands = new SampleDimension[rangeIndices.getNumBands()];
         int[] bandOffsets = null;                                                   // By default, all bands start at index 0.
         try {
-            final GridDerivation targetGeometry = gridGeometry.derive()
-                    .rounding(GridRoundingMode.ENCLOSING)
-                    .subgrid((domain != null) ? domain : gridGeometry);
+            GridDerivation targetGeometry = gridGeometry.derive().rounding(GridRoundingMode.ENCLOSING);
+            if (domain != null) {
+                targetGeometry = targetGeometry.subgrid(domain);
+            } else {
+                targetGeometry = targetGeometry.subgrid(gridGeometry);
+            }
             GridExtent areaOfInterest = targetGeometry.getIntersection();           // Pixel indices of data to read.
             long[]     subsampling    = targetGeometry.getSubsampling();            // Slice to read or subsampling to apply.
             int        numBuffers     = bands.length;                               // By default, one variable per band.

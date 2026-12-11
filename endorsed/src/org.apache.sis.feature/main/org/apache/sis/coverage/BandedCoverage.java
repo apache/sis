@@ -41,7 +41,7 @@ import org.opengis.coverage.PointOutsideCoverageException;
  *   <li>Sample dimensions (bands) are accessed by band index with the first band at index 0.</li>
  * </ul>
  *
- * <h2>Comparison with ISO 19123</h2>
+ * <h2>Comparison of <abbr>SIS</abbr> banded coverage with <abbr>ISO</abbr> 19123</h2>
  * By contrast an ISO {@code Coverage} does not restrict sample values to primitive types,
  * does not require all sample dimensions to use the same type,
  * and sample values are accessed by field names instead of band indices.
@@ -52,7 +52,7 @@ import org.opengis.coverage.PointOutsideCoverageException;
  * {@link Evaluator#apply(DirectPosition)} method signatures.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.3
+ * @version 1.8
  * @since SIS 1.1
  */
 public abstract class BandedCoverage {
@@ -69,7 +69,8 @@ public abstract class BandedCoverage {
      *
      * @since SIS 1.2
      *
-     * @deprecated Replaced by {@link Domain#getReferenceSystem()}.
+     * @deprecated Replaced by {@link Domain#getReferenceSystem()}
+     * because the reference system is not necesarily a <abbr>CRS</abbr>.
      */
     @Deprecated(since="1.8")
     public abstract CoordinateReferenceSystem getCoordinateReferenceSystem();

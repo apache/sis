@@ -18,6 +18,8 @@ package org.apache.sis.metadata.iso.identification;
 
 import jakarta.xml.bind.JAXBException;
 import org.opengis.metadata.identification.RepresentativeFraction;
+import org.opengis.metadata.identification.Resolution;
+import org.opengis.referencing.cs.CoordinateSystem;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.xml.bind.Context;
@@ -27,6 +29,7 @@ import static org.apache.sis.xml.bind.gml.MeasureTest.UOM_URL;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.xml.test.TestCase;
+import org.apache.sis.test.mock.CoordinateSystemAxisMock;
 
 // Specific to the geoapi-4.0 branch:
 import javax.measure.quantity.Length;
@@ -156,5 +159,70 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
 
         assertEquals(resolution, unmarshal(DefaultResolution.class, xml));
         loggings.assertNoUnexpectedLog();
+    }
+
+    /**
+     * Tests {@link DefaultResolution#of(double[], CoordinateSystem)} with a geographic <abbr>CRS</abbr>.
+     * The horizontal resolutions are expected to be merged in a single angular distance.
+     */
+    @Test
+    public void testOfValuesInGeographicCRS() {
+        final CoordinateSystem cs = CoordinateSystemAxisMock.geographic();
+        final var horizontal = new DefaultResolution();
+        final var vertical   = new DefaultResolution();
+        horizontal.setAngularDistance(Quantities.create(0.02, Units.DEGREE));
+        vertical.setVertical(Quantities.create(5, Units.METRE));
+        assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
+                DefaultResolution.of(new double[] {0.01, 0.02, 5}, cs));
+    }
+
+    /**
+     * Tests {@link DefaultResolution#of(double[], CoordinateSystem)} with a projected <abbr>CRS</abbr>.
+     * The horizontal resolutions are expected to be merged in a single distance, which is the largest
+     * resolution after conversion to the same units. The temporal axis is expected to be ignored.
+     */
+    @Test
+    public void testOfValuesInProjectedCRS() {
+        final CoordinateSystem cs = CoordinateSystemAxisMock.projected();
+        final var horizontal = new DefaultResolution();
+        final var vertical   = new DefaultResolution();
+        horizontal.setDistance(Quantities.create(0.5, Units.KILOMETRE));
+        vertical  .setVertical(Quantities.create(20,  Units.FOOT));
+        assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
+                DefaultResolution.of(new double[] {100, 0.5, 20, 3600}, cs));
+        /*
+         * Same test, but with the resolution on the easting axis greater than the northing one.
+         */
+        horizontal.setDistance(Quantities.create(800, Units.METRE));
+        assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
+                DefaultResolution.of(new double[] {800, 0.5, 20, 3600}, cs));
+        /*
+         * Only the temporal axis. No resolution is expected.
+         */
+        assertArrayEquals(new DefaultResolution[] {},
+                DefaultResolution.of(new double[] {Double.NaN, Double.NaN, Double.NaN, 3600}, cs));
+    }
+
+    /**
+     * Tests {@link DefaultResolution#of(Resolution[], CoordinateSystem)}.
+     * Resolutions are expected to be converted to the units of each axis.
+     */
+    @Test
+    public void testOfResolutions() {
+        final var distance = new DefaultResolution();
+        final var vertical = new DefaultResolution();
+        final var angular  = new DefaultResolution();
+        distance.setDistance(Quantities.create(2, Units.KILOMETRE));
+        vertical.setVertical(Quantities.create(10, Units.METRE));
+        angular .setAngularDistance(Quantities.create(30, Units.ARC_MINUTE));
+        final Resolution[] resolutions = {distance, null, vertical, angular};
+        final CoordinateSystem geographic = CoordinateSystemAxisMock.geographic();
+        final CoordinateSystem projected  = CoordinateSystemAxisMock.projected();
+
+        assertArrayEquals(new double[] {0.5, 0.5, 10},
+                DefaultResolution.of(resolutions, geographic));
+
+        assertArrayEquals(new double[] {2000, 2, 10 / 0.3048, Double.NaN},
+                DefaultResolution.of(resolutions, projected), 1E-9);
     }
 }

@@ -163,7 +163,7 @@ final class CoverageResource extends AbstractGridCoverageResource {
     }
 
     @Override
-    public GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
+    public GridCoverage read(final org.apache.sis.coverage.Domain domain, final int... ranges) throws DataStoreException {
         final GridGeometry intersection;
         if (domain != null) {
             try {

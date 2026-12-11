@@ -23,6 +23,7 @@ import org.opengis.util.GenericName;
 import org.opengis.util.FactoryException;
 import org.opengis.metadata.Metadata;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -184,7 +185,7 @@ final class DimensionAppender implements GridCoverageResource {
      * Reads the data and wraps the result with the dimensions to add.
      */
     @Override
-    public GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
+    public GridCoverage read(Domain domain, int... ranges) throws DataStoreException {
         return processor.appendDimensions(source.read(domain, ranges), dimToAdd);
     }
 

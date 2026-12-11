@@ -288,15 +288,17 @@ public class ReferencingServices extends OptionalDependency {
     /**
      * Returns {@code true} if the specified direction is {@code NORTH}, {@code EAST}, {@code NORTH_EAST}, etc.
      */
-    public boolean isCompass(final AxisDirection dir) {
-        throw moduleNotFound();
+    public static boolean isCompass(final AxisDirection dir) {
+        if (dir == null) return false;
+        final int n  = dir.ordinal() - AxisDirection.NORTH.ordinal();
+        return n >= 0 && n < 16;
     }
 
     /**
      * Returns {@code true} if the given direction is {@code UP} or {@code DOWN}.
      */
-    public boolean isVertical(final AxisDirection dir) {
-        throw moduleNotFound();
+    public static boolean isVertical(final AxisDirection dir) {
+        return dir == AxisDirection.UP || dir == AxisDirection.DOWN;
     }
 
     /**

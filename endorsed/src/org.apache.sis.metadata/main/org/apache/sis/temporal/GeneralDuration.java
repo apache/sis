@@ -34,6 +34,7 @@ import java.time.temporal.TemporalAmount;
 import java.time.temporal.TemporalUnit;
 import java.time.temporal.UnsupportedTemporalTypeException;
 import org.apache.sis.pending.jdk.JDK18;
+import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.util.collection.Containers;
 import org.apache.sis.util.resources.Errors;
 
@@ -123,6 +124,46 @@ public final class GeneralDuration implements TemporalAmount, Serializable {
             }
         }
         return Period.parse(text);
+    }
+
+
+    /**
+     * Returns the given temporal amount as a duration. If the given temporal amount has
+     * months or years, the tropical year length is used for defining an average month length.
+     *
+     * @param  t  the object for which to get the number of seconds.
+     * @return number of seconds, including nanoseconds as fractional part.
+     * @throws ArithmeticException if an overflow occurred during computation.
+     */
+    public static Duration toDuration(final TemporalAmount t) {
+        if (t == null || t instanceof Duration) {
+            return (Duration) t;
+        }
+        final Period period;
+        long nanos;
+        if (t instanceof Period) {
+            period = (Period) t;
+            nanos = 0;
+        } else if (t instanceof GeneralDuration) {
+            final var g = (GeneralDuration) t;
+            period = g.period;
+            nanos = g.time.toNanos();   // Less than 1 day.
+        } else {
+            throw new IllegalArgumentException(Errors.format(Errors.Keys.UnsupportedType_1, t.getClass()));
+        }
+        // Milliseconds × 12 (because not yet divided by the number of months per year).
+        long s = Math.multiplyExact(period.toTotalMonths(), Constants.MILLIS_PER_TROPICAL_YEAR);
+
+        // Divide by the number of months and transfer the remainder to the nanoseconds field.
+        nanos += (s % 12) * (Constants.NANOS_PER_MILLISECOND / 12);
+        s /= 12;
+
+        // Convert `s` from milliseconds to seconds, against transfering remainder to nanoseconds field.
+        nanos += (s % Constants.MILLIS_PER_SECOND) * Constants.NANOS_PER_MILLISECOND;
+        s /= Constants.MILLIS_PER_SECOND;
+
+        s = Math.addExact(s, Math.multiplyFull(Constants.SECONDS_PER_DAY, period.getDays()));
+        return Duration.ofSeconds(s, nanos);
     }
 
     /**

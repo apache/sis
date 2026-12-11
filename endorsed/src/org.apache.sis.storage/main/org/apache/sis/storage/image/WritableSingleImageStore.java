@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.io.IOException;
 import org.opengis.geometry.Envelope;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -131,7 +132,7 @@ final class WritableSingleImageStore extends WritableStore implements WritableGr
      * @return the grid coverage for the specified domain and ranges.
      */
     @Override
-    public final GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
+    public final GridCoverage read(Domain domain, int... ranges) throws DataStoreException {
         return delegate().read(domain, ranges);
     }
 

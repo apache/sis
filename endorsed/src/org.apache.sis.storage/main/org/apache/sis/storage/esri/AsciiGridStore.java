@@ -25,6 +25,7 @@ import java.awt.image.DataBufferFloat;
 import java.awt.image.BandedSampleModel;
 import java.awt.image.WritableRaster;
 import org.opengis.metadata.Metadata;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridExtent;
@@ -419,7 +420,7 @@ cellsize:       if (value != null) {
      */
     @Override
     @SuppressWarnings("UseSpecificCatch")
-    public synchronized GridCoverage read(final GridGeometry domain, final int... ranges) throws DataStoreException {
+    public synchronized GridCoverage read(final Domain domain, final int... ranges) throws DataStoreException {
         final RangeArgument bands = RangeArgument.validate(1, ranges, listeners);
         if (coverage == null) try {
             readHeader();

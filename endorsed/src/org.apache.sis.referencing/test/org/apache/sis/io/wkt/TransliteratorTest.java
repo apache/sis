@@ -34,6 +34,7 @@ import org.apache.sis.test.mock.CoordinateSystemAxisMock;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings("exports")
 public final class TransliteratorTest extends TestCase {
     /**
      * Creates a new test case.

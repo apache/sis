@@ -40,12 +40,15 @@ import org.apache.sis.referencing.operation.transform.LinearTransform;
 import org.apache.sis.referencing.operation.transform.TransformSeparator;
 import org.apache.sis.referencing.operation.matrix.Matrices;
 import org.apache.sis.referencing.internal.shared.DirectPositionView;
+import org.apache.sis.referencing.internal.shared.TemporalAccessor;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.geometry.GeneralDirectPosition;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.geometry.WraparoundAdjustment;
 import org.apache.sis.feature.internal.Resources;
 import org.apache.sis.parameter.Parameters;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.CharSequences;
@@ -87,7 +90,7 @@ import org.opengis.coverage.PointOutsideCoverageException;
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Alexis Manin (Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see GridGeometry#derive()
  * @see GridGeometry#selectDimensions(int[])
@@ -351,15 +354,15 @@ public class GridDerivation {
      * For example if subsampling is 2, then a margin of 6 cells specified with this method will result
      * in a margin of 3 cells in the grid extent computed by the {@link #build()} method.
      *
-     * <h4>Use case</h4>
+     * <p><b>Use cases:</b>
      * If the caller wants to apply bilinear interpolations in an image, (s)he will need 1 more pixel on each image border.
-     * If the caller wants to apply bi-cubic interpolations, (s)he will need 2 more pixels on each image border.
+     * If the caller wants to apply bi-cubic interpolations, (s)he will need 2 more pixels on each image border.</p>
      *
-     * <h4>Default values</h4>
+     * <p><b>Default values:</b>
      * If this method is never invoked, the default value is zero for all dimensions.
      * If this method is invoked too late, an {@link IllegalStateException} is thrown.
      * If the {@code cellCounts} array length is shorter than the grid dimension,
-     * then zero is assumed for all missing dimensions.
+     * then zero is assumed for all missing dimensions.</p>
      *
      * @param  cellCounts  number of cells by which to expand the grid extent.
      * @return {@code this} for method call chaining.
@@ -473,6 +476,38 @@ public class GridDerivation {
     }
 
     /**
+     * Adapts the base grid for the geographic area and resolution of the given domain.
+     * By default, the new grid geometry will cover the intersection of the {@linkplain #base}
+     * grid geometry and the spatiotemporal region given by {@code areaOfInterest} envelope.
+     * Whether that intersection is clipped can be {@linkplain #clipping(GridClippingMode) configured}.
+     *
+     * <p>The default implementation delegates to {@link #subgrid(GridGeometry)} if the given domain
+     * is an instance of {@link GridGeometry}, or to {@link #subgrid(Envelope, double...)} otherwise.</p>
+     *
+     * @param  areaOfInterest  the area of interest and desired resolution.
+     * @return {@code this} for method call chaining.
+     * @throws DisjointExtentException if the given domain does not intersect the grid extent.
+     * @throws IncompleteGridGeometryException if a mandatory property of a domain is absent.
+     * @throws IllegalGridGeometryException if an error occurred while converting the envelope coordinates to grid coordinates.
+     * @throws IllegalStateException if a {@code subgrid(…)} or {@code slice(…)} method has already been invoked.
+     *
+     * @since SIS 1.8
+     */
+    public GridDerivation subgrid(final Domain areaOfInterest) {
+        if (areaOfInterest instanceof GridGeometry) {
+            return subgrid((GridGeometry) areaOfInterest);
+        }
+        double[] resolution = null;
+        final Envelope extent = areaOfInterest.getEnvelope();
+        final CoordinateReferenceSystem crs = extent.getCoordinateReferenceSystem();
+        if (crs != null) {
+            resolution = DefaultResolution.of(areaOfInterest.getSpatialResolution(), crs.getCoordinateSystem());
+            TemporalAccessor.setTemporalResolution(areaOfInterest.getTemporalResolution(), crs, resolution);
+        }
+        return subgrid(extent, resolution);
+    }
+
+    /**
      * Adapts the base grid for the geographic area and resolution of the given grid geometry.
      * By default, the new grid geometry will cover the intersection of the {@linkplain #base}
      * grid geometry and the spatiotemporal region given by {@code areaOfInterest} envelope.
@@ -501,10 +536,10 @@ public class GridDerivation {
      * bilinear interpolations in an image, (s)he will need 1 more pixel on each image border.
      * If the caller wants to apply bi-cubic interpolations, (s)he will need 2 more pixels on each image border.
      *
-     * <h4>Usage</h4>
+     * <p><b>Usage:</b>
      * This method can be helpful for implementation of
      * {@link org.apache.sis.storage.GridCoverageResource#read(GridGeometry, int...)}.
-     * Example:
+     * Example:</p>
      *
      * {@snippet lang="java" :
      *     class MyDataStorage extends GridCoverageResource {
@@ -518,7 +553,7 @@ public class GridDerivation {
      *     }
      *     }
      *
-     * <h4>Notes</h4>
+     * <p><b>Notes:</b></p>
      * <ul>
      *   <li>This method can be invoked only once.</li>
      *   <li>This method cannot be used together with another {@code subgrid(…)} method.</li>
@@ -727,10 +762,10 @@ public class GridDerivation {
      *
      * @param  areaOfInterest  the desired spatiotemporal region in any CRS (transformations will be applied as needed),
      *                         or {@code null} for not restricting the sub-grid to a sub-area.
-     * @param  resolution      the desired resolution in the same units and order than the axes of the given envelope,
+     * @param  resolution      the desired resolution in the same units and order as the axes of the given envelope,
      *                         or {@code null} or an empty array if no subsampling is desired. The array length should
-     *                         be equal to the {@code areaOfInterest} dimension, but this is not mandatory
-     *                         (zero or NaN values mean no sub-sampling, extraneous values are ignored).
+     *                         be equal to the {@code areaOfInterest} dimension, but this is not mandatory.
+     *                         Zero or NaN values mean no sub-sampling, extraneous values are ignored.
      * @return {@code this} for method call chaining.
      * @throws DisjointExtentException if the given area of interest does not intersect the grid extent.
      * @throws IncompleteGridGeometryException if the base grid geometry has no extent, no "grid to CRS" transform,
@@ -1129,10 +1164,10 @@ public class GridDerivation {
      * to a single point. Dimensions can be left unspecified either by assigning to {@code slicePoint} a CRS
      * without those dimensions, or by assigning the NaN value to some coordinates.
      *
-     * <h4>Example</h4>
+     * <p><b>Examples:</b>
      * If the {@linkplain GridGeometry#getReferenceSystem() coordinate reference system} of base grid geometry has
      * (<var>longitude</var>, <var>latitude</var>, <var>time</var>) axes, then a (<var>longitude</var>, <var>latitude</var>)
-     * slice at time <var>t</var> can be created with one of the following two positions:
+     * slice at time <var>t</var> can be created with one of the following two positions:</p>
      * <ul>
      *   <li>A three-dimensional position with ({@link Double#NaN}, {@link Double#NaN}, <var>t</var>) coordinates.</li>
      *   <li>A one-dimensional position with (<var>t</var>) coordinate and the coordinate reference system set to
@@ -1140,7 +1175,7 @@ public class GridDerivation {
      *       of the grid geometry CRS.</li>
      * </ul>
      *
-     * <h4>Usage notes</h4>
+     * <p><b>Usage notes:</b></p>
      * <ul>
      *   <li>This method can be invoked after {@link #subgrid(Envelope, double...)}, but not before.</li>
      *   <li>If a non-default rounding mode is desired, it should be {@linkplain #rounding(GridRoundingMode) specified}
@@ -1226,10 +1261,10 @@ public class GridDerivation {
      * grid coordinates, 1 maps to {@linkplain GridExtent#getHigh(int) high grid coordinates} and 0.5 maps to the median position.
      * The slicing is applied on all dimensions except the specified dimensions to keep.
      *
-     * <h4>Example</h4>
+     * <p><b>Examples:</b>
      * Given a <var>n</var>-dimensional cube, the following call creates a slice of the two first dimensions
      * (numbered 0 and 1, typically the dimensions of <var>x</var> and <var>y</var> axes)
-     * located at the center (ratio 0.5) of all other dimensions (typically <var>z</var> and/or <var>t</var> axes):
+     * located at the center (ratio 0.5) of all other dimensions (typically <var>z</var> and/or <var>t</var> axes):</p>
      *
      * {@snippet lang="java" :
      *     gridGeometry.derive().sliceByRatio(0.5, 0, 1).build();
@@ -1283,9 +1318,9 @@ public class GridDerivation {
      * This method may reduce the number of dimensions of the grid if, as a result of this filtering,
      * some grid dimensions become unrelated to any <abbr>CRS</abbr> axis.
      *
-     * <h4>Example</h4>
+     * <p><b>Examples:</b>
      * This method is provided for convenience in the handling of {@link MissingSourceDimensionsException}.
-     * A usage pattern can be as below:
+     * A usage pattern can be as below:</p>
      *
      * {@snippet lang="java" :
      *     GridGeometry gg = ...;
@@ -1502,10 +1537,9 @@ public class GridDerivation {
      * If {@link #subgrid(GridExtent, long...)} has been invoked, then this method returns the
      * values that were given in the {@code subsampling} argument.</p>
      *
-     * <h4>Application to iterations</h4>
-     * Iteration over {@code areaOfInterest} grid coordinates with a stride Δ<var>x</var>=1
+     * <p>Iteration over {@code areaOfInterest} grid coordinates with a stride Δ<var>x</var>=1
      * corresponds to an iteration in {@link #base} grid coordinates with a stride of Δ<var>x′</var>=s₀,
-     * a stride Δ<var>y</var>=1 corresponds to a stride Δ<var>y′</var>=s₁, <i>etc.</i>
+     * a stride Δ<var>y</var>=1 corresponds to a stride Δ<var>y′</var>=s₁, <i>etc.</i></p>
      *
      * @return an <em>estimation</em> of the strides for accessing cells along each axis of {@link #base} grid.
      * @throws IllegalStateException if the subsampling factors are not integers. It may happen if the derived
@@ -1542,7 +1576,7 @@ public class GridDerivation {
      * If a {@link #chunkSize} has been specified, then the subsampling will be a divisor of that size.
      * This is necessary for avoiding a drift of subsampled pixel coordinates computed from tile coordinates.
      *
-     * <h4>Drift example</h4>
+     * <div class="note><b>Drift example:</b>
      * If the tile size is 16 pixels and the subsampling is 3, then the subsampled tile size is ⌊16/3⌋ = 5 pixels.
      * Pixel coordinates for each tile is as below:
      *
@@ -1554,6 +1588,7 @@ public class GridDerivation {
      *   <tr><td>2</td> <td>32</td> <td>10</td></tr>
      *   <tr><td>3</td> <td>48</td> <td>16</td></tr>
      * </table>
+     * </div>
      *
      * Note the last subsampled pixel coordinate: we have ⌊48/3⌋ = 16 pixels while 15 would have been expected
      * for a regular progression of those pixel coordinates. For {@code GridCoverageResource} implementations,

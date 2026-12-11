@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Objects;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.DisjointExtentException;
 import org.apache.sis.coverage.grid.GridCoverage;
@@ -376,17 +377,17 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
      *
      * <h4>Implementation note</h4>
      * A large part of the complexity of this method is in the handling of subsampling.
-     * Where there is no subsampling, we can rely of all slices returning grid geometries
+     * When there is no subsampling, we can rely of all slices returning grid geometries
      * with the same resolution. But when a subsampling is specified, each slice is free to
      * choose whatever resolution best fit the data, which may result in heterogeneous resolution.
      *
-     * @param  domain  desired grid extent and resolution, or {@code null} for reading the whole domain.
+     * @param  region  desired grid extent and resolution, or {@code null} for reading the whole domain.
      * @param  ranges  0-based indices of sample dimensions to read, or {@code null} or an empty sequence for reading them all.
      * @return the grid coverage for the specified domain and ranges.
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
     @Override
-    public GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
+    public GridCoverage read(Domain region, int... ranges) throws DataStoreException {
         /*
          * Validate arguments. The slices to read will be from `lower` inclusive to `upper` exclusive.
          * In addition of requesting a sub-region of this resource, the user may also be requesting a
@@ -399,8 +400,9 @@ final class ConcatenatedGridResource extends AggregatedResource implements GridC
         final GridExtent areaOfInterest;    // In units of `gridGeometry` cells.
         final long[] subsampling;           // Null if no subsampling is applied.
         final int[]  selection;             // Indexes of slices in `locator`.
-        if (domain != null) {
-            GridDerivation subgrid = gridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(domain);
+        GridGeometry domain;
+        if (region != null) {
+            GridDerivation subgrid = gridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(region);
             domain         = subgrid.build();
             subsampling    = subsampling(subgrid);
             areaOfInterest = subgrid.getIntersection();

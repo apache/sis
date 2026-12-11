@@ -29,6 +29,7 @@ import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.crs.DefaultTemporalCRS;
 import org.apache.sis.metadata.iso.extent.DefaultTemporalExtent;
 import org.apache.sis.geometry.AbstractEnvelope;
+import org.apache.sis.temporal.GeneralDuration;
 import org.apache.sis.measure.Range;
 
 
@@ -192,5 +193,24 @@ public final class TemporalAccessor {
         return ofAll(crs).stream()
                 .map((t) -> t.timeCRS.toDuration(resolutions[t.dimension]))
                 .filter(Objects::nonNull).toArray(TemporalAmount[]::new);
+    }
+
+    /**
+     * Writes the temporal resolution for each temporal axis.
+     * Only the array elements at the indices of temporal resolutions will be set.
+     * Other array elements will be left unchanged.
+     *
+     * @param resolutions  the temporal resolutions, or {@code null} if none.
+     * @param crs          the <abbr>CRS</abbr> in which the resolutions will be set.
+     * @param target       to array where to write the temporal resolution.
+     */
+    public static void setTemporalResolution(final TemporalAmount[] resolutions, final CoordinateReferenceSystem crs, final double[] target) {
+        if (resolutions != null && resolutions.length != 0) {
+            final List<TemporalAccessor> r = ofAll(crs);
+            for (int i = Math.min(resolutions.length, r.size()); --i >= 0;) {
+                final TemporalAccessor t = r.get(i);
+                target[t.dimension] = t.timeCRS.toValue(GeneralDuration.toDuration(resolutions[i]));
+            }
+        }
     }
 }

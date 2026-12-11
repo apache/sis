@@ -23,6 +23,7 @@ import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.referencing.operation.transform.LinearTransform;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -123,9 +124,9 @@ public final class MultiResolutionCoverageLoaderTest extends TestCase {
         }
 
         /** Returns a dummy value (will not be used by this test). */
-        @Override public GridCoverage read(final GridGeometry domain, final int... ranges) {
-            final SampleDimension band = new SampleDimension(Names.createLocalName(null, null, "dummy"), null, List.of());
-            return new GridCoverage(domain, List.of(band)) {
+        @Override public GridCoverage read(final Domain domain, final int... ranges) {
+            final var band = new SampleDimension(Names.createLocalName(null, null, "dummy"), null, List.of());
+            return new GridCoverage(assertInstanceOf(GridGeometry.class, domain), List.of(band)) {
                 @Override public RenderedImage render(GridExtent sliceExtent) {
                     throw new UnsupportedOperationException();                      // Not needed by this test.
                 }

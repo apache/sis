@@ -30,6 +30,7 @@ import static java.lang.Math.multiplyExact;
 import static java.lang.Math.multiplyFull;
 import static java.lang.Math.incrementExact;
 import org.apache.sis.image.DataType;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridDerivation;
@@ -127,7 +128,7 @@ final class RawRasterReader extends HyperRectangleReader {
      * @throws DataStoreException if an error occurred while reading the raster data.
      * @throws IOException if an I/O error occurred.
      */
-    public WritableRaster read(GridGeometry domain, final RangeArgument range) throws DataStoreException, IOException {
+    public WritableRaster read(final Domain domain, final RangeArgument range) throws DataStoreException, IOException {
         /*
          * The `fullSize`, `regionLower`, `regionUpper` and `subsampling` variables will be given (indirectly)
          * to the `HyperRectangleReader` for specifying the region to read. Their values depend not only on the
@@ -157,8 +158,11 @@ final class RawRasterReader extends HyperRectangleReader {
         fullSize    = new long[] {scanlineStride, height};
         regionLower = new long[BIDIMENSIONAL];
         regionUpper = fullSize.clone();
+
+        @SuppressWarnings("LocalVariableHidesMemberVariable")
+        GridGeometry effectiveDomain;
         if (domain == null) {
-            domain = gridGeometry;
+            effectiveDomain = gridGeometry;
             subsampling = new long[] {1, 1};
         } else {
             /*
@@ -194,7 +198,7 @@ final class RawRasterReader extends HyperRectangleReader {
                 regionUpper[X_DIMENSION] =  ceilDiv(multiplyExact(regionUpper[X_DIMENSION], pixelStrideNumerator), pixelStrideDivisor);
             }
             subsampling = gd.getSubsampling();
-            domain      = gd.build();
+            effectiveDomain = gd.build();
         }
         final Region region = new Region(fullSize, regionLower, regionUpper, subsampling);
         int   regionWidth   = region.getTargetSize(X_DIMENSION);
@@ -252,7 +256,7 @@ final class RawRasterReader extends HyperRectangleReader {
         if (!bandSubsetApplied) {
             raster = raster.createWritableChild(0, 0, raster.getWidth(), raster.getHeight(), 0, 0, range.getSelectedBands());
         }
-        effectiveDomain = domain;
+        this.effectiveDomain = effectiveDomain;     // Save only on success.
         return raster;
     }
 

@@ -31,7 +31,6 @@ import org.opengis.referencing.crs.VerticalCRS;
 import org.opengis.referencing.crs.GeographicCRS;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.cs.CoordinateSystem;
-import org.opengis.referencing.cs.AxisDirection;
 import org.opengis.referencing.operation.MathTransform1D;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.referencing.operation.CoordinateOperation;
@@ -484,22 +483,6 @@ public final class ServicesForMetadata extends ReferencingServices {
     @Override
     public MathTransform1D findTransform(final VerticalCRS source, final VerticalCRS target) throws FactoryException {
         return (MathTransform1D) CRS.findOperation(source, target, null).getMathTransform();
-    }
-
-    /**
-     * Returns {@code true} if the specified direction is {@code NORTH}, {@code EAST}, {@code NORTH_EAST}, etc.
-     */
-    @Override
-    public boolean isCompass(final AxisDirection dir) {
-        return AxisDirections.isCompass(dir);
-    }
-
-    /**
-     * Returns {@code true} if the given direction is {@code UP} or {@code DOWN}.
-     */
-    @Override
-    public boolean isVertical(final AxisDirection dir) {
-        return AxisDirections.isVertical(dir);
     }
 
     /**

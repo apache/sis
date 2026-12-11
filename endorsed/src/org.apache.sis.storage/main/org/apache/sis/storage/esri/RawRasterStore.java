@@ -32,6 +32,7 @@ import java.awt.image.RasterFormatException;
 import java.awt.image.WritableRaster;
 import static java.lang.Math.multiplyExact;
 import org.opengis.metadata.Metadata;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridCoverage;
@@ -522,7 +523,7 @@ final class RawRasterStore extends RasterStore {
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
     @Override
-    public synchronized GridCoverage read(GridGeometry domain, final int... ranges) throws DataStoreException {
+    public synchronized GridCoverage read(final Domain domain, final int... ranges) throws DataStoreException {
         try {
             getSampleDimensions();      // Force reading the header and building the list of sample dimensions.
             final RangeArgument  bands  = RangeArgument.validate(reader.layout.getNumBands(), ranges, listeners);

@@ -22,6 +22,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.awt.image.RenderedImage;
 import org.opengis.util.GenericName;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverageBuilder;
@@ -180,7 +181,7 @@ public class MemoryGridCoverageResource extends AbstractGridCoverageResource {
      * @return the grid coverage for the specified domain and ranges.
      */
     @Override
-    public GridCoverage read(GridGeometry domain, final int... ranges) {
+    public GridCoverage read(final Domain domain, final int... ranges) {
         /*
          * If the user requested a subset of the bands, select the bands on the grid coverage.
          * It is slightly more expensive than selecting the bands on the image produced at the
@@ -257,10 +258,10 @@ public class MemoryGridCoverageResource extends AbstractGridCoverageResource {
             return subset;
         }
         var crs = source.isDefined(GridGeometry.CRS) ? source.getReferenceSystem() : null;
-        domain = new GridGeometry(intersection, PixelInCell.CELL_CORNER, source.getGridToCRS(PixelInCell.CELL_CORNER), crs);
+        var gg = new GridGeometry(intersection, PixelInCell.CELL_CORNER, source.getGridToCRS(PixelInCell.CELL_CORNER), crs);
         return new GridCoverageBuilder()
                 .setValues(data)
-                .setDomain(domain)
+                .setDomain(gg)
                 .setRanges(subset.getSampleDimensions())
                 .build();
     }
