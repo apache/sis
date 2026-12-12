@@ -17,7 +17,6 @@
 package org.apache.sis.test.mock;
 
 import javax.measure.Unit;
-import org.apache.sis.measure.Units;
 import org.opengis.referencing.cs.AxisDirection;
 import org.opengis.referencing.cs.CoordinateSystem;
 import org.opengis.referencing.cs.CoordinateSystemAxis;
@@ -37,10 +36,21 @@ public class CoordinateSystemAxisMock extends IdentifiedObjectMock
     /**
      * The axis abbreviation.
      */
-    final String abbreviation;
+    private final String abbreviation;
 
     /**
-     * Creates a new axis for the given name.
+     * The axis direction.
+     */
+    private AxisDirection direction;
+
+    /**
+     * The axis unit of measurement.
+     */
+    private Unit<?> unit;
+
+    /**
+     * Creates a new axis for the given name and abbreviation.
+     * Axis direction and units are undefined.
      *
      * @param name          the axis name.
      * @param abbreviation  the axis abbreviation.
@@ -48,6 +58,19 @@ public class CoordinateSystemAxisMock extends IdentifiedObjectMock
     public CoordinateSystemAxisMock(final String name, final String abbreviation) {
         super(name);
         this.abbreviation = abbreviation;
+    }
+
+    /**
+     * Creates a new axis for the given name, axis direction and units.
+     *
+     * @param name          the axis name.
+     * @param direction     the axis direction.
+     * @param unit          the axis unit of measurement.
+     */
+    public CoordinateSystemAxisMock(final String name, final AxisDirection direction, final Unit<?> unit) {
+        this(name, name);
+        this.direction = direction;
+        this.unit = unit;
     }
 
     /**
@@ -61,69 +84,7 @@ public class CoordinateSystemAxisMock extends IdentifiedObjectMock
     @Override public String               getAbbreviation()      {return abbreviation;}
     @Override public int                  getDimension()         {return 1;}
     @Override public CoordinateSystemAxis getAxis(int dimension) {return this;}
-    @Override public AxisDirection        getDirection()         {return null;}
+    @Override public AxisDirection        getDirection()         {return direction;}
     @Override public RangeMeaning         getRangeMeaning()      {return RangeMeaning.EXACT;}
-    @Override public Unit<?>              getUnit()              {return null;}
-
-    /**
-     * A coordinate system axis with a direction and a unit of measurement.
-     * The axis is also its own one-dimensional coordinate system.
-     */
-    @SuppressWarnings("serial")
-    private static final class Axis extends CoordinateSystemAxisMock {
-        /** The axis direction. */
-        private final AxisDirection direction;
-
-        /** The axis unit of measurement. */
-        private final Unit<?> unit;
-
-        /** Creates a new axis of the given name, direction and unit. */
-        Axis(final String name, final AxisDirection direction, final Unit<?> unit) {
-            super(name, name);
-            this.direction = direction;
-            this.unit      = unit;
-        }
-
-        @Override public AxisDirection getDirection() {return direction;}
-        @Override public Unit<?>       getUnit()      {return unit;}
-    }
-
-    /**
-     * A coordinate system made of an arbitrary number of axes.
-     */
-    @SuppressWarnings("serial")
-    private static final class CS extends CoordinateSystemAxisMock {
-        /** The coordinate system axes. */
-        private final CoordinateSystemAxis[] axes;
-
-        /** Creates a new coordinate system with the given axes. */
-        CS(final CoordinateSystemAxis... axes) {
-            super("CS", "CS");
-            this.axes = axes;
-        }
-
-        @Override public int getDimension() {return axes.length;}
-        @Override public CoordinateSystemAxis getAxis(int dimension) {return axes[dimension];}
-    }
-
-    /**
-     * Returns a geographic coordinate system with (latitude, longitude, height) axes.
-     * Latitudes and longitudes are in degrees, heights are in metres.
-     */
-    public static CoordinateSystem geographic() {
-        return new CS(new Axis("Latitude",  AxisDirection.NORTH, Units.DEGREE),
-                      new Axis("Longitude", AxisDirection.EAST,  Units.DEGREE),
-                      new Axis("Height",    AxisDirection.UP,    Units.METRE));
-    }
-
-    /**
-     * Returns a projected coordinate system with (easting, northing, height, time) axes.
-     * Units of measurement are intentionally different for each axis.
-     */
-    public static CoordinateSystem projected() {
-        return new CS(new Axis("Easting",  AxisDirection.EAST,   Units.METRE),
-                      new Axis("Northing", AxisDirection.NORTH,  Units.KILOMETRE),
-                      new Axis("Height",   AxisDirection.UP,     Units.FOOT),
-                      new Axis("Time",     AxisDirection.FUTURE, Units.SECOND));
-    }
+    @Override public Unit<?>              getUnit()              {return unit;}
 }

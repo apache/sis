@@ -20,6 +20,7 @@ import jakarta.xml.bind.JAXBException;
 import org.opengis.metadata.identification.RepresentativeFraction;
 import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.cs.CoordinateSystem;
+import org.opengis.referencing.cs.AxisDirection;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.xml.bind.Context;
@@ -29,6 +30,7 @@ import static org.apache.sis.xml.bind.gml.MeasureTest.UOM_URL;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.xml.test.TestCase;
+import org.apache.sis.test.mock.CoordinateSystemMock;
 import org.apache.sis.test.mock.CoordinateSystemAxisMock;
 
 // Specific to the geoapi-4.0 branch:
@@ -162,12 +164,35 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
     }
 
     /**
+     * Returns a geographic coordinate system with (latitude, longitude, height) axes.
+     * Latitudes and longitudes are in degrees, heights are in metres.
+     */
+    private static CoordinateSystem geographic() {
+        return new CoordinateSystemMock(
+                new CoordinateSystemAxisMock("Latitude",  AxisDirection.NORTH, Units.DEGREE),
+                new CoordinateSystemAxisMock("Longitude", AxisDirection.EAST,  Units.DEGREE),
+                new CoordinateSystemAxisMock("Height",    AxisDirection.UP,    Units.METRE));
+    }
+
+    /**
+     * Returns a projected coordinate system with (easting, northing, height, time) axes.
+     * Units of measurement are intentionally different for each axis.
+     */
+    private static CoordinateSystem projected() {
+        return new CoordinateSystemMock(
+                new CoordinateSystemAxisMock("Easting",  AxisDirection.EAST,   Units.METRE),
+                new CoordinateSystemAxisMock("Northing", AxisDirection.NORTH,  Units.KILOMETRE),
+                new CoordinateSystemAxisMock("Height",   AxisDirection.UP,     Units.FOOT),
+                new CoordinateSystemAxisMock("Time",     AxisDirection.FUTURE, Units.SECOND));
+    }
+
+    /**
      * Tests {@link DefaultResolution#of(double[], CoordinateSystem)} with a geographic <abbr>CRS</abbr>.
      * The horizontal resolutions are expected to be merged in a single angular distance.
      */
     @Test
     public void testOfValuesInGeographicCRS() {
-        final CoordinateSystem cs = CoordinateSystemAxisMock.geographic();
+        final CoordinateSystem cs = geographic();
         final var horizontal = new DefaultResolution();
         final var vertical   = new DefaultResolution();
         horizontal.setAngularDistance(Quantities.create(0.02, Units.DEGREE));
@@ -183,7 +208,7 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
      */
     @Test
     public void testOfValuesInProjectedCRS() {
-        final CoordinateSystem cs = CoordinateSystemAxisMock.projected();
+        final CoordinateSystem cs = projected();
         final var horizontal = new DefaultResolution();
         final var vertical   = new DefaultResolution();
         horizontal.setDistance(Quantities.create(0.5, Units.KILOMETRE));
@@ -216,8 +241,8 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
         vertical.setVertical(Quantities.create(10, Units.METRE));
         angular .setAngularDistance(Quantities.create(30, Units.ARC_MINUTE));
         final Resolution[] resolutions = {distance, null, vertical, angular};
-        final CoordinateSystem geographic = CoordinateSystemAxisMock.geographic();
-        final CoordinateSystem projected  = CoordinateSystemAxisMock.projected();
+        final CoordinateSystem geographic = geographic();
+        final CoordinateSystem projected  = projected();
 
         assertArrayEquals(new double[] {0.5, 0.5, 10},
                 DefaultResolution.of(resolutions, geographic));
