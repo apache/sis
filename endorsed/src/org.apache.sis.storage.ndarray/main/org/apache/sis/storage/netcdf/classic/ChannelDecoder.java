@@ -82,6 +82,17 @@ import org.apache.sis.pending.jdk.JDK19;
  */
 public final class ChannelDecoder extends Decoder {
     /**
+     * The format name to use in error message. We use lower-case "n" because it seems to be what the netCDF community uses.
+     * By contrast, {@code NetcdfStoreProvider} uses upper-case "N" because it is considered at the beginning of sentences.
+     */
+    public static final String FORMAT_NAME = "netCDF";
+
+    /**
+     * The <abbr>MIME</abbr> type for netCDF files.
+     */
+    public static final String MIME_TYPE = "application/x-netcdf";
+
+    /**
      * The netCDF magic number expected in the first integer of the stream.
      * The comparison shall ignore the 8 lowest bits, as in the following example:
      *

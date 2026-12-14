@@ -39,7 +39,4 @@ module org.apache.sis.storage.netcdf {
         with org.apache.sis.storage.netcdf.ucar.AccessFileProvider;
 
     exports org.apache.sis.storage.netcdf;
-
-    opens org.apache.sis.storage.netcdf
-       to org.apache.sis.storage.ndarray;
 }

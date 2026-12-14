@@ -29,6 +29,8 @@ module org.apache.sis.cloud.aws {
     requires software.amazon.awssdk.regions;
     requires software.amazon.awssdk.services.s3;
     requires software.amazon.awssdk.http;
+    requires jdk.net;  // Needed by AWS.
+
     requires transitive org.apache.sis.util;
     requires org.apache.sis.storage;
 
