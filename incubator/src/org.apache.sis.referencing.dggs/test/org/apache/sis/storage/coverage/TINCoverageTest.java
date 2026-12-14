@@ -23,6 +23,7 @@ import org.opengis.coverage.PointOutsideCoverageException;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.util.FactoryException;
+import org.apache.sis.coverage.BandedCoverage;
 import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
@@ -43,6 +44,7 @@ import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.operation.matrix.Matrix3;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
 import org.apache.sis.storage.AbstractResource;
+import org.apache.sis.storage.BandedCoverageResource;
 import org.apache.sis.storage.DataStoreException;
 
 // Test dependencies
@@ -361,7 +363,7 @@ public class TINCoverageTest {
         }
 
         @Override
-        public BandedCoverageExt read(final Domain domain, final int... range) throws DataStoreException {
+        public BandedCoverage read(final Domain domain, final int... range) throws DataStoreException {
             return coverage;
         }
     }

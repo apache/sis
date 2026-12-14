@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.apache.sis.coverage.Domain;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicExtent;
 import org.opengis.referencing.ReferenceSystem;
@@ -33,9 +34,10 @@ import org.opengis.metadata.identification.Resolution;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.geometry.Envelopes;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
+import org.apache.sis.referencing.internal.shared.TemporalAccessor;
 import org.apache.sis.referencing.rs.ReferenceSystems;
-import org.apache.sis.storage.coverage.DomainExt;
 import org.apache.sis.storage.dggs.DiscreteGlobalGridGeometry;
 import org.apache.sis.storage.rs.internal.shared.CodeTransforms;
 import org.apache.sis.util.ArraysExt;
@@ -46,7 +48,7 @@ import org.apache.sis.util.ArraysExt;
  *
  * @author Johann Sorel (Geomatys)
  */
-public class CodedGeometry extends DomainExt {
+public class CodedGeometry extends Domain {
 
     /**
      * A bitmask to specify the validity of the Reference System property.
@@ -142,7 +144,6 @@ public class CodedGeometry extends DomainExt {
      * @param allowEstimates whether to provide some values even for resolutions that are not constant factors.
      * @return an <em>estimation</em> of the grid resolution or null
      */
-    @Override
     public double[] getResolution(final boolean allowEstimates) {
         if (rs == null || extent == null || gridToRS == null) return null;
 
@@ -194,22 +195,64 @@ public class CodedGeometry extends DomainExt {
 
     /**
      * Returns an estimation of the spatial (horizontal and vertical) resolution.
+     * If the <q>grid to RS</q> transform wraps a regular grid, the resolution is the grid's one.
+     * Otherwise, the resolutions of all single components of the reference system are concatenated.
      *
      * @return resolution as an array of length 0 (if none), 1 (if only horizontal or only vertical) or 2 (if both).
+     *
+     * @see GridGeometry#getSpatialResolution()
      */
     @Override
     public Resolution[] getSpatialResolution() {
-        return new Resolution[0];
+        if (gridToRS instanceof CodeTransforms.Grid g) {
+            return g.getGrid().getSpatialResolution();
+        }
+        if (rs == null) {
+            return new Resolution[0];
+        }
+        final List<ReferenceSystem> singles = ReferenceSystems.getSingleComponents(rs, true);
+        if (singles.size() == 1) {
+            if (rs instanceof CoordinateReferenceSystem crs) {
+                return DefaultResolution.of(getResolution(true), crs.getCoordinateSystem());
+            }
+            return new Resolution[0];
+        }
+        Resolution[] result = new Resolution[0];
+        for (final ReferenceSystem single : singles) {
+            result = ArraysExt.concatenate(result, slice(single).get().getSpatialResolution());
+        }
+        return result;
     }
 
     /**
      * Returns an estimation of the temporal period.
+     * If the <q>grid to RS</q> transform wraps a regular grid, the period is the grid's one.
+     * Otherwise, the periods of all temporal components of the reference system are concatenated.
      *
      * @return estimation of the temporal period for each temporal axis.
+     *
+     * @see GridGeometry#getTemporalResolution()
      */
     @Override
     public TemporalAmount[] getTemporalResolution() {
-        return new TemporalAmount[0];
+        if (gridToRS instanceof CodeTransforms.Grid g) {
+            return g.getGrid().getTemporalResolution();
+        }
+        if (rs == null) {
+            return new TemporalAmount[0];
+        }
+        final List<ReferenceSystem> singles = ReferenceSystems.getSingleComponents(rs, true);
+        if (singles.size() == 1) {
+            if (rs instanceof CoordinateReferenceSystem crs) {
+                return TemporalAccessor.getTemporalResolution(getResolution(true), crs);
+            }
+            return new TemporalAmount[0];
+        }
+        TemporalAmount[] result = new TemporalAmount[0];
+        for (final ReferenceSystem single : singles) {
+            result = ArraysExt.concatenate(result, slice(single).get().getTemporalResolution());
+        }
+        return result;
     }
 
     @Override

@@ -22,6 +22,7 @@ import javax.measure.IncommensurableException;
 import javax.measure.Quantity;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicExtent;
+import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
@@ -32,6 +33,7 @@ import org.apache.sis.geometries.Geometry;
 import org.apache.sis.geometries.operation.GeometryProcessor;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.measure.NumberRange;
+import org.apache.sis.metadata.iso.identification.DefaultResolution;
 import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGrid;
@@ -212,6 +214,20 @@ public class DiscreteGlobalGridGeometry extends CodedGeometry {
     public double[] getResolution(boolean allowEstimate) {
         double[] resolution2D = getResolutionProjected(allowEstimate);
         return new double[]{resolution2D[0]};
+    }
+
+    /**
+     * Returns an estimation of the horizontal resolution, as the angular size of a zone.
+     * Zone envelopes are in CRS:84, so the resolution is an angular distance.
+     *
+     * @return resolution as an array of length 0 (if none) or 1.
+     */
+    @Override
+    public Resolution[] getSpatialResolution() {
+        if (getZoneIds() == null) {
+            return new Resolution[0];
+        }
+        return DefaultResolution.of(getResolutionProjected(true), CommonCRS.WGS84.normalizedGeographic().getCoordinateSystem());
     }
 
     @Override

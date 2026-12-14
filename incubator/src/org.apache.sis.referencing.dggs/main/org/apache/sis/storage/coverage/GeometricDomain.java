@@ -19,6 +19,7 @@ package org.apache.sis.storage.coverage;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAmount;
 import java.util.Optional;
+import org.apache.sis.coverage.Domain;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.opengis.metadata.identification.Resolution;
@@ -37,7 +38,7 @@ import org.apache.sis.referencing.internal.shared.TemporalAccessor;
  *
  * @author Johann Sorel (Geomatys)
  */
-public final class GeometricDomain extends DomainExt {
+public final class GeometricDomain extends Domain {
 
     private final CoordinateReferenceSystem crs;
     private final GeometryType geomType;
@@ -79,6 +80,10 @@ public final class GeometricDomain extends DomainExt {
     public GeometricDomain(CoordinateReferenceSystem crs, GeometryType geomType, Envelope envelope, Temporal[] temporalExtent,
                            double[] resolution, boolean estimated)
     {
+        if (crs != null && resolution != null && resolution.length != crs.getCoordinateSystem().getDimension()) {
+            throw new IllegalArgumentException("Resolution length " + resolution.length
+                    + " does not match the CRS dimension " + crs.getCoordinateSystem().getDimension());
+        }
         this.crs = crs;
         this.geomType = geomType;
         this.envelope = envelope;
@@ -126,8 +131,7 @@ public final class GeometricDomain extends DomainExt {
      * @param  allowEstimate  whether an estimated resolution can be returned.
      * @return the resolution, or {@code null} if unknown or if it is an estimation and estimations are not allowed.
      */
-    @Override
-    public double[] getResolution(boolean allowEstimate) {
+    public double[] getResolution(final boolean allowEstimate) {
         if (resolution == null || (estimated && !allowEstimate)) {
             return null;
         }
