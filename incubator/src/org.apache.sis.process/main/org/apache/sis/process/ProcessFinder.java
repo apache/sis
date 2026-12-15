@@ -16,11 +16,20 @@
  */
 package org.apache.sis.process;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.opengis.metadata.Identifier;
 import org.opengis.util.NoSuchIdentifierException;
-import org.apache.sis.metadata.iso.citation.Citations;
+import org.apache.sis.util.logging.Logging;
 
 // Specific to the main branch:
 import org.opengis.referencing.ReferenceIdentifier;
@@ -36,13 +45,19 @@ import org.opengis.referencing.ReferenceIdentifier;
  *     }
  *
  * or, for libraries on the class-path, in a {@code META-INF/services/org.apache.sis.process.ProcessDescriptor} file.
- * Descriptors are loaded at the first call of a {@code ProcessFinder} method, then cached.
+ * Those descriptors form the {@linkplain #getDefaultRegistry() default registry}.
+ * Descriptors which cannot be declared one by one can be provided by a {@link ProcessRegistry},
+ * declared as a service in the same way.
+ * Services are loaded at the first call of a {@code ProcessFinder} method, then cached.
+ * The descriptors of registries are requested again at each search, because their content may change.
  * Invoke {@link #scanForPlugins()} for discarding the cache.
+ * Descriptors and registries which cannot be loaded, and registries which fail during a search,
+ * are logged as warnings and ignored.
  *
  * <h2>Usage example</h2>
  * {@snippet lang="java" :
- *     // Get all descriptors.
- *     List<ProcessDescriptor> descriptors = ProcessFinder.getProcessDescriptors();
+ *     // Get the descriptors declared one by one as services.
+ *     Set<ProcessDescriptor> descriptors = ProcessFinder.getDefaultRegistry().getDescriptors();
  *
  *     // Get a descriptor by its name, regardless of the authority.
  *     ProcessDescriptor descriptor = ProcessFinder.getProcessDescriptor("myProcessName");
@@ -56,10 +71,21 @@ import org.opengis.referencing.ReferenceIdentifier;
  */
 public final class ProcessFinder {
     /**
-     * All process descriptors found by the service loader,
+     * The logger for warnings about descriptors or registries which cannot be loaded.
+     */
+    private static final Logger LOGGER = Logger.getLogger("org.apache.sis.process");
+
+    /**
+     * The registry of the process descriptors declared as services,
      * or {@code null} if not yet loaded or if a rescan has been requested.
      */
-    private static List<ProcessDescriptor> descriptors;
+    private static ProcessRegistry defaultRegistry;
+
+    /**
+     * The default registry followed by the process registries declared as services,
+     * or {@code null} if not yet loaded or if a rescan has been requested.
+     */
+    private static List<ProcessRegistry> registries;
 
     /**
      * Do not allow instantiation of this class.
@@ -68,15 +94,74 @@ public final class ProcessFinder {
     }
 
     /**
-     * Returns all process descriptors declared as services.
+     * Returns the registry of all process descriptors declared as services.
+     * The descriptors of this registry are loaded once, then cached until {@link #scanForPlugins()} is invoked.
      *
-     * @return all available process descriptors (unmodifiable).
+     * @return the registry of the process descriptors declared as services.
      */
-    public static synchronized List<ProcessDescriptor> getProcessDescriptors() {
-        if (descriptors == null) {
-            descriptors = ServiceLoader.load(ProcessDescriptor.class).stream().map(ServiceLoader.Provider::get).toList();
+    public static synchronized ProcessRegistry getDefaultRegistry() {
+        if (defaultRegistry == null) {
+            final Set<ProcessDescriptor> descriptors = Collections.unmodifiableSet(
+                    new LinkedHashSet<>(load(ProcessDescriptor.class, "descriptor", "getDefaultRegistry")));
+            defaultRegistry = () -> descriptors;
         }
-        return descriptors;
+        return defaultRegistry;
+    }
+
+    /**
+     * Returns the {@linkplain #getDefaultRegistry() default registry} followed by all process registries
+     * declared as services. The registries are loaded once, then cached until {@link #scanForPlugins()} is invoked.
+     *
+     * @return all registries, the default one first (unmodifiable).
+     */
+    public static synchronized List<ProcessRegistry> getAllRegistries() {
+        if (registries == null) {
+            final List<ProcessRegistry> all = new ArrayList<>();
+            all.add(getDefaultRegistry());
+            all.addAll(load(ProcessRegistry.class, "registry", "getAllRegistries"));
+            registries = List.copyOf(all);
+        }
+        return registries;
+    }
+
+    /**
+     * Loads all services of the given type, skipping the ones which cannot be loaded.
+     * The {@link ServiceLoader} iterator makes a best effort to continue after an error,
+     * which is reported with the name of the provider class in the error message.
+     *
+     * @param  <S>     type of services to load.
+     * @param  type    type of services to load.
+     * @param  kind    kind of service, used in the warning message.
+     * @param  method  name of the public method which is loading the services, used in the warning.
+     * @return the services which have been successfully loaded.
+     */
+    private static <S> List<S> load(final Class<S> type, final String kind, final String method) {
+        final List<S> services = new ArrayList<>();
+        final Iterator<S> it = ServiceLoader.load(type).iterator();
+        while (true) {
+            try {
+                if (!it.hasNext()) {
+                    break;
+                }
+                services.add(it.next());
+            } catch (ServiceConfigurationError e) {
+                warning(method, "Ignored a process " + kind + " which cannot be loaded: " + e.getMessage(), e);
+            }
+        }
+        return services;
+    }
+
+    /**
+     * Logs a warning about a descriptor or registry which has been ignored.
+     *
+     * @param  method   name of the public method where the failure occurred.
+     * @param  message  the warning message, including the name of the ignored service.
+     * @param  error    the cause of the failure.
+     */
+    private static void warning(final String method, final String message, final Throwable error) {
+        final LogRecord record = new LogRecord(Level.WARNING, message);
+        record.setThrown(error);
+        Logging.completeAndLog(LOGGER, ProcessFinder.class, method, record);
     }
 
     /**
@@ -85,7 +170,7 @@ public final class ProcessFinder {
      *
      * @param  name  {@linkplain Identifier#getCode() code} of the process descriptor identifier.
      * @return the process descriptor (never null).
-     * @throws NoSuchIdentifierException if no descriptor exists for the given name.
+     * @throws NoSuchIdentifierException if no registry has a descriptor of the given name.
      */
     public static ProcessDescriptor getProcessDescriptor(final String name) throws NoSuchIdentifierException {
         return getProcessDescriptor(null, name);
@@ -93,37 +178,36 @@ public final class ProcessFinder {
 
     /**
      * Returns the process descriptor of the given name in the namespace of the given authority.
-     * The authority is compared to the {@linkplain Identifier#getCodeSpace() code space} and to the
-     * {@linkplain Identifier#getAuthority() authority} identifiers of the process descriptor identifier.
+     * The registries are searched in the order of {@link #getAllRegistries()},
+     * with {@link ProcessRegistry#getProcessDescriptor(String, String)}.
      *
      * @param  authority  authority of the process, or {@code null} or blank for searching in all authorities.
      * @param  name       {@linkplain Identifier#getCode() code} of the process descriptor identifier.
      * @return the process descriptor (never null).
-     * @throws NoSuchIdentifierException if no descriptor exists for the given authority and name.
+     * @throws NoSuchIdentifierException if no registry has a descriptor for the given authority and name.
      */
-    public static ProcessDescriptor getProcessDescriptor(String authority, final String name) throws NoSuchIdentifierException {
-        if (authority != null && authority.isBlank()) {
-            authority = null;
-        }
-        for (final ProcessDescriptor candidate : getProcessDescriptors()) {
-            final Identifier id = candidate.getIdentifier();
-            if (id != null && id.getCode().equals(name)) {
-                if (authority == null || (id instanceof ReferenceIdentifier ri && authority.equalsIgnoreCase(ri.getCodeSpace()))
-                        || Citations.identifierMatches(id.getAuthority(), authority))
-                {
-                    return candidate;
-                }
+    public static ProcessDescriptor getProcessDescriptor(final String authority, final String name) throws NoSuchIdentifierException {
+        final String code = (authority != null && !authority.isBlank()) ? authority + ':' + name : name;
+
+        for (final ProcessRegistry registry : getAllRegistries()) {
+            try {
+                return registry.getProcessDescriptor(authority, name);
+            } catch (NoSuchIdentifierException e) {
+                // Not in this registry, try the next one.
+            } catch (RuntimeException e) {
+                warning("getProcessDescriptor", "Ignored the process registry " + registry.getClass().getName()
+                        + " because it failed during the search.", e);
             }
         }
-        final String code = (authority != null) ? authority + ':' + name : name;
         throw new NoSuchIdentifierException("No process for the given identifier.", code);
     }
 
     /**
-     * Discards the cached list of process descriptors.
+     * Discards the cached registries and process descriptors.
      * Services will be searched again at the next call of a {@code ProcessFinder} method.
      */
     public static synchronized void scanForPlugins() {
-        descriptors = null;
+        defaultRegistry = null;
+        registries      = null;
     }
 }

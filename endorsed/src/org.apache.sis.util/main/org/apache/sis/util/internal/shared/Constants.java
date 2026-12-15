@@ -18,15 +18,13 @@ package org.apache.sis.util.internal.shared;
 
 
 /**
- * Hard coded values (typically identifiers).
+ * Hard coded values such as identifiers and conversion factors.
  * The set of constants defined in this class may change in any SIS version - do not rely on them.
- *
- * <h2>When to use</h2>
  * Those constants should be used mostly for names, aliases or identifiers. They should generally
  * not be used for abbreviations for instance, even if the abbreviation result in the same string.
  *
- * Those constants do not need to be used systematically in tests neither, especially when the test
- * creates itself the instance to be tested.
+ * Those constants do not need to be used systematically in tests neither,
+ * especially when the test creates itself the instance to be tested.
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
@@ -184,6 +182,11 @@ public final class Constants {
      * The {@code CRS:1} identifier for a coordinate reference system.
      */
     public static final byte CRS1 = 1;
+
+    /**
+     * The suffix to append at the end of a {@code CRS:##} code for adding an ellipsoidal height.
+     */
+    public static final char CRS_HEIGHT_SUFFIX = 'h';
 
     /**
      * Name of a SIS-specific parameter for setting the number of dimensions of a coordinate operation.

@@ -36,10 +36,21 @@ public class CoordinateSystemAxisMock extends IdentifiedObjectMock
     /**
      * The axis abbreviation.
      */
-    final String abbreviation;
+    private final String abbreviation;
 
     /**
-     * Creates a new axis for the given name.
+     * The axis direction.
+     */
+    private AxisDirection direction;
+
+    /**
+     * The axis unit of measurement.
+     */
+    private Unit<?> unit;
+
+    /**
+     * Creates a new axis for the given name and abbreviation.
+     * Axis direction and units are undefined.
      *
      * @param name          the axis name.
      * @param abbreviation  the axis abbreviation.
@@ -47,6 +58,19 @@ public class CoordinateSystemAxisMock extends IdentifiedObjectMock
     public CoordinateSystemAxisMock(final String name, final String abbreviation) {
         super(name);
         this.abbreviation = abbreviation;
+    }
+
+    /**
+     * Creates a new axis for the given name, axis direction and units.
+     *
+     * @param name          the axis name.
+     * @param direction     the axis direction.
+     * @param unit          the axis unit of measurement.
+     */
+    public CoordinateSystemAxisMock(final String name, final AxisDirection direction, final Unit<?> unit) {
+        this(name, name);
+        this.direction = direction;
+        this.unit = unit;
     }
 
     /**
@@ -60,9 +84,9 @@ public class CoordinateSystemAxisMock extends IdentifiedObjectMock
     @Override public String               getAbbreviation()      {return abbreviation;}
     @Override public int                  getDimension()         {return 1;}
     @Override public CoordinateSystemAxis getAxis(int dimension) {return this;}
-    @Override public AxisDirection        getDirection()         {return null;}
+    @Override public AxisDirection        getDirection()         {return direction;}
     @Override public double               getMinimumValue()      {return Double.NEGATIVE_INFINITY;}
     @Override public double               getMaximumValue()      {return Double.POSITIVE_INFINITY;}
     @Override public RangeMeaning         getRangeMeaning()      {return RangeMeaning.EXACT;}
-    @Override public Unit<?>              getUnit()              {return null;}
+    @Override public Unit<?>              getUnit()              {return unit;}
 }

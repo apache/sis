@@ -26,7 +26,7 @@ import org.apache.sis.storage.OptionKey;
 
 
 /**
- * {@link StorageConnector} options not part of public API.
+ * {@link StorageConnector} options not part of public <abbr>API</abbr>.
  * Some of those options may move to public API in the future if useful.
  *
  * @author  Martin Desruisseaux (Geomatys)
@@ -75,7 +75,7 @@ public final class InternalOptionKey<T> extends OptionKey<T> {
      * </ul>
      */
     @SuppressWarnings("unchecked")
-    public static final InternalOptionKey<Map<String,String>> PRAGMAS =
+    public static final InternalOptionKey<Map<String, String>> PRAGMAS =
             (InternalOptionKey) new InternalOptionKey<>("PRAGMAS", Map.class);
 
     /**

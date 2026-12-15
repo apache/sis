@@ -160,7 +160,7 @@ public abstract class DefaultFilterFactory<R,G,T> extends AbstractFactory {
      */
     @SuppressWarnings("unchecked")
     public static <R> Optional<DefaultFilterFactory<R, Object, Object>> forResources(final Class<R> type) {
-        if (type.equals(AbstractFeature.class)) {
+        if (type == AbstractFeature.class) {
             return Optional.of((DefaultFilterFactory<R, Object, Object>) forFeatures());
         } else {
             return Optional.empty();

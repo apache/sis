@@ -26,8 +26,10 @@ import org.opengis.metadata.Metadata;
 import org.apache.sis.coverage.Category;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.DataStoreContentException;
 import org.apache.sis.storage.StorageConnector;
 import org.apache.sis.storage.ProbeResult;
+import org.apache.sis.storage.event.WarningEvent;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
@@ -187,5 +189,61 @@ public final class AsciiGridStoreTest extends TestCase {
             }
             Files.deleteIfExists(dir);
         }
+    }
+
+    /**
+     * Writes the given content in a temporary file, then tries to read the grid.
+     * The read operation is expected to fail with a {@link DataStoreContentException}.
+     * Warnings, such as the missing auxiliary <abbr>PRJ</abbr> file, are ignored.
+     *
+     * @param  content  the content of the <abbr>ASCII</abbr> Grid file to read.
+     * @return the exception thrown while reading the grid.
+     * @throws IOException if an error occurred while writing or deleting the temporary file.
+     */
+    private static DataStoreContentException readInvalid(final String content) throws IOException {
+        final Path file = Files.createTempFile("sis-", ".asc");
+        try {
+            Files.writeString(file, content);
+            try (var store = new AsciiGridStore(null, new StorageConnector(file), true)) {
+                store.addListener(WarningEvent.class, (event) -> {
+                    // Ignore the warning about missing PRJ file.
+                    final String message = event.getMessage(null);
+                    assertTrue(message.contains("prj"), message);
+                });
+                return assertThrows(DataStoreContentException.class, () -> store.read(null, null));
+            }
+        } catch (DataStoreException e) {
+            throw new AssertionError(e);
+        } finally {
+            Files.delete(file);
+        }
+    }
+
+    /**
+     * Tests that a negative number of columns or rows is reported as an error.
+     *
+     * @throws IOException if an error occurred while writing or deleting the temporary file.
+     */
+    @Test
+    public void testNegativeSize() throws IOException {
+        String message = readInvalid("NCOLS -3\nNROWS 2\nXLLCORNER 0\nYLLCORNER 0\nCELLSIZE 1\n1 2 3 4 5 6\n").getMessage();
+        assertTrue(message.contains("NCOLS"), message);
+        assertTrue(message.contains("-3"),    message);
+
+        message = readInvalid("NCOLS 3\nNROWS -2\nXLLCORNER 0\nYLLCORNER 0\nCELLSIZE 1\n1 2 3 4 5 6\n").getMessage();
+        assertTrue(message.contains("NROWS"), message);
+        assertTrue(message.contains("-2"),    message);
+    }
+
+    /**
+     * Tests that a number of pixels greater than the number of remaining bytes in the file
+     * is reported as an error before an attempt to allocate the array of sample values.
+     *
+     * @throws IOException if an error occurred while writing or deleting the temporary file.
+     */
+    @Test
+    public void testExcessiveSize() throws IOException {
+        final String message = readInvalid("NCOLS 100000\nNROWS 100000\nXLLCORNER 0\nYLLCORNER 0\nCELLSIZE 1\n1 2 3\n").getMessage();
+        assertTrue(message.contains("NCOLS × NROWS"), message);
     }
 }

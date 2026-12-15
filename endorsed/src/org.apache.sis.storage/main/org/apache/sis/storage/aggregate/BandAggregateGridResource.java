@@ -18,6 +18,7 @@ package org.apache.sis.storage.aggregate;
 
 import java.util.List;
 import java.util.Arrays;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -369,7 +370,7 @@ final class BandAggregateGridResource extends AggregatedResource implements Grid
      * @throws DataStoreException if an error occurred while reading a grid coverage data.
      */
     @Override
-    public GridCoverage read(final GridGeometry domain, final int... ranges) throws DataStoreException {
+    public GridCoverage read(final Domain domain, final int... ranges) throws DataStoreException {
         final var validator     = RangeArgument.validate(sampleDimensions.size(), ranges, listeners);
         final int numBands      = validator.getNumBands();      // Number of bands that are requested.
         final var coverages     = new GridCoverage[numBands];   // Grid coverages to aggregate. Duplicates are allowed.

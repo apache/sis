@@ -35,11 +35,14 @@ import org.opengis.util.NameSpace;
 import org.opengis.referencing.datum.Datum;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.setup.GeometryLibrary;
+import org.apache.sis.storage.OptionKey;
 import org.apache.sis.storage.DataStore;
 import org.apache.sis.storage.DataStoreException;
+import org.apache.sis.storage.StorageConnector;
 import org.apache.sis.storage.metadata.MetadataBuilder;
 import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.storage.ndarray.internal.Resources;
+import org.apache.sis.io.stream.InternalOptionKey;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.logging.Logging;
@@ -66,12 +69,6 @@ public abstract class Decoder extends ReferencingFactoryContainer {
      * @see #listeners
      */
     public static final Logger LOGGER = Logger.getLogger("org.apache.sis.storage.ndarray");
-
-    /**
-     * The format name to use in error message. We use lower-case "n" because it seems to be what the netCDF community uses.
-     * By contrast, {@code NetcdfStoreProvider} uses upper-case "N" because it is considered at the beginning of sentences.
-     */
-    public static final String FORMAT_NAME = "netCDF";
 
     /**
      * The locale of data such as number formats, dates and names.
@@ -171,7 +168,30 @@ public abstract class Decoder extends ReferencingFactoryContainer {
     public volatile boolean canceled;
 
     /**
+     * Creates a decoder from the information provided by the {@code MultiDimensionalArrayStore} constructor.
+     */
+    @FunctionalInterface
+    public interface Factory {
+        /**
+         * The key to use for specifying the factory in a {@link StorageConnector}.
+         */
+        OptionKey<Factory> KEY = new InternalOptionKey<>("DECODER", Factory.class);
+
+        /**
+         * Invoked by {@code MultiDimensionalArrayStore} constructor for creating the decoder.
+         *
+         * @param  connector  information about the storage (<abbr>URL</abbr>, stream, <i>etc</i>).
+         * @param  listeners  where to send the warnings.
+         * @return the decoder, or {@code null} if input is not recognized.
+         * @throws IOException if an error occurred while reading the channel.
+         * @throws DataStoreException if the content of the given channel is not a netCDF file.
+         */
+        Decoder create(StorageConnector connector, StoreListeners listeners) throws IOException, DataStoreException;
+    }
+
+    /**
      * Creates a new decoder.
+     * Subclasses shall invoke {@link #initialize()} after construction.
      *
      * @param  geomlib    the library for geometric objects, or {@code null} for the default.
      * @param  listeners  where to send the warnings.

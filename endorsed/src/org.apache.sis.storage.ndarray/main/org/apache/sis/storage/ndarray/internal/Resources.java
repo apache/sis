@@ -117,11 +117,6 @@ public class Resources extends IndexedResourceBundle {
         public static final short CanNotUseAxis_1 = 18;
 
         /**
-         * Cannot use UCAR library for netCDF format. Fallback on Apache SIS implementation.
-         */
-        public static final short CanNotUseUCAR = 4;
-
-        /**
          * Computed localization grid for “{0}” in {1} seconds.
          */
         public static final short ComputeLocalizationGrid_2 = 22;
@@ -188,7 +183,7 @@ public class Resources extends IndexedResourceBundle {
         /**
          * Missing or incomplete ellipsoid on the “{1}” variable of netCDF file “{0}”: {2}
          */
-        public static final short MissingEllipsoid_3 = 31;
+        public static final short MissingEllipsoid_3 = 4;
 
         /**
          * Missing attribute “{2}” on the “{1}” variable of netCDF file “{0}”.

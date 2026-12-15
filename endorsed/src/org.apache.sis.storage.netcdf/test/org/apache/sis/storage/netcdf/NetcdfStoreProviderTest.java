@@ -24,7 +24,6 @@ import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.netcdf.ucar.DecoderWrapper;
 import org.apache.sis.storage.netcdf.classic.ChannelDecoder;
-import org.apache.sis.util.Version;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
@@ -64,23 +63,6 @@ public final class NetcdfStoreProviderTest extends TestCase {
     }
 
     /**
-     * Tests {@link NetcdfStoreProvider#probeContent(StorageConnector)} for an input stream which shall
-     * be recognized as a classic netCDF file.
-     *
-     * @throws DataStoreException if a logical error occurred.
-     */
-    @Test
-    public void testProbeContentFromStream() throws DataStoreException {
-        final var c = new StorageConnector(TestData.NETCDF_2D_GEOGRAPHIC.location());
-        final var provider = new NetcdfStoreProvider();
-        final ProbeResult probe = provider.probeContent(c);
-        assertTrue  (probe.isSupported());
-        assertEquals(NetcdfStoreProvider.MIME_TYPE, probe.getMimeType());
-        assertEquals(new Version("1"), probe.getVersion());
-        c.closeAllExcept(null);
-    }
-
-    /**
      * Tests {@link NetcdfStoreProvider#probeContent(StorageConnector)} for a UCAR {@link NetcdfFile} object.
      *
      * @throws IOException if an error occurred while opening the netCDF file.
@@ -93,24 +75,9 @@ public final class NetcdfStoreProviderTest extends TestCase {
             final var provider = new NetcdfStoreProvider();
             final ProbeResult probe = provider.probeContent(c);
             assertTrue  (probe.isSupported());
-            assertEquals(NetcdfStoreProvider.MIME_TYPE, probe.getMimeType());
+            assertEquals(ChannelDecoder.MIME_TYPE, probe.getMimeType());
             assertNull  (probe.getVersion());
         }
-    }
-
-    /**
-     * Tests {@link NetcdfStoreProvider#decoder(StoreListeners, StorageConnector)} for an input stream which
-     * shall be recognized as a classic netCDF file. The provider shall instantiate a {@link ChannelDecoder}.
-     *
-     * @throws IOException if an error occurred while opening the netCDF file.
-     * @throws DataStoreException if a logical error occurred.
-     */
-    @Test
-    public void testDecoderFromStream() throws IOException, DataStoreException {
-        final var c = new StorageConnector(TestData.NETCDF_2D_GEOGRAPHIC.open());
-        final Decoder decoder = NetcdfStoreProvider.decoder(createListeners(), c);
-        assertInstanceOf(ChannelDecoder.class, decoder);
-        decoder.close(new DataStoreMock("lock"));
     }
 
     /**
@@ -123,7 +90,7 @@ public final class NetcdfStoreProviderTest extends TestCase {
     @Test
     public void testDecoderFromUCAR() throws IOException, DataStoreException {
         final var c = new StorageConnector(DecoderWrapperTest.createUCAR(TestData.NETCDF_2D_GEOGRAPHIC));
-        final Decoder decoder = NetcdfStoreProvider.decoder(createListeners(), c);
+        final Decoder decoder = NetcdfStore.decoder(c, createListeners());
         assertInstanceOf(DecoderWrapper.class, decoder);
         decoder.close(new DataStoreMock("lock"));
     }

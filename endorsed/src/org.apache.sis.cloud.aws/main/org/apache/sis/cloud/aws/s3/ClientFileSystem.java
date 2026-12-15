@@ -17,6 +17,7 @@
 package org.apache.sis.cloud.aws.s3;
 
 import java.util.Set;
+import java.util.ServiceLoader;
 import java.util.Collections;
 import java.util.regex.PatternSyntaxException;
 import java.io.IOException;
@@ -36,8 +37,11 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.SdkHttpService;
+import software.amazon.awssdk.http.SdkHttpConfigurationOption;
+import software.amazon.awssdk.utils.AttributeMap;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.collection.Containers;
 import org.apache.sis.util.internal.shared.Strings;
@@ -86,15 +90,21 @@ final class ClientFileSystem extends FileSystem {
     /**
      * Creates a new file system with the specified credential.
      *
-     * @param  provider   the provider creating this file system.
-     * @param  region     the AWS region, or {@code null} for default.
-     * @param  server     the host, port, access key and whether the protocol is secure.
-     * @param  secret     the password, or {@code null} if none.
-     * @param  separator  the separator in paths, or {@code null} for the default value.
+     * @param  provider     the provider creating this file system.
+     * @param  region       the <abbr>AWS</abbr> region, or {@code null} for default.
+     * @param  server       the host, port, access key and whether the protocol is secure.
+     * @param  credentials  the credentials provider, or {@code null} for the <abbr>AWS</abbr> <abbr>SDK</abbr> default.
+     * @param  separator    the separator in paths, or {@code null} for the default value.
+     * @param  trustAllCertificates  whether to disable the validation of <abbr>TLS</abbr> certificates (for tests only).
      * @throws URISyntaxException if the server is self-hosted by the <abbr>URI</abbr> is invalid.
      */
-    ClientFileSystem(final FileService provider, final Region region, final Server server,
-                     final String secret, String separator) throws URISyntaxException
+    ClientFileSystem(final FileService provider,
+                     final Region region,
+                     final Server server,
+                     final AwsCredentialsProvider credentials,
+                           String separator,
+                     final boolean trustAllCertificates)
+            throws URISyntaxException
     {
         // Verify argument validity before to start building the S3 client.
         final boolean selfHosted = (server.host != null);
@@ -120,9 +130,8 @@ final class ClientFileSystem extends FileSystem {
         this.separator = separator;
         duplicatedSeparator = separator.concat(separator);
         S3ClientBuilder builder = S3Client.builder();
-        if (secret != null) {
-            AwsBasicCredentials credential = AwsBasicCredentials.create(server.accessKey, secret);
-            builder = builder.credentialsProvider(StaticCredentialsProvider.create(credential));
+        if (credentials != null) {
+            builder = builder.credentialsProvider(credentials);
         }
         if (region != null) {
             builder = builder.region(region);
@@ -130,6 +139,19 @@ final class ClientFileSystem extends FileSystem {
         if (selfHosted) {
             S3Configuration.Builder config = S3Configuration.builder().pathStyleAccessEnabled(true);
             builder = builder.endpointOverride(server.toURI()).serviceConfiguration(config.build());
+        }
+        if (trustAllCertificates) {
+            /*
+             * Use the same HTTP client implementation as the one that AWS SDK would select by default,
+             * but with the option for disabling certificate validation. If the service is not found, do nothing.
+             */
+            for (SdkHttpService s : ServiceLoader.load(SdkHttpService.class)) {
+                SdkHttpClient.Builder<?> http = s.createHttpClientBuilder();
+                final AttributeMap trustAll = AttributeMap.builder()
+                        .put(SdkHttpConfigurationOption.TRUST_ALL_CERTIFICATES, Boolean.TRUE).build();
+                builder = builder.httpClientBuilder((defaults) -> http.buildWithDefaults(trustAll.merge(defaults)));
+                break;
+            }
         }
         client = builder.build();
     }

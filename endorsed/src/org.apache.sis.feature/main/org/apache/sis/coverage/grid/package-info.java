@@ -30,7 +30,7 @@
  * <p>{@link org.apache.sis.coverage.grid.GridCoverageBuilder} is a convenience class
  * making easier to create a grid coverage for some common cases.</p>
  *
- * <h2>Accurate definition of georeferencing information</h2>
+ * <h2>Accurate definition of georeferencing information in a grid coverage</h2>
  * While it is possible to create a grid coverage from a geodetic
  * {@linkplain org.opengis.geometry.Envelope envelope}, this approach should be used <em>in last resort</em> only.
  * Instead, always specify the <i>grid to CRS</i> affine transform.

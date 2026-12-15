@@ -37,6 +37,8 @@ final class CommonAuthorityCode {
 
     /**
      * Local part of the code, without the authority part and without the parameters.
+     * If the code {@link #isNumeric is numeric}, the {@value Constants#CRS_HEIGHT_SUFFIX}
+     * suffix is omitted.
      */
     final String localCode;
 
@@ -63,6 +65,12 @@ final class CommonAuthorityCode {
     final boolean isNumeric;
 
     /**
+     * Whether the code has the "h" suffix. Example: {@code "CRS:84h"}.
+     * This suffix is for adding an ellipsoidal height.
+     */
+    boolean hasHeight;
+
+    /**
      * {@code true} if the "OGC" namespace was explicitly specified.
      */
     boolean isOGC;
@@ -76,6 +84,10 @@ final class CommonAuthorityCode {
      * @throws NoSuchAuthorityCodeException if an authority is present but is not one of the recognized authorities.
      */
     CommonAuthorityCode(final String code) throws NoSuchAuthorityCodeException {
+        /*
+         * Parse the authority part of the code: "OGC:", "CRS:", "AUTO:" or "AUTO#:" where # is a digit.
+         * This is optional: if absent, OGC/CRS is assumed. After parsing, the authority part is discarded.
+         */
         int s = code.indexOf(Constants.DEFAULT_SEPARATOR);
         if (s >= 0) {
             final int end   = CharSequences.skipTrailingWhitespaces(code, 0, s);
@@ -118,9 +130,16 @@ final class CommonAuthorityCode {
             complement = code.substring(CharSequences.skipLeadingWhitespaces(code, startOfParameters + 1, end), end);
             end = CharSequences.skipTrailingWhitespaces(code, s, startOfParameters);
         }
-        localCode = code.substring(s, end);
-        final char c = localCode.charAt(0);
+        char c = code.charAt(s);
         isNumeric = (c >= '0' && c <= '9') || (c == '-' || c == '+');
+        if (isNumeric) {
+            c = code.charAt(end - 1);
+            if (c == Constants.CRS_HEIGHT_SUFFIX || c == 'H') {
+                hasHeight = true;
+                end--;
+            }
+        }
+        localCode = code.substring(s, end);
     }
 
     /**
@@ -160,6 +179,20 @@ final class CommonAuthorityCode {
      * Returns the error message for unexpected parameters after the code.
      */
     final String unexpectedParameters() {
-        return Errors.format(Errors.Keys.UnexpectedCharactersAfter_2, localCode, complement);
+        return Errors.format(Errors.Keys.UnexpectedCharactersAfter_2, this, complement);
+    }
+
+    /**
+     * Returns a string representation of the local part of this code for reporting in error messages.
+     *
+     * @return a string representation of the local part of this code.
+     */
+    @Override
+    public String toString() {
+        String code = localCode;
+        if (hasHeight) {
+            code += Constants.CRS_HEIGHT_SUFFIX;
+        }
+        return code;
     }
 }

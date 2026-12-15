@@ -16,7 +16,7 @@
  */
 
 /**
- * Multi-dimensional array storage formats (netCDF and Zarr).
+ * Multi-dimensional array storage formats such as netCDF, <abbr>HDF5</abbr> and Zarr.
  * This module supports storage formats that are self-describing containers of named and chunked
  * <var>N</var>-dimensional arrays, organized in groups, with dimensions and attributes attached.
  * Attributes are interpreted according the Climate and Forecast (<abbr>CF</abbr>) metadata conventions by default.
@@ -42,6 +42,6 @@ module org.apache.sis.storage.ndarray {
     exports org.apache.sis.storage.netcdf.classic to
             org.apache.sis.storage.netcdf;
 
-    exports org.apache.sis.storage.ndarray.internal to  // Temporary export.
-            org.apache.sis.storage.netcdf;
+    provides org.apache.sis.storage.DataStoreProvider
+        with org.apache.sis.storage.ndarray.DefaultArrayStoreProvider;
 }

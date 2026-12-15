@@ -37,6 +37,7 @@ import org.apache.sis.referencing.internal.shared.AxisDirections;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings("exports")
 public final class TransliteratorTest extends TestCase {
     /**
      * Creates a new test case.

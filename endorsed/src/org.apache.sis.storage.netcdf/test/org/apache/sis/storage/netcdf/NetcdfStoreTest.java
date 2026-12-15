@@ -26,26 +26,16 @@ import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
 import java.awt.image.Raster;
-import org.opengis.metadata.Metadata;
-import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.crs.ProjectedCRS;
-import org.opengis.referencing.operation.MathTransform;
-import org.apache.sis.referencing.CRS;
-import org.apache.sis.referencing.operation.transform.LinearTransform;
-import org.apache.sis.coverage.grid.GridExtent;
-import org.apache.sis.coverage.grid.GridGeometry;
-import org.apache.sis.coverage.grid.PixelInCell;
 import org.apache.sis.storage.ProbeResult;
 import org.apache.sis.storage.StorageConnector;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.GridCoverageResource;
-import org.apache.sis.util.Version;
+import org.apache.sis.storage.netcdf.classic.ChannelDecoder;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.storage.DataStoreTestCase;
-import org.apache.sis.storage.ndarray.MetadataReaderTest;
 import static org.apache.sis.test.Assertions.assertSingleton;
 
 // Specific to the main branch:
@@ -105,70 +95,6 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
     }
 
     /**
-     * Tests {@link NetcdfStore#getMetadata()}.
-     *
-     * @throws DataStoreException if an error occurred while reading the netCDF file.
-     */
-    @Test
-    public void testGetMetadata() throws DataStoreException {
-        final Metadata metadata;
-        try (NetcdfStore store = create(TestData.NETCDF_2D_GEOGRAPHIC)) {
-            metadata = store.getMetadata();
-            assertSame(metadata, store.getMetadata(), "Should be cached.");
-        }
-        MetadataReaderTest.compareToExpected(metadata, false).assertMetadataEquals();
-        loggings.skipNextLogIfContains("EPSG:4019");        // Deprecated EPSG code.
-        loggings.assertNoUnexpectedLog();
-    }
-
-    /**
-     * Tests {@link NetcdfStore#getConventionVersion()}.
-     *
-     * @throws DataStoreException if an error occurred while reading the netCDF file.
-     */
-    @Test
-    public void testGetConventionVersion() throws DataStoreException {
-        final Version version;
-        try (NetcdfStore store = create(TestData.NETCDF_2D_GEOGRAPHIC)) {
-            version = store.getConventionVersion();
-        }
-        assertEquals(1, version.getMajor());
-        assertEquals(4, version.getMinor());
-        loggings.assertNoUnexpectedLog();
-    }
-
-    /**
-     * Tests the reading of a file a <abbr>CRS</abbr> declared using <abbr>GDAL</abbr>-specific attributes.
-     * In this test, the "GeoTransform" attribute is inconsistent with the transform implied by netCDF dimensions
-     * (the coordinate values do not match). Therefore, a warning is expected.
-     *
-     * @throws DataStoreException if an error occurred while reading the netCDF file.
-     */
-    @Test
-    public void testFileWithGDALEncoding() throws DataStoreException {
-        try (NetcdfStore store = create("transverse-mercator-wrong-geotransform.nc")) {
-            final var r = assertInstanceOf(GridCoverageResource.class, store.findResource("evi"));
-            final GridGeometry gg = r.getDomain();
-            assertEquals(3, gg.getDimension());
-
-            final GridExtent extent = gg.getExtent();
-            assertExtentEquals(new long[3], new long[] {2, 3, 2}, extent);
-
-            final MathTransform gridToCRS = gg.getGridToCRS(PixelInCell.CELL_CORNER);
-            assertEquals(3, gridToCRS.getSourceDimensions());
-            assertEquals(3, gridToCRS.getTargetDimensions());
-            assertFalse(gridToCRS instanceof LinearTransform);
-
-            final CoordinateReferenceSystem crs = gg.getReferenceSystem();
-            assertInstanceOf(ProjectedCRS.class, CRS.getHorizontalComponent(crs));
-            assertNotNull(CRS.getTemporalComponent(crs));
-        }
-        // The reader should have emitted a warning about mismatched `GeoTransform` values.
-        loggings.assertNextLogContains("GeoTransform", "evi", "transverse-mercator-wrong-geotransform.nc");
-        loggings.assertNoUnexpectedLog();
-    }
-
-    /**
      * Tests the reading of a netCDF 4 file on a file system other than the default one.
      * The <abbr>UCAR</abbr> library cannot open such file from its path, so the bytes
      * shall be read through a Java <abbr>NIO</abbr> channel. This test uses a ZIP file
@@ -191,7 +117,7 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
             final var provider = new NetcdfStoreProvider();
             final ProbeResult probe = provider.probeContent(new StorageConnector(file));
             assertTrue  (probe.isSupported());
-            assertEquals(NetcdfStoreProvider.MIME_TYPE, probe.getMimeType());
+            assertEquals(ChannelDecoder.MIME_TYPE, probe.getMimeType());
             try (NetcdfStore store = new NetcdfStore(provider, new StorageConnector(file))) {
                 listenToWarnings(store);
                 final var r = assertInstanceOf(GridCoverageResource.class, assertSingleton(store.components()));

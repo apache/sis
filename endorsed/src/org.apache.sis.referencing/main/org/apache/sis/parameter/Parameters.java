@@ -239,7 +239,7 @@ public abstract class Parameters implements ParameterValueGroup, Cloneable, Prin
              * We require a strict equality - not type.isAssignableFrom(actual) - because in
              * the latter case we could have (to be strict) to return a <? extends T> type.
              */
-            if (!valueClass.equals(actual)) {
+            if (valueClass != actual) {
                 throw new ClassCastException(Resources.format(Resources.Keys.IllegalParameterType_2,
                         Verifier.getDisplayName(descriptor), actual));
             }
@@ -269,7 +269,7 @@ public abstract class Parameters implements ParameterValueGroup, Cloneable, Prin
         if (parameter != null) {
             final ParameterDescriptor<?> descriptor = parameter.getDescriptor();
             final Class<?> actual = descriptor.getValueClass();
-            if (!valueClass.equals(actual)) {       // Same comment as cast(ParameterDescriptor).
+            if (valueClass != actual) {       // Same comment as cast(ParameterDescriptor).
                 throw new ClassCastException(Resources.format(Resources.Keys.IllegalParameterType_2,
                         Verifier.getDisplayName(descriptor), actual));
             }

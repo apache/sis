@@ -18,6 +18,7 @@ package org.apache.sis.storage;
 
 import java.util.List;
 import java.awt.image.BufferedImage;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverage2D;
@@ -80,17 +81,18 @@ final class GridResourceMock extends AbstractGridCoverageResource {
      * Returns a grid geometry wrapping a dummy image having exactly the requested size.
      * The image will always be a {@link BufferedImage} with pixel coordinates starting at (0,0).
      *
-     * @param  domain  desired grid extent and resolution, or {@code null} for the whole domain.
+     * @param  subAOI  desired grid extent and resolution, or {@code null} for the whole domain.
      * @param  ranges  must be null, empty or a singleton containing only value 0.
      * @return the grid coverage for the specified domain.
      */
     @Override
-    public GridCoverage read(GridGeometry domain, final int... ranges) {
+    public GridCoverage read(final Domain subAOI, final int... ranges) {
         assertTrue(ranges == null || ranges.length == 0 || (ranges.length == 1 && ranges[0] == 0));
-        if (domain == null) {
+        final GridGeometry domain;
+        if (subAOI == null) {
             domain = gridGeometry;
         } else {
-            domain = gridGeometry.derive().subgrid(domain).build();
+            domain = gridGeometry.derive().subgrid(subAOI).build();
         }
         final GridExtent extent = domain.getExtent();
         final BufferedImage img = new BufferedImage(

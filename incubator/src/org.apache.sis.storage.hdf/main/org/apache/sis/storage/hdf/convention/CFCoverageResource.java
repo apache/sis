@@ -34,6 +34,7 @@ import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.util.FactoryException;
 import org.opengis.util.GenericName;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.BufferedGridCoverage;
 import org.apache.sis.coverage.grid.GridCoverage;
@@ -230,28 +231,29 @@ public final class CFCoverageResource extends AbstractGridCoverageResource imple
     }
 
     @Override
-    public GridCoverage read(GridGeometry innerReadGridGeom, int... ints) throws DataStoreException {
+    public GridCoverage read(final Domain domain, int... ranges) throws DataStoreException {
+        final GridGeometry innerReadGridGeom;
         final GridGeometry outerReadGridGeometry;
-        if (innerReadGridGeom == null) {
+        if (domain == null) {
             innerReadGridGeom = this.innerGridGeometry;
             outerReadGridGeometry = this.outerGridGeometry;
         } else {
-            innerReadGridGeom = this.innerGridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(innerReadGridGeom).build();
+            innerReadGridGeom = this.innerGridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(domain).build();
             outerReadGridGeometry = this.outerGridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(innerReadGridGeom).build();
         }
 
-        if (ints == null || ints.length == 0) {
-            ints = new int[sampleDimensions.size()];
-            for (int i = 0; i < ints.length; i++) ints[i] = i;
+        if (ranges == null || ranges.length == 0) {
+            ranges = new int[sampleDimensions.size()];
+            for (int i = 0; i < ranges.length; i++) ranges[i] = i;
         }
 
-        if (ints.length != 1) {
+        if (ranges.length != 1) {
             throw new DataStoreException("Multiple band coverage not supported yet");
         }
 
         final GridExtent innerExtent = innerReadGridGeom.getExtent();
 
-        final DatasetNode ds = variables.get(ints[0]);
+        final DatasetNode ds = variables.get(ranges[0]);
         try {
             Object datas = ds.readMembers(innerExtent);
             return new BufferedGridCoverage(outerReadGridGeometry, sampleDimensions, toDataBuffer(datas, true));

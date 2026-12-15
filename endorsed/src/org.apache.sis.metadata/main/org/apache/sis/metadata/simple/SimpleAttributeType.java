@@ -164,8 +164,8 @@ public final class SimpleAttributeType<V> implements Type, Serializable {
             return true;
         }
         if (object instanceof SimpleAttributeType) {
-            final SimpleAttributeType<?> other = (SimpleAttributeType<?>) object;
-            return name.equals(other.name) && valueClass.equals(other.valueClass);
+            final var other = (SimpleAttributeType<?>) object;
+            return name.equals(other.name) && valueClass == other.valueClass;
         }
         return false;
     }

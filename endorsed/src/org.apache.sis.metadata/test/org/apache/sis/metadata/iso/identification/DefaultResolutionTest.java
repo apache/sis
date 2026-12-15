@@ -16,8 +16,14 @@
  */
 package org.apache.sis.metadata.iso.identification;
 
+import javax.measure.quantity.Length;
 import jakarta.xml.bind.JAXBException;
 import org.opengis.metadata.identification.RepresentativeFraction;
+import org.opengis.metadata.identification.Resolution;
+import org.opengis.referencing.cs.CoordinateSystem;
+import org.opengis.referencing.cs.AxisDirection;
+import org.apache.sis.measure.Units;
+import org.apache.sis.measure.Quantities;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.xml.bind.Context;
@@ -27,6 +33,8 @@ import static org.apache.sis.xml.bind.gml.MeasureTest.UOM_URL;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.xml.test.TestCase;
+import org.apache.sis.test.mock.CoordinateSystemMock;
+import org.apache.sis.test.mock.CoordinateSystemAxisMock;
 
 
 /**
@@ -150,5 +158,93 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
 
         assertEquals(resolution, unmarshal(DefaultResolution.class, xml));
         loggings.assertNoUnexpectedLog();
+    }
+
+    /**
+     * Returns a geographic coordinate system with (latitude, longitude, height) axes.
+     * Latitudes and longitudes are in degrees, heights are in metres.
+     */
+    private static CoordinateSystem geographic() {
+        return new CoordinateSystemMock(
+                new CoordinateSystemAxisMock("Latitude",  AxisDirection.NORTH, Units.DEGREE),
+                new CoordinateSystemAxisMock("Longitude", AxisDirection.EAST,  Units.DEGREE),
+                new CoordinateSystemAxisMock("Height",    AxisDirection.UP,    Units.METRE));
+    }
+
+    /**
+     * Returns a projected coordinate system with (easting, northing, height, time) axes.
+     * Units of measurement are intentionally different for each axis.
+     */
+    private static CoordinateSystem projected() {
+        return new CoordinateSystemMock(
+                new CoordinateSystemAxisMock("Easting",  AxisDirection.EAST,   Units.METRE),
+                new CoordinateSystemAxisMock("Northing", AxisDirection.NORTH,  Units.KILOMETRE),
+                new CoordinateSystemAxisMock("Height",   AxisDirection.UP,     Units.FOOT),
+                new CoordinateSystemAxisMock("Time",     AxisDirection.FUTURE, Units.SECOND));
+    }
+
+    /**
+     * Tests {@link DefaultResolution#ofValues(double[], CoordinateSystem)} with a geographic <abbr>CRS</abbr>.
+     * The horizontal resolutions are expected to be merged in a single angular distance.
+     */
+    @Test
+    public void testOfValuesInGeographicCRS() {
+        final CoordinateSystem cs = geographic();
+        final var horizontal = new DefaultResolution();
+        final var vertical   = new DefaultResolution();
+        horizontal.setAngularDistance(Quantities.create(0.02, Units.DEGREE));
+        vertical.setVertical(Quantities.create(5, Units.METRE));
+        assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
+                DefaultResolution.ofValues(new double[] {0.01, 0.02, 5}, cs));
+    }
+
+    /**
+     * Tests {@link DefaultResolution#ofValues(double[], CoordinateSystem)} with a projected <abbr>CRS</abbr>.
+     * The horizontal resolutions are expected to be merged in a single distance, which is the largest
+     * resolution after conversion to the same units. The temporal axis is expected to be ignored.
+     */
+    @Test
+    public void testOfValuesInProjectedCRS() {
+        final CoordinateSystem cs = projected();
+        final var horizontal = new DefaultResolution();
+        final var vertical   = new DefaultResolution();
+        horizontal.setDistance(500d);   // In metres.
+        vertical  .setVertical(Quantities.create(20,  Units.FOOT));
+        assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
+                DefaultResolution.ofValues(new double[] {100, 0.5, 20, 3600}, cs));
+        /*
+         * Same test, but with the resolution on the easting axis greater than the northing one.
+         */
+        horizontal.setDistance(800d);
+        assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
+                DefaultResolution.ofValues(new double[] {800, 0.5, 20, 3600}, cs));
+        /*
+         * Only the temporal axis. No resolution is expected.
+         */
+        assertArrayEquals(new DefaultResolution[] {},
+                DefaultResolution.ofValues(new double[] {Double.NaN, Double.NaN, Double.NaN, 3600}, cs));
+    }
+
+    /**
+     * Tests {@link DefaultResolution#toValues(Resolution[], CoordinateSystem)}.
+     * Resolutions are expected to be converted to the units of each axis.
+     */
+    @Test
+    public void testToValues() {
+        final var distance = new DefaultResolution();
+        final var vertical = new DefaultResolution();
+        final var angular  = new DefaultResolution();
+        distance.setDistance(2000d);    // In metres.
+        vertical.setVertical(Quantities.create(10, Units.METRE));
+        angular .setAngularDistance(Quantities.create(30, Units.ARC_MINUTE));
+        final Resolution[] resolutions = {distance, null, vertical, angular};
+        final CoordinateSystem geographic = geographic();
+        final CoordinateSystem projected  = projected();
+
+        assertArrayEquals(new double[] {0.5, 0.5, 10},
+                DefaultResolution.toValues(resolutions, geographic));
+
+        assertArrayEquals(new double[] {2000, 2, 10 / 0.3048, Double.NaN},
+                DefaultResolution.toValues(resolutions, projected), 1E-9);
     }
 }

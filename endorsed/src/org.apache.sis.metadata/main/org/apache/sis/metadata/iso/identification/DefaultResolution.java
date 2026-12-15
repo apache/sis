@@ -16,11 +16,14 @@
  */
 package org.apache.sis.metadata.iso.identification;
 
+import java.util.Arrays;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
+import javax.measure.Unit;
 import javax.measure.Quantity;
+import javax.measure.UnitConverter;
 import javax.measure.quantity.Angle;
 import javax.measure.quantity.Length;
 import org.opengis.util.InternationalString;
@@ -226,7 +229,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
     /**
      * Returns the specified resolutions as metadata objects.
      * The elements in the {@code resolutions} array shall be in the same order as the coordinate system axes.
-     * The unit of measurement of each resolution is given by the corresponding axis of the coordinate system.
+     * The unit of measurement of each resolution is given by the coordinate system axis at the same index.
      * Whether the resolution is horizontal or vertical is determined by the axis direction.
      * Unrecognized axis directions or units are ignored.
      *
@@ -242,11 +245,10 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @since SIS 1.8
      */
     @SuppressWarnings("unchecked")
-    public static DefaultResolution[] of(final double[] resolutions, final CoordinateSystem cs) {
+    public static DefaultResolution[] ofValues(final double[] resolutions, final CoordinateSystem cs) {
         if (resolutions == null || cs == null) {
             return new DefaultResolution[0];
         }
-        final ReferencingServices s = ReferencingServices.getInstance();
         final var result = new DefaultResolution[3];  // Length determined by `index` in this method body.
         for (int i = Math.min(resolutions.length, cs.getDimension()); --i >= 0;) {
             final double r = resolutions[i];
@@ -255,10 +257,10 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
                 final AxisDirection dir = axis.getDirection();
                 byte property;
                 int index;
-                if (s.isCompass(dir)) {
+                if (ReferencingServices.isCompass(dir)) {
                     property = DISTANCE;
                     index = 1;
-                } else if (s.isVertical(dir)) {
+                } else if (ReferencingServices.isVertical(dir)) {
                     property = VERTICAL;
                     index = 2;
                 } else {
@@ -288,6 +290,67 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
             r.value = ((Length) r.value).to(Units.METRE).getValue().doubleValue();
         }
         return ArraysExt.resize(result, ArraysExt.removeNulls(result));
+    }
+
+    /**
+     * Returns the specified resolutions as numerical values in the units of the given coordinate system.
+     * Each returned resolution is in the unit of measurement given by the coordinate system axis at the same index.
+     * If a resolution cannot be found, the corresponding element in the returned array is {@link Double#NaN}.
+     *
+     * @param  resolutions  the resolutions to return as numerical values, or {@code null} if none.
+     * @param  cs  the coordinate system in which the resolutions will be expressed, or {@code null} if none.
+     * @return the given resolutions as numerical values, or an empty array if the coordinate system is null.
+     *
+     * @since SIS 1.8
+     */
+    public static double[] toValues(final Resolution[] resolutions, final CoordinateSystem cs) {
+        if (cs == null) {
+            return ArraysExt.EMPTY_DOUBLE;
+        }
+        final var result = new double[cs.getDimension()];
+        Arrays.fill(result, Double.NaN);
+        if (resolutions != null) {
+            for (final Resolution r : resolutions) {
+                if (r != null) {
+                    for (int i=0; i<result.length; i++) {
+                        if (Double.isNaN(result[i])) {
+                            final CoordinateSystemAxis axis = cs.getAxis(i);
+                            final AxisDirection dir = axis.getDirection();
+                            final Unit<?> unit = axis.getUnit();
+                            final Quantity<?> value;
+                            if (ReferencingServices.isCompass(dir)) {
+                                if (Units.isAngular(unit)) {
+                                    if (r instanceof DefaultResolution) {  // Constraint removed on `geoapi-3.1`.
+                                        value = ((DefaultResolution) r).getAngularDistance();
+                                    } else {
+                                        continue;
+                                    }
+                                } else if (Units.isLinear(unit)) {
+                                    value = Quantities.create(r.getDistance(), Units.METRE);
+                                } else {
+                                    continue;
+                                }
+                            } else if (ReferencingServices.isVertical(dir) && Units.isLinear(unit)) {
+                                if (r instanceof DefaultResolution) {  // Constraint removed on `geoapi-3.1`.
+                                    value = ((DefaultResolution) r).getVertical();
+                                } else {
+                                    continue;
+                                }
+                            } else {
+                                continue;
+                            }
+                            if (value != null) {
+                                // Unit compatibility has been verified by `Units.isLinear(…)` or `Units.isAngular(…)`.
+                                @SuppressWarnings("unchecked")
+                                final UnitConverter c = value.getUnit().getConverterTo((Unit) unit);
+                                result[i] = c.convert(value.getValue().doubleValue());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     /**

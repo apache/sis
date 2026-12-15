@@ -18,6 +18,8 @@ package org.apache.sis.temporal;
 
 import java.time.Period;
 import java.time.Duration;
+import java.time.temporal.TemporalAmount;
+import org.apache.sis.util.internal.shared.Constants;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
@@ -48,5 +50,26 @@ public final class GeneralDurationTest extends TestCase {
         var r = assertInstanceOf(GeneralDuration.class, GeneralDuration.parse("P2Y3M4DT10H"));
         assertEquals(Period.of(2, 3, 4),    r.period);
         assertEquals(Duration.ofHours(10),  r.time);
+    }
+
+    /**
+     * Tests {@link GeneralDuration#toDuration(TemporalAmount)}.
+     */
+    @Test
+    public void testToDuration() {
+        final var time = Duration.ofSeconds(8000);
+        assertSame(time, GeneralDuration.toDuration(time));
+
+        Period period = Period.of(0, 0, 3);
+        assertEquals(Duration.ofDays(3), GeneralDuration.toDuration(period));
+
+        period = Period.of(1, 0, 0);
+        assertEquals(Duration.ofMillis(Constants.MILLIS_PER_TROPICAL_YEAR), GeneralDuration.toDuration(period));
+
+        period = Period.of(1, 2, 3);
+        assertEquals(Duration.ofSeconds(37075613, 19166666), GeneralDuration.toDuration(period));
+
+        final var both = GeneralDuration.of(period, time);
+        assertEquals(Duration.ofSeconds(37083613, 19166666), GeneralDuration.toDuration(both));
     }
 }
