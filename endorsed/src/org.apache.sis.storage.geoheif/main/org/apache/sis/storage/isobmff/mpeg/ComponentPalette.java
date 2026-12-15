@@ -22,11 +22,13 @@ import java.awt.image.IndexColorModel;
 import org.apache.sis.image.DataType;
 import org.apache.sis.image.internal.shared.ColorModelFactory;
 import org.apache.sis.io.stream.ChannelDataInput;
+import org.apache.sis.storage.DataStoreContentException;
 import org.apache.sis.storage.base.ArrayOfLongs;
 import org.apache.sis.storage.isobmff.FullBox;
 import org.apache.sis.storage.isobmff.Reader;
 import org.apache.sis.storage.isobmff.UnsupportedVersionException;
 import org.apache.sis.storage.isobmff.base.ItemPropertyContainer;
+import org.apache.sis.util.resources.Errors;
 
 
 /**
@@ -72,9 +74,10 @@ public final class ComponentPalette extends FullBox {
      * @param  defs    definition of components, or {@code null} if none.
      * @throws IOException if an error occurred while reading the payload.
      * @throws UnsupportedVersionException if the box version is unsupported.
+     * @throws DataStoreContentException if the palette length is invalid.
      */
     public ComponentPalette(final Reader reader, final ComponentDefinition defs)
-            throws IOException, UnsupportedVersionException
+            throws IOException, DataStoreContentException
     {
         super(reader);
         requireVersionZero();
@@ -86,6 +89,12 @@ public final class ComponentPalette extends FullBox {
             components[i] = new Component(input, defs, index);
         }
         final int length = input.readInt();
+        if ((length & 0xFFFF0000) != 0) {
+            throw new DataStoreContentException(Errors.format(
+                    Errors.Keys.ExcessiveListSize_2,
+                    getClass().getSimpleName(),
+                    Integer.toUnsignedLong(length)));
+        }
         values = new long[length][];
         for (int i=0; i<length; i++) {
             final long[] color = new long[numBands];

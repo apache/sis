@@ -54,6 +54,7 @@ import org.apache.sis.storage.ndarray.base.Variable;
 import org.apache.sis.storage.ndarray.base.Dimension;
 import org.apache.sis.storage.ndarray.base.Convention;
 import org.apache.sis.storage.ndarray.base.NamedElement;
+import org.apache.sis.storage.ndarray.internal.Resources;
 import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.io.stream.ChannelDataInput;
 import org.apache.sis.util.ArraysExt;
@@ -224,6 +225,14 @@ public final class ChannelDecoder extends Decoder {
     private transient Grid[] gridGeometries;
 
     /**
+     * Approximate number of bytes remaining before the end of the header.
+     * This is used as a safety against array of unreasonable lengths.
+     *
+     * @see #ensureReasonableCount(int, int, int)
+     */
+    private long conservativeEndOfHeader;
+
+    /**
      * Creates a new decoder for the given file.
      * This constructor parses immediately the header, which shall have the following structure:
      *
@@ -277,12 +286,13 @@ public final class ChannelDecoder extends Decoder {
         VariableInfo[]  variables  = null;
         DimensionInfo[] dimensions = null;
         List<Map.Entry<String, Object>> attributes = List.of();
+        conservativeEndOfHeader = input.remaining();
         for (int i=0; i<3; i++) {
             final long tn = input.readLong();                   // Combination of tag and nelems
             if (tn != 0) {
                 final int tag = (int) (tn >>> Integer.SIZE);
                 final int nelems = (int) tn;
-                ensureReasonableCount(nelems, tag);
+                ensureReasonableCount(nelems, tag, Integer.BYTES);
                 try {
                     switch (tag) {
                         case DIMENSION: dimensions = readDimensions(nelems); break;
@@ -427,16 +437,23 @@ public final class ChannelDecoder extends Decoder {
 
     /**
      * Ensures that {@code nelems} is not a negative value and not too large.
-     * The upper bound is a conservative estimation. It can detect only unreasonable values.
-     * We assume that all elements will require the space of at least one 32 bit integer.
+     * The upper bound is an estimation provided by {@link #conservativeEndOfHeader}.
+     * This method can detect only unreasonable values.
+     *
+     * @param  nelems  the number of elements to validate.
+     * @param  tag     one of {@link #DIMENSION}, {@link #VARIABLE} or {@link #ATTRIBUTE} constants.
+     * @param  size    number of bytes per elements.
+     * @throws DataStoreContentException if {@code nelems} seems unreasonable.
      */
-    private void ensureReasonableCount(final int nelems, final int tag) throws IOException, DataStoreContentException {
+    private void ensureReasonableCount(final int nelems, final int tag, final int size)
+            throws DataStoreContentException
+    {
         final short key;
         final Object[] args;
         if (nelems < 0) {
             key  = Errors.Keys.NegativeArrayLength_1;
             args = new Object[1];
-        } else if (Math.multiplyFull(nelems, Integer.SIZE) > input.remaining()) {
+        } else if (nelems / size > conservativeEndOfHeader) {
             key  = Errors.Keys.ExcessiveListSize_2;
             args = new Object[2];
             args[1] = nelems;
@@ -524,6 +541,7 @@ public final class ChannelDecoder extends Decoder {
                 case DOUBLE: return input.readDouble();
             }
         }
+        ensureReasonableCount(length, ATTRIBUTE, type.size());
         final Object data;
         switch (type) {
             case CHAR: {
@@ -618,7 +636,7 @@ public final class ChannelDecoder extends Decoder {
      *   <li>The attribute name                             (use {@link #readName()})</li>
      *   <li>The attribute type (BYTE, SHORT, …)            (use {@link ChannelDataInput#readInt()})</li>
      *   <li>The number of values of the above type         (use {@link ChannelDataInput#readInt()})</li>
-     *   <li>The actual values as a variable length list    (use {@link #readValues(DataType,int)})</li>
+     *   <li>The actual values as a variable length list    (use {@link #readValues(DataType, int)})</li>
      * </ul>
      *
      * If the value is a {@code String}, then leading and trailing spaces and control characters have been
@@ -677,6 +695,10 @@ public final class ChannelDecoder extends Decoder {
         for (int j=0; j<nelems; j++) {
             final String name = readName();
             final int n = input.readInt();
+            if (n < 0 || n > allDimensions.length) {
+                throw new DataStoreContentException(Resources.format(Resources.Keys.UnexpectedDimensionForVariable_4,
+                            input.filename, name, allDimensions.length, Integer.toUnsignedLong(n)));
+            }
             final var varDims = new DimensionInfo[n];
             try {
                 for (int i=0; i<n; i++) {
@@ -694,7 +716,7 @@ public final class ChannelDecoder extends Decoder {
             if (tn != 0) {
                 final int tag = (int) (tn >>> Integer.SIZE);
                 final int na  = (int) tn;
-                ensureReasonableCount(na, tag);
+                ensureReasonableCount(na, tag, Integer.BYTES);
                 switch (tag) {
                     // More cases may be added later if they appear to exist.
                     case ATTRIBUTE: {
@@ -707,13 +729,23 @@ public final class ChannelDecoder extends Decoder {
                 }
             }
             final Map<String, Object> map = toCaseInsensitiveNameMap(attributes);
-            variables[j] = new VariableInfo(this, input, name, varDims, map, attributeNames(attributes, map),
-                    DataType.valueOf(input.readInt()), input.readInt(), readOffset());
+            final long offset;
+            variables[j] = new VariableInfo(
+                    this, input, name, varDims, map,
+                    attributeNames(attributes, map),
+                    DataType.valueOf(input.readInt()),
+                    input.readInt(),
+                    offset = readOffset());
+
+            // Assume that the header cannot end after the first variable data.
+            if (offset < conservativeEndOfHeader) {
+                conservativeEndOfHeader = offset;
+            }
         }
         /*
          * The VariableInfo constructor determined if the variables are "unlimited" or not.
-         * The number of unlimited variable determines to padding to apply, because of an
-         * historical particularity in netCDF format. Those final adjustment can be done
+         * The number of unlimited variable determines the padding to apply, because of an
+         * historical particularity of netCDF format. Those final adjustments can be done
          * only after we finished creating all variables.
          */
         VariableInfo.complete(variables);

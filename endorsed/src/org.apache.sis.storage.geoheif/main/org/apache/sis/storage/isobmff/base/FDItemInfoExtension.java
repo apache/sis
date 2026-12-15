@@ -85,7 +85,6 @@ public final class FDItemInfoExtension extends Box {
      *
      * @param  reader  the reader from which to read the payload.
      * @throws IOException if an error occurred while reading the payload.
-     * @throws DataStoreContentException if the <abbr>HEIF</abbr> file is malformed.
      */
     public FDItemInfoExtension(final Reader reader) throws IOException {
         final ChannelDataInput input = reader.input;
