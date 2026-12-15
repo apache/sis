@@ -34,6 +34,8 @@ module org.apache.sis.cloud.aws {
     requires transitive org.apache.sis.util;
     requires org.apache.sis.storage;
 
+    uses software.amazon.awssdk.http.SdkHttpService;
+
     provides java.nio.file.spi.FileSystemProvider
         with org.apache.sis.cloud.aws.s3.FileService;
 

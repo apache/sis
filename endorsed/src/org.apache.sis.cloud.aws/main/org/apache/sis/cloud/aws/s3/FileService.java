@@ -200,6 +200,19 @@ public class FileService extends FileSystemProvider {
     public static final String SEPARATOR = "separator";
 
     /**
+     * The property for disabling the validation of <abbr>TLS</abbr> certificates (optional).
+     * Values shall be instances of {@link Boolean}. The default value is {@code false}.
+     * If {@code true}, the client accepts any certificate, including self-signed or expired ones.
+     *
+     * <p><b>Warning:</b> this option makes the connection vulnerable to man-in-the-middle attacks.
+     * It should be used only for tests, for example with a self-hosted server using a self-signed certificate.</p>
+     *
+     * @see #newFileSystem(URI, Map)
+     * @since SIS 1.7
+     */
+    public static final String TRUST_ALL_CERTIFICATES = "trustAllCertificates";
+
+    /**
      * All file systems created by this provider. Keys are <abbr>AWS</abbr> S3 access keys.
      */
     private final ConcurrentMap<Server, ClientFileSystem> fileSystems;
@@ -265,6 +278,7 @@ public class FileService extends FileSystemProvider {
      *   <li>{@value #HOST_URL} with {@link String} value.</li>
      *   <li>{@value #PORT} with {@link Integer} value.</li>
      *   <li>{@value #IS_HTTPS} with {@link Boolean} value.</li>
+     *   <li>{@value #TRUST_ALL_CERTIFICATES} with {@link Boolean} value (for tests only).</li>
      * </ul>
      *
      * <p>The <abbr>URI</abbr> can be of the form {@code "s3://accessKey@bucket/file"} (<abbr>AWS</abbr> S3)
@@ -299,6 +313,7 @@ public class FileService extends FileSystemProvider {
         }
         final AwsCredentialsProvider provider = credentialsProvider;
         final String  separator = Containers.property(properties, SEPARATOR, String.class);
+        final boolean trustAll  = property(properties, TRUST_ALL_CERTIFICATES, Boolean.class, Boolean.FALSE, Strings::parseBoolean);
         final Region  region    = property(properties, AWS_REGION, Region.class, null, Region::of);
         /*
          * Host and port number specified in the property map have precedence over the URI.
@@ -323,7 +338,7 @@ public class FileService extends FileSystemProvider {
             public ClientFileSystem apply(final Server key) {
                 invoked = true;
                 try {
-                    return new ClientFileSystem(FileService.this, region, key, provider, separator);
+                    return new ClientFileSystem(FileService.this, region, key, provider, separator, trustAll);
                 } catch (URISyntaxException e) {
                     exception = e;
                     return null;
@@ -465,7 +480,7 @@ public class FileService extends FileSystemProvider {
         if (create) {
             return fileSystems.computeIfAbsent(first, (key) -> {
                 try {
-                    return new ClientFileSystem(this, null, key, null, null);
+                    return new ClientFileSystem(this, null, key, null, null, false);
                 } catch (URISyntaxException e) {
                     throw new IllegalArgumentException(Resources.format(Resources.Keys.CannotConnectTo_1, key), e);
                 }

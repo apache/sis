@@ -196,6 +196,22 @@ public final class FileServiceTest extends TestCase {
     }
 
     /**
+     * Tests FileSystem creation with the option disabling the validation of TLS certificates.
+     * This test only verifies that the S3 client can be built with that option.
+     *
+     * @throws URISyntaxException if the <abbr>URI</abbr> used for this test is invalid.
+     * @throws IOException if the tested method failed.
+     */
+    @Test
+    public void testNewFileSystemTrustAllCertificates() throws URISyntaxException, IOException {
+        final ClientFileSystem fs = newFileSystem(new URI("S3://accessKey@localhost:8443/bucket/file"), true,
+                Map.of(FileService.AWS_REGION, ClientFileSystemTest.region(),
+                       FileService.AWS_SECRET_ACCESS_KEY, "secret",
+                       FileService.TRUST_ALL_CERTIFICATES, Boolean.TRUE));
+        assertNotNull(fs.client());
+    }
+
+    /**
      * Tests FileSystem creation with missing secret key.
      *
      * @throws URISyntaxException if the <abbr>URI</abbr> used for this test is invalid.
