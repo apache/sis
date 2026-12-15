@@ -47,6 +47,10 @@ import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.spi.FileSystemProvider;
 import java.nio.channels.SeekableByteChannel;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.s3.model.Bucket;
@@ -108,6 +112,39 @@ public class FileService extends FileSystemProvider {
      * @see #newFileSystem(URI, Map)
      */
     public static final String AWS_SECRET_ACCESS_KEY = "aws.secretAccessKey";
+
+    /**
+     * The property for the session token of temporary credentials (optional).
+     * Values shall be instances of {@link String}.
+     * Temporary credentials (e.g. obtained from <abbr>AWS</abbr> <abbr>STS</abbr> or an OIDC provider)
+     * are made of an access key, a secret access key <em>and</em> a session token.
+     * This property is used only together with {@link #AWS_SECRET_ACCESS_KEY}.
+     * If the secret is not specified either, the AWS SDK default mechanism searches for the first of the following:
+     *
+     * <ul>
+     *   <li>{@code AWS_SESSION_TOKEN} environment variable.</li>
+     *   <li>{@code ~/.aws/credentials} and {@code ~/.aws/conﬁg} files.</li>
+     * </ul>
+     *
+     * @see #newFileSystem(URI, Map)
+     * @since SIS 1.7
+     */
+    public static final String AWS_SESSION_TOKEN = "aws.sessionToken";
+
+    /**
+     * The property for a custom provider of credentials (optional).
+     * Values shall be instances of {@link AwsCredentialsProvider}.
+     * The provider is invoked by the <abbr>AWS</abbr> <abbr>SDK</abbr> when credentials are needed,
+     * which allows to supply credentials that are refreshed when they expire, for example
+     * temporary credentials obtained from <abbr>AWS</abbr> <abbr>STS</abbr> or an OIDC provider.
+     * If this property is specified, then {@link #AWS_SECRET_ACCESS_KEY} and {@link #AWS_SESSION_TOKEN}
+     * are ignored. The access key in the <abbr>URI</abbr> is still required, but is used only as an
+     * identifier of the file system.
+     *
+     * @see #newFileSystem(URI, Map)
+     * @since SIS 1.7
+     */
+    public static final String AWS_CREDENTIALS_PROVIDER = "aws.credentialsProvider";
 
     /**
      * The property for the region.
@@ -220,6 +257,9 @@ public class FileService extends FileSystemProvider {
      *
      * <ul>
      *   <li>{@value #AWS_SECRET_ACCESS_KEY} with {@link String} value.</li>
+     *   <li>{@value #AWS_SESSION_TOKEN} with {@link String} value (optional, for temporary credentials).</li>
+     *   <li>{@value #AWS_CREDENTIALS_PROVIDER} with {@link AwsCredentialsProvider} value
+     *     (optional, replaces the secret access key and session token).</li>
      *   <li>{@value #AWS_REGION} with {@link Region} value or a string
      *     {@linkplain Region#of(String) convertible} to region.</li>
      *   <li>{@value #HOST_URL} with {@link String} value.</li>
@@ -242,10 +282,22 @@ public class FileService extends FileSystemProvider {
     @Override
     public FileSystem newFileSystem(final URI uri, final Map<String,?> properties) throws IOException {
         final String accessKey = getAccessKey(uri);
-        final String secret;
-        if (accessKey == null || (secret = Containers.property(properties, AWS_SECRET_ACCESS_KEY, String.class)) == null) {
-            throw new IllegalArgumentException(Resources.format(Resources.Keys.MissingAccessKey_2, (accessKey == null) ? 0 : 1, uri));
+        if (accessKey == null) {
+            throw new IllegalArgumentException(Resources.format(Resources.Keys.MissingAccessKey_2, 0, uri));
         }
+        AwsCredentialsProvider credentialsProvider = Containers.property(properties, AWS_CREDENTIALS_PROVIDER,
+                AwsCredentialsProvider.class);
+        if (credentialsProvider == null) {
+            final String secret = Containers.property(properties, AWS_SECRET_ACCESS_KEY, String.class);
+            if (secret == null) {
+                throw new IllegalArgumentException(Resources.format(Resources.Keys.MissingAccessKey_2, 1, uri));
+            }
+            final String token = Containers.property(properties, AWS_SESSION_TOKEN, String.class);
+            credentialsProvider = StaticCredentialsProvider.create((token != null)
+                    ? AwsSessionCredentials.create(accessKey, secret, token)
+                    : AwsBasicCredentials.create(accessKey, secret));
+        }
+        final AwsCredentialsProvider provider = credentialsProvider;
         final String  separator = Containers.property(properties, SEPARATOR, String.class);
         final Region  region    = property(properties, AWS_REGION, Region.class, null, Region::of);
         /*
@@ -271,7 +323,7 @@ public class FileService extends FileSystemProvider {
             public ClientFileSystem apply(final Server key) {
                 invoked = true;
                 try {
-                    return new ClientFileSystem(FileService.this, region, key, secret, separator);
+                    return new ClientFileSystem(FileService.this, region, key, provider, separator);
                 } catch (URISyntaxException e) {
                     exception = e;
                     return null;
