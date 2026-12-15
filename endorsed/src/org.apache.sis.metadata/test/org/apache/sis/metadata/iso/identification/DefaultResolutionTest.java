@@ -16,8 +16,8 @@
  */
 package org.apache.sis.metadata.iso.identification;
 
-import javax.measure.quantity.Length;
 import jakarta.xml.bind.JAXBException;
+import javax.measure.quantity.Length;
 import org.opengis.metadata.identification.RepresentativeFraction;
 import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.cs.CoordinateSystem;
