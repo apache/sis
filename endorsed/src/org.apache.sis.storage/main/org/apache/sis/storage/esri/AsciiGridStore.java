@@ -194,7 +194,7 @@ class AsciiGridStore extends RasterStore {
     private GridCoverage coverage;
 
     /**
-     * Creates a new ASCII Grid store from the given file, URL or stream.
+     * Creates a new <abbr>ASCII</abbr> Grid store from the given file, <abbr>URL</abbr> or stream.
      * This constructor opens the file, possibly creating it if the {@code connector} contains an
      * option like {@link java.nio.file.StandardOpenOption#CREATE}, but does not try to read it now.
      * It is possible to open an empty file and have {@link WritableStore} to write in it later.
@@ -244,20 +244,27 @@ class AsciiGridStore extends RasterStore {
     @SuppressWarnings("UseSpecificCatch")
     private void readHeader() throws DataStoreException {
         if (gridGeometry == null) try {
-            final Map<String,String> header = input().readHeader();
+            final Map<String, String> header = input().readHeader();
             final Matrix3 gridToCRS = new Matrix3();
             PixelInCell anchor = PixelInCell.CELL_CORNER;
-            String key = null;      // Used for error message if an exception is thrown.
+            String key   = null;    // Used for error message if an exception is thrown.
+            String value = null;    // Value associated to the above key, for error message.
             try {
-                width  = Integer.parseInt(getHeaderValue(header, key = NCOLS));
-                height = Integer.parseInt(getHeaderValue(header, key = NROWS));
+                width  = Integer.parseInt(value = getHeaderValue(header, key = NCOLS));
+                height = Integer.parseInt(value = getHeaderValue(header, key = NROWS));
+                if ((width | height) < 0) {
+                    throw new DataStoreContentException(messageForProperty(
+                            Errors.Keys.IllegalPropertyValue_2,
+                            width <= height ? NCOLS : NROWS,
+                            Math.min(width, height)));
+                }
                 /*
                  * The ESRI ASCII Grid format has only a "CELLSIZE" property for both axes.
                  * The "DX" and "DY" properties are GDAL extensions and considered optional.
                  * If the de-facto standard "CELLSIZE" property exists, "DX" and "DY" will
                  * be considered unexpected.
                  */
-                String value = header.remove(key = CELLSIZE);
+                value = header.remove(key = CELLSIZE);
 cellsize:       if (value != null) {
                     gridToCRS.m11 = -(gridToCRS.m00 = Double.parseDouble(value));
                 } else {
@@ -268,7 +275,10 @@ cellsize:       if (value != null) {
                         if (def == 3) break cellsize;
                     }
                     // Report "CELLSIZE" as the missing property because it is the de-facto standard one.
-                    throw new DataStoreContentException(messageForProperty(Errors.Keys.MissingValueForProperty_2, CELLSIZE));
+                    throw new DataStoreContentException(messageForProperty(
+                            Errors.Keys.MissingValueForProperty_2,
+                            input.input.filename,
+                            CELLSIZE));
                 }
                 /*
                  * Lower-left coordinates is specified either by CENTER or CORNER property.
@@ -301,13 +311,13 @@ cellsize:       if (value != null) {
                     nodataValue = Double.parseDouble(nodataText);
                 } catch (NumberFormatException e) {
                     nodataValue = Double.NaN;
-                    listeners.warning(messageForProperty(Errors.Keys.IllegalPropertyValue_2, key), e);
+                    listeners.warning(messageForProperty(Errors.Keys.IllegalPropertyValue_2, key, nodataText), e);
                 } else {
                     nodataValue = DEFAULT_NODATA;
                     nodataText  = "null";         // "NaN" is already understood by `parseDouble(String)`.
                 }
             } catch (NumberFormatException e) {
-                throw new DataStoreContentException(messageForProperty(Errors.Keys.IllegalPropertyValue_2, key), e);
+                throw new DataStoreContentException(messageForProperty(Errors.Keys.IllegalPropertyValue_2, key, value), e);
             }
             /*
              * Read the auxiliary PRJ file after we finished parsing the header file.
@@ -320,7 +330,10 @@ cellsize:       if (value != null) {
              * We list all properties in a single message.
              */
             if (!header.isEmpty()) {
-                listeners.warning(messageForProperty(Errors.Keys.UnexpectedProperty_2, String.join(", ", header.keySet())));
+                listeners.warning(messageForProperty(
+                        Errors.Keys.UnexpectedProperty_2,
+                        input.input.filename,
+                        String.join(", ", header.keySet())));
             }
         } catch (DataStoreException e) {
             closeOnError(e);
@@ -333,14 +346,14 @@ cellsize:       if (value != null) {
 
     /**
      * Returns the error message for an exception or log record.
-     * Invoke only in contexts where {@link #input} is known to be non-null.
      *
-     * @param  rk   {@link Errors.Keys#IllegalPropertyValue_2} or {@link Errors.Keys#MissingValueForProperty_2}.
-     * @param  key  key of the header property which was requested.
+     * @param  rk    an {@link Errors} key.
+     * @param  arg0  value to substitute for "{0}".
+     * @param  arg1  value to substitute for "{1}".
      * @return the message to use in the exception to be thrown or the warning to be logged.
      */
-    private String messageForProperty(final short rk, final String key) {
-        return Errors.forLocale(getLocale()).getString(rk, input.input.filename, key);
+    private String messageForProperty(final short rk, final String arg0, final Object arg1) {
+        return Errors.forLocale(getLocale()).getString(rk, arg0, arg1);
     }
 
     /**
@@ -353,10 +366,13 @@ cellsize:       if (value != null) {
      * @return the value, guaranteed to be non-null.
      * @throws DataStoreException if the value was null.
      */
-    private String getHeaderValue(final Map<String,String> header, final String key) throws DataStoreException {
+    private String getHeaderValue(final Map<String, String> header, final String key) throws DataStoreException {
         final String value = header.remove(key);
         if (value == null) {
-            throw new DataStoreContentException(messageForProperty(Errors.Keys.MissingValueForProperty_2, key));
+            throw new DataStoreContentException(messageForProperty(
+                    Errors.Keys.MissingValueForProperty_2,
+                    input.input.filename,
+                    key));
         }
         return value;
     }
@@ -426,8 +442,13 @@ cellsize:       if (value != null) {
             readHeader();
             final CharactersView view = input();
             final String filename = view.input.filename;
-            final Statistics stats = new Statistics(filename);
-            final float[] data = new float[width * height];
+            final var stats = new Statistics(filename);
+            final long size = Math.multiplyFull(width, height);
+            if (size > Math.min(Integer.MAX_VALUE, view.input.remaining())) {
+                throw new DataStoreContentException(messageForProperty(
+                        Errors.Keys.ExcessiveListSize_2, NCOLS + " × " + NROWS, size));
+            }
+            final float[] data = new float[(int) size];
             for (int i=0; i < data.length; i++) {
                 final String token = view.readToken();
                 double value;
@@ -440,8 +461,10 @@ cellsize:       if (value != null) {
                     if (token.equalsIgnoreCase(nodataText)) {
                         value = Double.NaN;
                     } else {
+                        final int x = i % width;
+                        final int y = i / width;
                         throw new DataStoreContentException(Resources.forLocale(getLocale()).getString(
-                                Resources.Keys.CanNotReadPixel_3, i % width, i / width, filename), e);
+                                Resources.Keys.CanNotReadPixel_3, x, y, filename), e);
                     }
                 }
                 data[i] = (float) value;
@@ -459,7 +482,7 @@ cellsize:       if (value != null) {
                 input = null;
                 view.input.channel.close();
             }
-            final BandedSampleModel sm = new BandedSampleModel(DataBufferFloat.TYPE_FLOAT, width, height, 1);
+            final var sm = new BandedSampleModel(DataBufferFloat.TYPE_FLOAT, width, height, 1);
             loadBandDescriptions(filename, sm, stats);
             /*
              * Build the coverage last, because a non-null `coverage` field
