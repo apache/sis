@@ -36,8 +36,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.collection.Containers;
 import org.apache.sis.util.internal.shared.Strings;
@@ -89,12 +88,12 @@ final class ClientFileSystem extends FileSystem {
      * @param  provider   the provider creating this file system.
      * @param  region     the AWS region, or {@code null} for default.
      * @param  server     the host, port, access key and whether the protocol is secure.
-     * @param  secret     the password, or {@code null} if none.
+     * @param  credentials  the credentials provider, or {@code null} for the <abbr>AWS</abbr> <abbr>SDK</abbr> default.
      * @param  separator  the separator in paths, or {@code null} for the default value.
      * @throws URISyntaxException if the server is self-hosted by the <abbr>URI</abbr> is invalid.
      */
     ClientFileSystem(final FileService provider, final Region region, final Server server,
-                     final String secret, String separator) throws URISyntaxException
+                     final AwsCredentialsProvider credentials, String separator) throws URISyntaxException
     {
         // Verify argument validity before to start building the S3 client.
         final boolean selfHosted = (server.host != null);
@@ -120,9 +119,8 @@ final class ClientFileSystem extends FileSystem {
         this.separator = separator;
         duplicatedSeparator = separator.concat(separator);
         S3ClientBuilder builder = S3Client.builder();
-        if (secret != null) {
-            AwsBasicCredentials credential = AwsBasicCredentials.create(server.accessKey, secret);
-            builder = builder.credentialsProvider(StaticCredentialsProvider.create(credential));
+        if (credentials != null) {
+            builder = builder.credentialsProvider(credentials);
         }
         if (region != null) {
             builder = builder.region(region);
