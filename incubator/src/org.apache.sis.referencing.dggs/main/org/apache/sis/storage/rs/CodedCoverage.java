@@ -17,10 +17,10 @@
 package org.apache.sis.storage.rs;
 
 import java.util.function.Function;
-import org.apache.sis.coverage.BandedCoverage;
 import org.opengis.coverage.CannotEvaluateException;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.util.FactoryException;
+import org.apache.sis.coverage.BandedCoverage;
 import org.apache.sis.referencing.rs.Code;
 
 

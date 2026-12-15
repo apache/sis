@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 import org.apache.sis.coverage.BandedCoverage;
 import org.apache.sis.geometries.Geometry;
 
+
 /**
  *
  * @author Johann Sorel (Geomatys)

@@ -19,6 +19,7 @@ package org.apache.sis.storage.ndarray;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.logging.Logger;
+import org.opengis.parameter.ParameterDescriptorGroup;
 import org.apache.sis.setup.GeometryLibrary;
 import org.apache.sis.io.stream.ChannelDataInput;
 import org.apache.sis.storage.Aggregate;
@@ -37,7 +38,6 @@ import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.storage.ndarray.base.Decoder;
 import org.apache.sis.storage.netcdf.classic.ChannelDecoder;
 import org.apache.sis.util.Version;
-import org.opengis.parameter.ParameterDescriptorGroup;
 
 
 /**
