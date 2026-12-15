@@ -501,7 +501,7 @@ public class GridDerivation {
         final Envelope extent = areaOfInterest.getEnvelope();
         final CoordinateReferenceSystem crs = extent.getCoordinateReferenceSystem();
         if (crs != null) {
-            resolution = DefaultResolution.of(areaOfInterest.getSpatialResolution(), crs.getCoordinateSystem());
+            resolution = DefaultResolution.toValues(areaOfInterest.getSpatialResolution(), crs.getCoordinateSystem());
             TemporalAccessor.setTemporalResolution(areaOfInterest.getTemporalResolution(), crs, resolution);
         }
         return subgrid(extent, resolution);

@@ -148,7 +148,7 @@ public final class GeometricDomain extends Domain {
      */
     @Override
     public Resolution[] getSpatialResolution() {
-        return DefaultResolution.of(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
+        return DefaultResolution.ofValues(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
     }
 
     /**

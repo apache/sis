@@ -1470,7 +1470,7 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
     @Override
     public Resolution[] getSpatialResolution() {
         final CoordinateReferenceSystem crs = getCoordinateReferenceSystem(envelope);
-        return DefaultResolution.of(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
+        return DefaultResolution.ofValues(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
     }
 
     /**

@@ -240,7 +240,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      * @since SIS 1.8
      */
     @SuppressWarnings("unchecked")
-    public static DefaultResolution[] of(final double[] resolutions, final CoordinateSystem cs) {
+    public static DefaultResolution[] ofValues(final double[] resolutions, final CoordinateSystem cs) {
         if (resolutions == null || cs == null) {
             return new DefaultResolution[0];
         }
@@ -293,7 +293,7 @@ public class DefaultResolution extends ISOMetadata implements Resolution {
      *
      * @since SIS 1.8
      */
-    public static double[] of(final Resolution[] resolutions, final CoordinateSystem cs) {
+    public static double[] toValues(final Resolution[] resolutions, final CoordinateSystem cs) {
         if (cs == null) {
             return ArraysExt.EMPTY_DOUBLE;
         }

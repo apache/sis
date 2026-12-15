@@ -213,7 +213,7 @@ public class CodedGeometry extends Domain {
         final List<ReferenceSystem> singles = ReferenceSystems.getSingleComponents(rs, true);
         if (singles.size() == 1) {
             if (rs instanceof CoordinateReferenceSystem crs) {
-                return DefaultResolution.of(getResolution(true), crs.getCoordinateSystem());
+                return DefaultResolution.ofValues(getResolution(true), crs.getCoordinateSystem());
             }
             return new Resolution[0];
         }

@@ -187,7 +187,7 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
     }
 
     /**
-     * Tests {@link DefaultResolution#of(double[], CoordinateSystem)} with a geographic <abbr>CRS</abbr>.
+     * Tests {@link DefaultResolution#ofValues(double[], CoordinateSystem)} with a geographic <abbr>CRS</abbr>.
      * The horizontal resolutions are expected to be merged in a single angular distance.
      */
     @Test
@@ -198,11 +198,11 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
         horizontal.setAngularDistance(Quantities.create(0.02, Units.DEGREE));
         vertical.setVertical(Quantities.create(5, Units.METRE));
         assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
-                DefaultResolution.of(new double[] {0.01, 0.02, 5}, cs));
+                DefaultResolution.ofValues(new double[] {0.01, 0.02, 5}, cs));
     }
 
     /**
-     * Tests {@link DefaultResolution#of(double[], CoordinateSystem)} with a projected <abbr>CRS</abbr>.
+     * Tests {@link DefaultResolution#ofValues(double[], CoordinateSystem)} with a projected <abbr>CRS</abbr>.
      * The horizontal resolutions are expected to be merged in a single distance, which is the largest
      * resolution after conversion to the same units. The temporal axis is expected to be ignored.
      */
@@ -214,26 +214,26 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
         horizontal.setDistance(Quantities.create(0.5, Units.KILOMETRE));
         vertical  .setVertical(Quantities.create(20,  Units.FOOT));
         assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
-                DefaultResolution.of(new double[] {100, 0.5, 20, 3600}, cs));
+                DefaultResolution.ofValues(new double[] {100, 0.5, 20, 3600}, cs));
         /*
          * Same test, but with the resolution on the easting axis greater than the northing one.
          */
         horizontal.setDistance(Quantities.create(800, Units.METRE));
         assertArrayEquals(new DefaultResolution[] {horizontal, vertical},
-                DefaultResolution.of(new double[] {800, 0.5, 20, 3600}, cs));
+                DefaultResolution.ofValues(new double[] {800, 0.5, 20, 3600}, cs));
         /*
          * Only the temporal axis. No resolution is expected.
          */
         assertArrayEquals(new DefaultResolution[] {},
-                DefaultResolution.of(new double[] {Double.NaN, Double.NaN, Double.NaN, 3600}, cs));
+                DefaultResolution.ofValues(new double[] {Double.NaN, Double.NaN, Double.NaN, 3600}, cs));
     }
 
     /**
-     * Tests {@link DefaultResolution#of(Resolution[], CoordinateSystem)}.
+     * Tests {@link DefaultResolution#toValues(Resolution[], CoordinateSystem)}.
      * Resolutions are expected to be converted to the units of each axis.
      */
     @Test
-    public void testOfResolutions() {
+    public void testToValues() {
         final var distance = new DefaultResolution();
         final var vertical = new DefaultResolution();
         final var angular  = new DefaultResolution();
@@ -245,9 +245,9 @@ public final class DefaultResolutionTest extends TestCase.WithLogs {
         final CoordinateSystem projected  = projected();
 
         assertArrayEquals(new double[] {0.5, 0.5, 10},
-                DefaultResolution.of(resolutions, geographic));
+                DefaultResolution.toValues(resolutions, geographic));
 
         assertArrayEquals(new double[] {2000, 2, 10 / 0.3048, Double.NaN},
-                DefaultResolution.of(resolutions, projected), 1E-9);
+                DefaultResolution.toValues(resolutions, projected), 1E-9);
     }
 }

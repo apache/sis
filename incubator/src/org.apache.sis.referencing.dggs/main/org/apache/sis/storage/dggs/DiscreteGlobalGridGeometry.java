@@ -227,7 +227,7 @@ public class DiscreteGlobalGridGeometry extends CodedGeometry {
         if (getZoneIds() == null) {
             return new Resolution[0];
         }
-        return DefaultResolution.of(getResolutionProjected(true), CommonCRS.WGS84.normalizedGeographic().getCoordinateSystem());
+        return DefaultResolution.ofValues(getResolutionProjected(true), CommonCRS.WGS84.normalizedGeographic().getCoordinateSystem());
     }
 
     @Override
