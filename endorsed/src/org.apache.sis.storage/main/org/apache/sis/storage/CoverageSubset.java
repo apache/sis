@@ -23,6 +23,7 @@ import org.opengis.util.GenericName;
 import org.opengis.util.FactoryException;
 import org.opengis.metadata.Metadata;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -273,17 +274,23 @@ final class CoverageSubset extends AbstractGridCoverageResource {
      *       the given domain is expanded by the amount specified in the query.</li>
      * </ul>
      *
-     * @param  domain  desired grid extent and resolution, or {@code null} for reading the whole domain.
+     * @param  subAOI  desired grid extent and resolution (subsampling), or {@code null} for reading the whole domain.
      * @param  ranges  0-based indices of sample dimensions to read, or {@code null} or an empty sequence for reading them all.
      * @return the grid coverage for the specified domain and ranges.
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
     @Override
-    public GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
+    public GridCoverage read(final Domain subAOI, int... ranges) throws DataStoreException {
         /*
          * Need to convert to the full number of dimensions first, even if the domain is null,
          * because this operation may return a domain with slice coordinates.
          */
+        GridGeometry domain;
+        if (subAOI == null || subAOI instanceof GridGeometry) {
+            domain = (GridGeometry) subAOI;
+        } else {
+            domain = getDomain().derive().subgrid(subAOI).build();
+        }
         if (reduction != null) {
             domain = reduction.reverse(domain);
         }

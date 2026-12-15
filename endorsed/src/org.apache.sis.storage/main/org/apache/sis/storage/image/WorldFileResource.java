@@ -31,6 +31,7 @@ import static java.lang.Math.toIntExact;
 import org.opengis.util.GenericName;
 import org.opengis.util.InternationalString;
 import org.apache.sis.image.ImageProcessor;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverage2D;
@@ -245,16 +246,17 @@ class WorldFileResource extends AbstractGridCoverageResource implements StoreRes
     /**
      * Loads a subset of the image wrapped by this resource.
      *
-     * @param  domain  desired grid extent and resolution, or {@code null} for reading the whole domain.
+     * @param  subAOI  desired grid extent and resolution (subsampling), or {@code null} for reading the whole domain.
      * @param  ranges  0-based indices of sample dimensions to read, or {@code null} or an empty sequence for reading them all.
      * @return the grid coverage for the specified domain and ranges.
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
     @Override
-    public final GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
-        final boolean isFullCoverage = (domain == null && ranges == null);
+    public final GridCoverage read(final Domain subAOI, int... ranges) throws DataStoreException {
+        final boolean isFullCoverage = (subAOI == null && ranges == null);
         @SuppressWarnings("LocalVariableHidesMemberVariable")
         final WorldFileStore store = store();
+        final GridGeometry domain;
         try {
             synchronized (store) {
                 if (isFullCoverage && fullCoverage != null) {
@@ -266,10 +268,10 @@ class WorldFileResource extends AbstractGridCoverageResource implements StoreRes
                 }
                 final ImageReader reader = store.reader();
                 final ImageReadParam param = reader.getDefaultReadParam();
-                if (domain == null) {
+                if (subAOI == null) {
                     domain = gridGeometry;
                 } else {
-                    final GridDerivation  gd = gridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(domain);
+                    final GridDerivation  gd = gridGeometry.derive().rounding(GridRoundingMode.ENCLOSING).subgrid(subAOI);
                     final GridExtent  extent = gd.getIntersection();
                     final long[] subsampling = gd.getSubsampling();
                     final long[] offsets     = gd.getSubsamplingOffsets();
@@ -341,7 +343,7 @@ class WorldFileResource extends AbstractGridCoverageResource implements StoreRes
                 return coverage;
             }
         } catch (IOException | RuntimeException e) {
-            throw canNotRead(store.getDisplayName(), domain, e);
+            throw canNotRead(store.getDisplayName(), subAOI, e);
         }
     }
 

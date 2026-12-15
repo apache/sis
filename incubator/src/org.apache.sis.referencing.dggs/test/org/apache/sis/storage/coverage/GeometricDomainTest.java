@@ -16,8 +16,13 @@
  */
 package org.apache.sis.storage.coverage;
 
+import java.time.Duration;
+import java.time.temporal.TemporalAmount;
+import org.opengis.metadata.identification.Resolution;
 import org.apache.sis.geometries.GeometryType;
 import org.apache.sis.geometry.GeneralEnvelope;
+import org.apache.sis.measure.Units;
+import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.CommonCRS;
 
 // Test dependencies
@@ -89,5 +94,49 @@ public class GeometricDomainTest {
         assertArrayEquals(new double[] {2, 3}, resolution);
         resolution[0] = 7;
         assertArrayEquals(new double[] {2, 3}, domain.getResolution(true));
+    }
+
+    /**
+     * Tests the spatial resolution in a geographic CRS: the largest angle is the angular distance.
+     */
+    @Test
+    public void testSpatialResolution() {
+        final GeometricDomain domain = new GeometricDomain(CommonCRS.WGS84.normalizedGeographic(), GeometryType.TIN, envelope(), null,
+                new double[] {2, 3}, true);
+        final Resolution[] resolution = domain.getSpatialResolution();
+        assertEquals(1, resolution.length);
+        assertEquals(3, resolution[0].getAngularDistance().to(Units.DEGREE).getValue().doubleValue());
+        assertEquals(0, domain.getTemporalResolution().length);
+    }
+
+    /**
+     * Tests that an unknown resolution gives empty arrays.
+     */
+    @Test
+    public void testUnknownSpatialAndTemporalResolution() {
+        final GeometricDomain domain = new GeometricDomain(CommonCRS.WGS84.normalizedGeographic(), GeometryType.TIN, envelope(), null);
+        assertEquals(0, domain.getSpatialResolution().length);
+        assertEquals(0, domain.getTemporalResolution().length);
+    }
+
+    /**
+     * Tests the temporal resolution in a CRS with a time axis in days.
+     */
+    @Test
+    public void testTemporalResolution() throws Exception {
+        final var crs = CRS.compound(CommonCRS.WGS84.normalizedGeographic(), CommonCRS.Temporal.MODIFIED_JULIAN.crs());
+        final GeometricDomain domain = new GeometricDomain(crs, GeometryType.TIN, null, null, new double[] {2, 3, 0.5}, false);
+        final TemporalAmount[] periods = domain.getTemporalResolution();
+        assertArrayEquals(new TemporalAmount[] {Duration.ofHours(12)}, periods);
+        assertEquals(1, domain.getSpatialResolution().length);
+    }
+
+    /**
+     * Tests that a resolution array not matching the CRS dimension is rejected.
+     */
+    @Test
+    public void testResolutionDimensionMismatch() {
+        assertThrows(IllegalArgumentException.class, () -> new GeometricDomain(CommonCRS.WGS84.normalizedGeographic(),
+                GeometryType.TIN, envelope(), null, new double[] {2, 3, 4}, false));
     }
 }

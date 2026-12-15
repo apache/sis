@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.opengis.geometry.Envelope;
-import org.apache.sis.coverage.SampleDimension;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.DisjointExtentException;
@@ -35,9 +35,12 @@ import org.apache.sis.util.ArraysExt;
  *   <li>The function input is a position valid in the coverage <i>domain</i>. In the particular case of
  *       {@link GridCoverage}, the domain is described by a {@linkplain #getDomain() grid geometry}.</li>
  *   <li>The function output is a record of values in the coverage <i>range</i>. In the particular case of
- *       {@link GridCoverage}, the range is described by a list of {@linkplain #getSampleDimensions() sample dimensions}.</li>
+ *       {@link GridCoverage}, the range is described by a list of
+ *       {@linkplain #getSampleDimensions() sample dimensions}.</li>
  * </ul>
  *
+ * A {@code GridCoverageResource} is a specialization of {@link BandedCoverageResource} for the common case
+ * where the {@linkplain #getDomain() domain} is gridded, such as in raster data (GeoTIFF, <i>etc.</i>).
  * A coverage resource may be a member of {@link Aggregate} if a single file can provide many rasters.
  *
  * @author  Martin Desruisseaux (Geomatys)
@@ -45,7 +48,7 @@ import org.apache.sis.util.ArraysExt;
  * @version 1.8
  * @since SIS 1.0
  */
-public interface GridCoverageResource extends DataSet {
+public interface GridCoverageResource extends BandedCoverageResource {
     /**
      * Returns the spatiotemporal extent of this resource in its most natural coordinate reference system.
      * The default implementation fetches this information from the {@linkplain #getDomain() grid geometry},
@@ -66,9 +69,11 @@ public interface GridCoverageResource extends DataSet {
     }
 
     /**
-     * @deprecated Renamed {@link #getDomain()} for generalization.
+     * @deprecated Renamed {@link #getDomain()} for generalization, because {@code GridCoverageResource}
+     * is now a specialization of {@code BandedCoverageResource}.
      *
      * @return grid extent, <abbr>CRS</abbr> and conversion from cell indices to <abbr>CRS</abbr>.
+     * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
      */
     @Deprecated(since="1.8")
     default GridGeometry getGridGeometry() throws DataStoreException {
@@ -80,22 +85,22 @@ public interface GridCoverageResource extends DataSet {
      * coordinates to real world coordinates. A grid geometry contains the following information:
      *
      * <ul class="verbose">
-     *   <li>The minimum and maximum grid coordinates as integers (the <i>Grid Extent</i>).
+     *   <li>The minimum and maximum grid coordinates as integers (the <dfn>Grid Extent</dfn>).
      *       The minimum coordinates are typically (0,0, …, 0) but not necessarily.</li>
-     *   <li>The minimum and maximum "real world" coordinates (the <i>Envelope</i>).
+     *   <li>The minimum and maximum "real world" coordinates (the <dfn>Envelope</dfn>).
      *       Those coordinates are typically, but not necessarily, latitudes and longitudes
      *       or projected coordinates, together with altitudes and dates.</li>
      *   <li>A description of the datum and axes of above "real world" coordinates
-     *       (the <i>Coordinate Reference System</i>).</li>
+     *       (the <dfn>Coordinate Reference System</dfn>).</li>
      *   <li>The conversion from grid coordinates to "real world" coordinates. This conversion is often,
      *       but not necessarily, a linear relationship. Axis order or direction may be changed by the conversion.
      *       For example, row indices may be increasing toward down while latitude coordinates are increasing toward up.</li>
      *   <li>An <em>estimation</em> of grid resolution for each "real world" axis.</li>
      * </ul>
      *
-     * The grid returned by this method <em>should</em> be equal to the grid returned by
-     * <code>{@linkplain #read(GridGeometry, int...) read}(null).{@linkplain GridCoverage#getDomain() getDomain()}</code>.
-     * However, the grid geometry returned by this method is allowed to be only approximate if computing accurate information would be
+     * The domain returned by this method <em>should</em> be equal to the domain returned by
+     * <code>{@linkplain #read read}(null).{@linkplain GridCoverage#getDomain() getDomain()}</code>.
+     * However, the domain returned by this method is allowed to be only approximate if computing accurate information would be
      * prohibitively expensive, or if the grid geometry depends on the exact argument value given to the {@code read(…)} method.
      * At least, the {@linkplain GridGeometry#getDimension() number of dimensions} should match.
      *
@@ -106,39 +111,8 @@ public interface GridCoverageResource extends DataSet {
      *
      * @since SIS 1.8
      */
+    @Override
     GridGeometry getDomain() throws DataStoreException;
-
-    /**
-     * Returns the ranges of sample values together with the conversion from samples to real values.
-     * Sample dimensions contain the following information:
-     *
-     * <ul class="verbose">
-     *   <li>The range of valid <i>sample values</i>, typically but not necessarily as positive integers.</li>
-     *   <li>A <i>transfer function</i> for converting sample values to real values, for example measurements
-     *       of a geophysics phenomenon. The transfer function is typically defined by a scale factor and an offset,
-     *       but is not restricted to such linear equations.</li>
-     *   <li>The units of measurement of "real world" values after their conversions from sample values.</li>
-     *   <li>The sample values reserved for missing values.</li>
-     * </ul>
-     *
-     * The returned list should never be empty. If the coverage is an image to be used only for visualization purposes
-     * (i.e. the image does not contain any classification data or any measurement of physical phenomenon), then list
-     * size should be equal to the {@linkplain java.awt.image.SampleModel#getNumBands() number of bands} in the image
-     * and sample dimension names may be "Red", "Green" and "Blue" for instance. Those sample dimensions do not need
-     * to contain any {@linkplain SampleDimension#getCategories() category}.
-     *
-     * <p>The list returned by this method <em>should</em> be equal to the list returned by
-     * <code>{@linkplain #read(GridGeometry, int...) read}(null).{@linkplain GridCoverage#getSampleDimensions() getSampleDimensions()}</code>.
-     * However, the sample dimensions returned by this method is allowed to be only approximate if computing accurate information
-     * would be prohibitively expensive, or if the sample dimensions depend on the {@code domain} argument (area of interest)
-     * given to the {@code read(…)} method. At least, the number of sample dimensions should match.</p>
-     *
-     * @return ranges of sample values together with their mapping to "real values".
-     * @throws DataStoreException if an error occurred while reading definitions from the underlying data store.
-     *
-     * @see GridCoverage#getSampleDimensions()
-     */
-    List<SampleDimension> getSampleDimensions() throws DataStoreException;
 
     /**
      * Returns the preferred resolutions (in units of CRS axes) for read operations in this data store.
@@ -193,9 +167,8 @@ public interface GridCoverageResource extends DataSet {
      * However, the returned subset may not have the same capabilities as this {@link GridCoverageResource}.
      * In particular, write operations may become unsupported after complex queries.</p>
      *
-     * <h4>Default implementation</h4>
-     * The default implementation delegates to {@link CoverageQuery#execute(GridCoverageResource)} if the given
-     * query is an instance of {@code CoverageQuery}, or throws {@link UnsupportedQueryException} otherwise.
+     * <p>The default implementation delegates to {@link CoverageQuery#execute(GridCoverageResource)} if the given
+     * query is an instance of {@code CoverageQuery}, or throws {@link UnsupportedQueryException} otherwise.</p>
      *
      * @param  query  definition of domain (grid extent) and range (sample dimensions) filtering applied at reading time.
      * @return resulting coverage resource (never {@code null}).
@@ -208,6 +181,7 @@ public interface GridCoverageResource extends DataSet {
      *
      * @since SIS 1.1
      */
+    @Override
     default GridCoverageResource subset(final Query query) throws UnsupportedQueryException, DataStoreException {
         if (Objects.requireNonNull(query) instanceof CoverageQuery) try {
             return ((CoverageQuery) query).execute(this);
@@ -219,15 +193,17 @@ public interface GridCoverageResource extends DataSet {
     }
 
     /**
-     * Loads a subset of the grid coverage represented by this resource. If a non-null grid geometry is specified,
-     * then this method will try to return a grid coverage matching the given grid geometry on a best-effort basis;
-     * the coverage actually returned may have a different resolution, cover a different area in a different CRS,
+     * Loads a subset of the grid coverage represented by this resource.
+     * If a non-null domain is specified as a {@link GridGeometry},
+     * then this method will try to return a grid coverage matching the given grid geometry on a best-effort basis.
+     * The coverage actually returned may have a different resolution, cover a different area in a different CRS,
      * <i>etc</i>. The general contract is that the returned coverage should not contain less data than a coverage
-     * matching exactly the given geometry, ignoring the areas outside the resource domain.
+     * matching exactly the given {@link GridGeometry}, except the areas outside the resource domain.
      *
      * <p>The returned coverage shall contain the exact set of sample dimensions specified by the {@code range} argument,
-     * in the specified order (the "best-effort basis" flexibility applies only to the grid geometry, not to the ranges).
-     * All {@code ranges} values shall be between 0 inclusive and <code>{@linkplain #getSampleDimensions()}.size()</code>
+     * in the specified order (the "best-effort basis" flexibility applies only to the domain, not to the ranges).
+     * All {@code ranges} values shall be between 0 inclusive and
+     * <code>{@linkplain #getSampleDimensions() getSampleDimensions()}.size()</code>
      * exclusive, without duplicated values.</p>
      *
      * <p>While this method name suggests an immediate reading, some implementations may defer the actual reading
@@ -240,7 +216,8 @@ public interface GridCoverageResource extends DataSet {
      * @throws IllegalArgumentException if the given domain or ranges are invalid for another reason.
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
-    GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException;
+    @Override
+    GridCoverage read(Domain domain, int... ranges) throws DataStoreException;
 
     /**
      * Returns an indication about when the "physical" loading of raster data will happen.

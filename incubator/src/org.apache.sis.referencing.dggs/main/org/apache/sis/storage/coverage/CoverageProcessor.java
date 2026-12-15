@@ -57,6 +57,7 @@ import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.dggs.DiscreteGlobalGridReferenceSystem;
 import org.apache.sis.referencing.dggs.Zone;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
+import org.apache.sis.storage.BandedCoverageResource;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.dggs.DiscreteGlobalGridSystems;
 import org.apache.sis.storage.dggs.internal.shared.GridAsDiscreteGlobalGridResource;

@@ -18,7 +18,7 @@ package org.apache.sis.process;
 
 
 /**
- * Thrown when a {@linkplain Process process} is dismissed.
+ * Thrown by {@link Process#call()} when the process stopped after a call to {@link Process#dismiss()}.
  *
  * @author Mehdi Sidhoum (Geomatys).
  */

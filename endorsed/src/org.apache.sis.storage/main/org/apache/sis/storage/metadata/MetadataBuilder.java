@@ -2012,7 +2012,7 @@ public class MetadataBuilder {
      */
     public final void addSpatioTemporalResolution(final double[] resolution, final CoordinateSystem cs) {
         if (resolution != null && cs != null) try {
-            for (final DefaultResolution r : DefaultResolution.of(resolution, cs)) {
+            for (final DefaultResolution r : DefaultResolution.ofValues(resolution, cs)) {
                 addIfNotPresent(identification().getSpatialResolutions(), r);
             }
             final int dimension = Math.min(resolution.length, cs.getDimension());

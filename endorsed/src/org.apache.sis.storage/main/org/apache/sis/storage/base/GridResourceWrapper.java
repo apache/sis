@@ -21,6 +21,7 @@ import java.util.Optional;
 import org.opengis.geometry.Envelope;
 import org.opengis.metadata.Metadata;
 import org.opengis.util.GenericName;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridGeometry;
@@ -177,7 +178,7 @@ public abstract class GridResourceWrapper implements GridCoverageResource {
      * @throws DataStoreException if an error occurred while reading the grid coverage data.
      */
     @Override
-    public GridCoverage read(GridGeometry domain, int... ranges) throws DataStoreException {
+    public GridCoverage read(Domain domain, int... ranges) throws DataStoreException {
         return source().read(domain, ranges);
     }
 

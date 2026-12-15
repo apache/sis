@@ -17,15 +17,16 @@
 package org.apache.sis.storage.coverage;
 
 import java.util.stream.Stream;
+import org.apache.sis.coverage.BandedCoverage;
 import org.apache.sis.geometries.Geometry;
-
 
 /**
  *
  * @author Johann Sorel (Geomatys)
  */
-public abstract class GeometricCoverage extends BandedCoverageExt {
+public abstract class GeometricCoverage extends BandedCoverage {
 
+    @Override
     public abstract GeometricDomain getDomain();
 
     /**

@@ -216,7 +216,7 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
                     offsetToNextRecord = Math.multiplyExact(offsetToNextRecord, dim.length());
                 } else if (i != 0) {
                     // Unlimited dimension, if any, must be first in a netCDF 3 classic format.
-                    throw new DataStoreContentException(decoder.getLocale(), Decoder.FORMAT_NAME, input.filename, null);
+                    throw new DataStoreContentException(decoder.getLocale(), ChannelDecoder.FORMAT_NAME, input.filename, null);
                 }
             }
             reader = new HyperRectangleReader(dataType.number, input);
@@ -311,8 +311,8 @@ final class VariableInfo extends Variable implements Comparable<VariableInfo> {
      * @throws ArithmeticException if the stride between two records exceeds {@link Long#MAX_VALUE}.
      */
     static void complete(final VariableInfo[] variables) {
-        final Set<CharSequence> referencedAsAxis = new HashSet<>();
-        final VariableInfo[] unlimited = new VariableInfo[variables.length];
+        final var referencedAsAxis = new HashSet<CharSequence>();
+        final var unlimited = new VariableInfo[variables.length];
         int     count        = 0;               // Number of valid elements in the `unlimited` array.
         long    recordStride = 0;               // Sum of the size of all variables having a unlimited dimension.
         boolean isUnknown    = false;           // True if `total` is actually unknown.

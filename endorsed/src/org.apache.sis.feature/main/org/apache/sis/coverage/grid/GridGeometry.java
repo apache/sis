@@ -1470,7 +1470,7 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
     @Override
     public Resolution[] getSpatialResolution() {
         final CoordinateReferenceSystem crs = getCoordinateReferenceSystem(envelope);
-        return DefaultResolution.of(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
+        return DefaultResolution.ofValues(resolution, (crs != null) ? crs.getCoordinateSystem() : null);
     }
 
     /**
@@ -2343,7 +2343,7 @@ public class GridGeometry extends Domain implements LenientComparable, Serializa
         }
         if (object instanceof GridGeometry) {
             final var that = (GridGeometry) object;
-            if ((mode != ComparisonMode.STRICT || getClass().equals(object.getClass()))
+            if ((mode != ComparisonMode.STRICT || getClass() == object.getClass())
                     && Utilities.deepEquals(extent,    that.extent,    mode)
                     && Utilities.deepEquals(gridToCRS, that.gridToCRS, mode))
             {

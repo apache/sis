@@ -153,7 +153,7 @@ public abstract class DefaultFilterFactory<R,G,T> extends AbstractFactory implem
      */
     @SuppressWarnings("unchecked")
     public static <R> Optional<FilterFactory<R, Object, Object>> forResources(final Class<R> type) {
-        if (type.equals(Feature.class)) {
+        if (type == Feature.class) {
             return Optional.of((FilterFactory<R, Object, Object>) forFeatures());
         } else {
             return Optional.empty();

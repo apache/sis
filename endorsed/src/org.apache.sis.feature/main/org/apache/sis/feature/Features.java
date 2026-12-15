@@ -84,7 +84,7 @@ public final class Features {
              * We require a strict equality - not type.isAssignableFrom(actual) - because in
              * the latter case we could have (to be strict) to return a <? extends V> type.
              */
-            if (!valueClass.equals(actual)) {
+            if (valueClass != actual) {
                 throw new ClassCastException(Resources.format(
                         Resources.Keys.MismatchedValueClass_3,
                         type.getName(), valueClass, actual));
@@ -116,7 +116,7 @@ public final class Features {
              * We require a strict equality - not type.isAssignableFrom(actual) - because in
              * the latter case we could have (to be strict) to return a <? extends V> type.
              */
-            if (!valueClass.equals(actual)) {
+            if (valueClass != actual) {
                 throw new ClassCastException(Resources.format(
                         Resources.Keys.MismatchedValueClass_3,
                         attribute.getName(), valueClass, actual));

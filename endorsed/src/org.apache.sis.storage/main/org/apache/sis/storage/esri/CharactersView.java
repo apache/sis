@@ -105,8 +105,8 @@ final class CharactersView implements CharSequence {
      * @throws IOException if an error occurred while reading the header.
      * @throws DataStoreContentException if a duplicated key is found.
      */
-    final Map<String,String> readHeader() throws IOException, DataStoreContentException {
-        final Map<String,String> header = new HashMap<>();
+    final Map<String, String> readHeader() throws IOException, DataStoreContentException {
+        final var header = new HashMap<String, String>();
         for (;;) {
             String key = readToken();           // Never empty.
             final char c = key.charAt(0);

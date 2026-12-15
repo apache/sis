@@ -237,6 +237,11 @@ public class Messages extends IndexedResourceBundle {
         public static final short PropertyHiddenBy_2 = 28;
 
         /**
+         * Apache SIS is run with relaxed security restrictions, assuming a trusted environment.
+         */
+        public static final short TrustedEnvironment = 39;
+
+        /**
          * “{0}” is not the name of a known list of codes.
          */
         public static final short UnknownCodeList_1 = 33;

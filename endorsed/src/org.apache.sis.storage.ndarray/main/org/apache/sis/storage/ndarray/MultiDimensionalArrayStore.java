@@ -54,7 +54,17 @@ import org.apache.sis.util.internal.shared.Strings;
 
 
 /**
- * Base class of data stores for multi-dimensional arrays (netCDF, Zarr).
+ * Data stores for multi-dimensional arrays such as netCDF, <abbr>HDF5</abbr> or Zarr formats.
+ * This class supports storage formats that are self-describing containers of named and chunked
+ * <var>N</var>-dimensional arrays, organized in groups, with dimensions and attributes attached.
+ * Attributes are interpreted according the Climate and Forecast (<abbr>CF</abbr>) metadata conventions by default.
+ * The formats currently recognized by this class are:
+ *
+ * <ul>
+ *   <li>netCDF 3 (classic), both the 32-bits and 64-bits variants.</li>
+ *   <li>Formats or protocols supported by the <abbr>UCAR</abbr> netCDF library
+ *       if the subclass is {@link org.apache.sis.storage.netcdf.NetcdfStore}.</li>
+ * </ul>
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @version 1.8
@@ -96,7 +106,7 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
      * keeping open only the needed resource.
      *
      * @param  provider   the factory that created this {@code DataStore} instance, or {@code null} if unspecified.
-     * @param  connector  information about the storage (<abbr>URL</abbr>, <i>etc</i>).
+     * @param  connector  information about the storage (<abbr>URL</abbr>, stream, <i>etc</i>).
      * @throws DataStoreException if an error occurred while opening the data file.
      */
     @SuppressWarnings("this-escape")
@@ -104,14 +114,23 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
         super(provider, connector);
         location = connector.getStorageAs(URI.class);
         final Path path = connector.getStorageAs(Path.class);
-        try {
-            decoder = MultiDimensionalArrayStoreProvider.decoder(listeners, connector);
+        final Object storage = connector.getStorage();
+        if (storage instanceof Decoder) {
+            decoder = (Decoder) storage;
+            connector.closeAllExcept(storage);
+        } else try {
+            final Decoder.Factory factory = connector.getOption(Decoder.Factory.KEY);
+            if (factory != null) {
+                decoder = factory.create(connector, listeners);
+            } else {
+                decoder = DefaultArrayStoreProvider.decoder(connector, listeners);
+            }
         } catch (IOException | ArithmeticException e) {
             throw new DataStoreException(e);
         }
         if (decoder == null) {
             throw new UnsupportedStorageException(super.getLocale(), getFormatName(),
-                    connector.getStorage(), connector.getOption(OptionKey.OPEN_OPTIONS));
+                        storage, connector.getOption(OptionKey.OPEN_OPTIONS));
         }
         decoder.location = path;
         String id = Strings.trimOrNull(decoder.stringValue(CF.id));
@@ -126,10 +145,10 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
 
     /**
      * Returns the parameters used to open this data store.
-     * If non-null, the parameters are described by {@link DataStoreProvider#getOpenParameters()} and contains at
-     * least a parameter named {@value DataStoreProvider#LOCATION} with a {@link URI} value.
+     * If non-null, the parameters are described by {@link DataStoreProvider#getOpenParameters()}
+     * and contains at least a parameter named {@value DataStoreProvider#LOCATION} with an {@link URI} value.
      * This method may return an empty value if the storage input cannot be described by an <abbr>URI</abbr>
-     * (for example a data store reading directly from a {@link java.nio.channels.ReadableByteChannel}).
+     * (for example, a data store reading directly from a {@link java.nio.channels.ReadableByteChannel}).
      *
      * @return parameters used for opening this data store.
      */
@@ -139,14 +158,12 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
     }
 
     /**
-     * Returns the version number of the Climate and Forecast (CF) conventions used in the netCDF file.
-     * The use of CF convention is mandated by the OGC 11-165r2 standard
+     * Returns the version number of the Climate and Forecast (<abbr>CF</abbr>) conventions used in the data file.
+     * The use of <abbr>CF</abbr> convention is mandated by the <abbr>OGC</abbr> 11-165r2 standard for netCDF files
      * (<cite>CF-netCDF3 Data Model Extension standard</cite>).
      *
      * @return CF-convention version, or {@code null} if no information about CF convention has been found.
      * @throws DataStoreException if an error occurred while reading the data.
-     *
-     * @since SIS 0.8
      */
     public synchronized Version getConventionVersion() throws DataStoreException {
         for (final CharSequence value : CharSequences.split(decoder().stringValue(CF.Conventions), ',')) {
@@ -158,7 +175,7 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
     }
 
     /**
-     * Returns an identifier constructed from global attributes or the filename of the netCDF file.
+     * Returns an identifier constructed from global attributes or the filename of the data file.
      *
      * @return the identifier fetched from global attributes or the filename. May be absent.
      * @throws DataStoreException if an error occurred while fetching the identifier.
@@ -207,9 +224,9 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
     }
 
     /**
-     * Returns the resources (features or coverages) in this netCDF store.
+     * Returns the resources (features or coverages) in this multi-dimensional array store.
      *
-     * @return children resources that are components of this netCDF store.
+     * @return children resources that are components of this data store.
      * @throws DataStoreException if an error occurred while fetching the components.
      */
     @Override
@@ -233,8 +250,8 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
 
     /**
      * Registers a listener to notify when the specified kind of event occurs in this data store.
-     * The current implementation of this data store can emit only {@link WarningEvent}s;
-     * any listener specified for another kind of events will be ignored.
+     * The current implementation of this data store can emit only {@link WarningEvent}s.
+     * Any listener specified for another kind of events will be ignored.
      */
     @Override
     public <T extends StoreEvent> void addListener(Class<T> eventType, StoreListener<? super T> listener) {
@@ -245,7 +262,7 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
     }
 
     /**
-     * Closes this netCDF store and releases any underlying resources.
+     * Closes this data store and releases any underlying resources.
      * This method can be invoked asynchronously for interrupting a long reading process.
      *
      * @throws DataStoreException if an error occurred while closing the netCDF file.
@@ -288,11 +305,11 @@ public class MultiDimensionalArrayStore extends DataStore implements Aggregate {
      * @return format name specified by the provider, or a default value.
      */
     private String getFormatName() {
-        return (provider != null) ? provider.getShortName() : "ndarray";
+        return (provider != null) ? provider.getShortName() : DefaultArrayStoreProvider.NAME;
     }
 
     /**
-     * Returns a string representation of this netCDF store for debugging purpose.
+     * Returns a string representation of this data store for debugging purpose.
      * The content of the string returned by this method may change in any future SIS version.
      *
      * @return a string representation of this data store for debugging purpose.

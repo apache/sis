@@ -184,19 +184,19 @@ public final class DefaultRecordSchema implements RecordSchema, Serializable {
         /*
          * If a record type already exists for the given name, verify that it contains the same fields.
          */
-        final Iterator<Map.Entry<CharSequence,Class<?>>> it1 = fields.entrySet().iterator();
-        final Iterator<Map.Entry<MemberName,Type>> it2 = record.getFieldTypes().entrySet().iterator();
+        final Iterator<Map.Entry<CharSequence, Class<?>>> it1 = fields.entrySet().iterator();
+        final Iterator<Map.Entry<MemberName, Type>> it2 = record.getFieldTypes().entrySet().iterator();
         boolean hasNext;
         while ((hasNext = it1.hasNext()) == it2.hasNext()) {
             if (!hasNext) {
                 return record;                                          // Finished comparison successfully.
             }
-            final Map.Entry<CharSequence,Class<?>> e1 = it1.next();
-            final Map.Entry<MemberName,Type> e2 = it2.next();
+            final Map.Entry<CharSequence, Class<?>> e1 = it1.next();
+            final Map.Entry<MemberName, Type> e2 = it2.next();
             if (!e2.getKey().tip().toString().equals(e1.toString())) {
                 break;                                                  // Member names differ.
             }
-            if (!((AttributeType) e2.getValue()).getValueClass().equals(e1.getValue())) {
+            if (((AttributeType) e2.getValue()).getValueClass() != e1.getValue()) {
                 break;                                                  // Value classes differ.
             }
         }
@@ -271,6 +271,7 @@ public final class DefaultRecordSchema implements RecordSchema, Serializable {
     /**
      * Returns a hash code value for this {@code RecordType}.
      *
+     * @return an implementation-dependent hash code value.
      * @hidden
      */
     @Override
@@ -281,6 +282,7 @@ public final class DefaultRecordSchema implements RecordSchema, Serializable {
     /**
      * Returns a string representation of this schema for debugging purpose only.
      *
+     * @return debugging information.
      * @hidden
      */
     @Override

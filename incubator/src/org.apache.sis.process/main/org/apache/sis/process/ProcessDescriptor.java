@@ -40,7 +40,7 @@ import org.opengis.util.InternationalString;
  * </ul>
  * <p>
  * {@code ProcessDescriptor} implementations are declared as services for {@link java.util.ServiceLoader}
- * and can be found by name with {@link ProcessFinder}.
+ * or provided by a {@link ProcessRegistry}, and can be found by name with {@link ProcessFinder}.
  *
  * @author Johann Sorel (Geomatys)
  * @author Quentin Boileau (Geomatys)

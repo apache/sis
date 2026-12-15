@@ -2390,8 +2390,8 @@ public class GridExtent implements GridEnvelope, LenientComparable, Serializable
             final var other = (GridExtent) object;
             if (Arrays.equals(coordinates, other.coordinates)) {
                 switch (mode) {
-                    case STRICT:      if (!getClass().equals(object.getClass())) return false;  // else fallthrough
-                    case BY_CONTRACT: if (!Arrays.equals(types, other.types))    return false;  // else fallthrough
+                    case STRICT:      if (getClass() != object.getClass())    return false;  // else fallthrough
+                    case BY_CONTRACT: if (!Arrays.equals(types, other.types)) return false;  // else fallthrough
                     default:          return true;
                 }
             }

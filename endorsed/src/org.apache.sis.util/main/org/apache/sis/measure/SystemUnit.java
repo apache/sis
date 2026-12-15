@@ -46,6 +46,7 @@ import org.apache.sis.math.Fraction;
  *
  * @param <Q>  the kind of quantity to be measured using this units.
  */
+@SuppressWarnings("EqualsAndHashcode")
 final class SystemUnit<Q extends Quantity<Q>> extends AbstractUnit<Q> implements QuantityFactory<Q> {
     /**
      * For cross-version compatibility.
@@ -432,7 +433,7 @@ final class SystemUnit<Q extends Quantity<Q>> extends AbstractUnit<Q> implements
             if (existing != null) {
                 if (existing instanceof SystemUnit<?>) {
                     final SystemUnit<?> unit = (SystemUnit<?>) existing;
-                    if (quantity.equals(unit.quantity) && dimension.equals(unit.dimension)) {
+                    if (quantity == unit.quantity && dimension.equals(unit.dimension)) {
                         return (SystemUnit<Q>) unit;
                     }
                 }

@@ -832,7 +832,7 @@ public abstract class ComputedImage extends PlanarImage implements Disposable {
      * because those images have listeners that are attached to a specific instance.
      */
     final boolean equalsBase(final Object object) {
-        if (object != null && getClass().equals(object.getClass())) {
+        if (object != null && getClass() == object.getClass()) {
             final var other = (ComputedImage) object;
             return Arrays .equals(sources,     other.sources) &&
                    Objects.equals(destination, other.destination) &&

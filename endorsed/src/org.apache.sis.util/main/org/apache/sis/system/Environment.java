@@ -20,7 +20,11 @@ import java.io.Console;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.OutputStreamWriter;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import org.apache.sis.util.Workaround;
+import org.apache.sis.util.logging.Logging;
+import org.apache.sis.util.resources.Messages;
 import org.apache.sis.pending.jdk.JDK17;
 
 
@@ -36,6 +40,12 @@ public final class Environment {
      * @see org.apache.sis.setup.Configuration#isTrustedEnvironment()
      */
     public static final boolean isTrusted = Boolean.getBoolean("org.apache.sis.trustedEnvironment");
+    static {
+        if (isTrusted) {
+            final LogRecord warning = Messages.forLocale(null).createLogRecord(Level.CONFIG, Messages.Keys.TrustedEnvironment);
+            Logging.completeAndLog(SystemListener.LOGGER, org.apache.sis.setup.Configuration.class, "isTrustedEnvironment", warning);
+        }
+    }
 
     /**
      * Whether the use of the console writer should be avoided.

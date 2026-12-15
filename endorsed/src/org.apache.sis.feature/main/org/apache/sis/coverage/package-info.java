@@ -18,13 +18,13 @@
 
 /**
  * Functions that associates positions within a bounded space (its domain) to values (its range).
- * This package makes no assumption on the domain geometry; it is not necessarily a grid.
+ * This package makes no assumption on the domain geometry: the domain is not necessarily a grid.
  * For the most common case — a coverage backed by a regular grid (also called "raster") — see
- * {@link org.apache.sis.coverage.grid}.
+ * the {@link org.apache.sis.coverage.grid} package.
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Alexis Manin (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.0
  */
 package org.apache.sis.coverage;

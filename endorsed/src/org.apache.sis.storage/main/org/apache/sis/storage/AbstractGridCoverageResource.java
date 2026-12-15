@@ -36,6 +36,7 @@ import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.internal.shared.DirectPositionView;
 import org.apache.sis.referencing.operation.CoordinateOperationContext;
 import org.apache.sis.referencing.operation.matrix.MatrixSIS;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.DisjointExtentException;
@@ -70,7 +71,7 @@ import org.apache.sis.util.internal.shared.Constants;
  * </ul>
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.2
  */
 public abstract class AbstractGridCoverageResource extends AbstractResource implements GridCoverageResource {
@@ -214,13 +215,13 @@ public abstract class AbstractGridCoverageResource extends AbstractResource impl
      * @see DataStoreReferencingException
      * @see DataStoreContentException
      */
-    protected DataStoreException canNotRead(final String filename, final GridGeometry request, Throwable cause) {
+    protected DataStoreException canNotRead(final String filename, final Domain request, Throwable cause) {
         final int DOMAIN = 1, REFERENCING = 2, CONTENT = 3;
         int type = 0;               // One of above constants, with 0 for "none of above".
         Envelope bounds = null;
         if (cause instanceof DisjointExtentException) {
             type = DOMAIN;
-            if (request != null && request.isDefined(GridGeometry.ENVELOPE)) {
+            if (request instanceof GridGeometry && ((GridGeometry) request).isDefined(GridGeometry.ENVELOPE)) {
                 bounds = request.getEnvelope();
             }
         } else if (cause instanceof RuntimeException) {

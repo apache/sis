@@ -22,6 +22,8 @@ import java.net.URISyntaxException;
 import java.nio.file.FileSystemAlreadyExistsException;
 import java.nio.file.Path;
 import java.util.Map;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
@@ -144,6 +146,69 @@ public final class FileServiceTest extends TestCase {
 
         // Test FileSystem fetch by URI.
         assertSame(fs, service.getFileSystem(generatedURI));
+    }
+
+    /**
+     * Returns the session credentials that the S3 client of the given file system would use.
+     * This method does not connect to the server.
+     */
+    private static AwsSessionCredentials credentials(final ClientFileSystem fs) {
+        return assertInstanceOf(AwsSessionCredentials.class,
+                fs.client().serviceClientConfiguration().credentialsProvider().resolveIdentity().join());
+    }
+
+    /**
+     * Tests FileSystem creation with temporary credentials (session token).
+     *
+     * @throws URISyntaxException if the <abbr>URI</abbr> used for this test is invalid.
+     * @throws IOException if the tested method failed.
+     */
+    @Test
+    public void testNewFileSystemWithSessionToken() throws URISyntaxException, IOException {
+        final ClientFileSystem fs = newFileSystem(new URI("S3://accessKey@bucket/file"), true,
+                Map.of(FileService.AWS_REGION, ClientFileSystemTest.region(),
+                       FileService.AWS_SECRET_ACCESS_KEY, "secret",
+                       FileService.AWS_SESSION_TOKEN, "token"));
+
+        final AwsSessionCredentials c = credentials(fs);
+        assertEquals("accessKey", c.accessKeyId());
+        assertEquals("secret",    c.secretAccessKey());
+        assertEquals("token",     c.sessionToken());
+    }
+
+    /**
+     * Tests FileSystem creation with a custom credentials provider, without secret access key.
+     * The provider is invoked on each request, which simulates credentials refreshed after expiration.
+     *
+     * @throws URISyntaxException if the <abbr>URI</abbr> used for this test is invalid.
+     * @throws IOException if the tested method failed.
+     */
+    @Test
+    public void testNewFileSystemWithCredentialsProvider() throws URISyntaxException, IOException {
+        final int[] count = new int[1];
+        final AwsCredentialsProvider provider = () -> AwsSessionCredentials.create("key", "secret", "token" + (++count[0]));
+        final ClientFileSystem fs = newFileSystem(new URI("S3://accessKey@bucket/file"), true,
+                Map.of(FileService.AWS_REGION, ClientFileSystemTest.region(),
+                       FileService.AWS_CREDENTIALS_PROVIDER, provider));
+
+        assertEquals("token1", credentials(fs).sessionToken());
+        assertEquals("token2", credentials(fs).sessionToken());     // Refreshed credentials.
+    }
+
+    /**
+     * Tests FileSystem creation with the option disabling the validation of TLS certificates.
+     * This test only verifies that the S3 client can be built with that option.
+     *
+     * @throws URISyntaxException if the <abbr>URI</abbr> used for this test is invalid.
+     * @throws IOException if the tested method failed.
+     */
+    @Test
+    public void testNewFileSystemTrustAllCertificates() throws URISyntaxException, IOException {
+        final ClientFileSystem fs = newFileSystem(new URI("S3://accessKey@localhost:8443/bucket/file"), true,
+                Map.of(FileService.AWS_REGION, ClientFileSystemTest.region(),
+                       FileService.AWS_SECRET_ACCESS_KEY, "secret",
+                       FileService.TRUST_ALL_CERTIFICATES, Boolean.TRUE));
+        assertNotNull(fs.client());
     }
 
     /**

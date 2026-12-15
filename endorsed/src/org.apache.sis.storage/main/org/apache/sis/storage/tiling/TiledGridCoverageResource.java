@@ -36,6 +36,7 @@ import java.awt.image.RenderedImage;
 import java.awt.image.RasterFormatException;
 import org.opengis.util.GenericName;
 import org.opengis.util.NameFactory;
+import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridCoverage2D;
@@ -271,10 +272,10 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
      * then this method can modify the given {@code virtualTileSize} array in-place and return {@code true}.
      * The updated values will be used by the caller as the new virtual tile size.
      *
-     * <h4>Use cases</h4>
+     * <p><b>Use cases:</b>
      * {@code TiledGridCoverageResource} may want to read many tiles as if they were a single tile.
      * Such coalescing can be useful for avoiding that a read operation produces tiles that become
-     * too small after subsampling. In such case, virtual tile sizes are larger than real tile sizes.
+     * too small after subsampling. In such case, virtual tile sizes are larger than real tile sizes.</p>
      *
      * <p>Conversely, {@code TiledGridCoverageResource} may want to apply an artificial tiling on an untiled image,
      * or re-tile an image having unreasonably large tiles (with "unreasonable" defined by an arbitrary threshold).
@@ -282,13 +283,13 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
      * Note that this artificial tiling is applied only if the {@linkplain #getLoadingStrategy() loading strategy} is
      * {@link RasterLoadingStrategy#AT_GET_TILE_TIME} or, to a lesser extent, {@code AT_RENDER_TIME}.</p>
      *
-     * <h4>Note for implementers</h4>
+     * <p><b>Note for implementers:</b>
      * Except in untiled cases, {@link TiledGridCoverage} aligns the {@link GridExtent}s requested by users
      * on the boundaries of {@linkplain #getTileSize() real tiles}, not on the boundaries of virtual tiles.
      * Therefore, a subclass should return {@code true} for arbitrary virtual tile sizes only if that subclass
      * can read fractions of the areas covered by real tiles and assemble these areas in a single {@link Raster}.
      * If the subclass can assemble only whole real tiles, then this method should accept only virtual tile sizes
-     * that are multiple of the real tile size.
+     * that are multiple of the real tile size.</p>
      *
      * <p>This method is not invoked for the values returned by {@link #getTileSize()}.
      * It may not be invoked neither for untiled image.
@@ -314,11 +315,10 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
      * should return {@code false}. At the opposite, some implementations, such as <abbr>GDAL</abbr>,
      * accept only requests over the valid area, in which case this method should return {@code true}.
      *
-     * <h4>Suggested value</h4>
-     * The {@code suggested} argument is a value computed by the caller based on common usages.
+     * <p>The {@code suggested} argument is a value computed by the caller based on common usages.
      * The default implementation of {@link TiledGridCoverage} suggests {@code true}
      * if the read operation is inside a single big tile, or {@code false} otherwise.
-     * The default implementation of this method returns {@code suggested} unchanged.
+     * The default implementation of this method returns {@code suggested} unchanged.</p>
      *
      * <p>Note that even for subclasses that generally do not support the reading of truncated tiles,
      * it is often safe to return {@code true} for the last dimension (for example, <var>y</var> in a
@@ -374,11 +374,11 @@ public abstract class TiledGridCoverageResource extends AbstractGridCoverageReso
      * <em>may</em> compute the sample model for the specified bands, or return {@code null} for instructing the
      * caller to derive the sample model from {@code getSampleModel(null)}.</p>
      *
-     * <h4>Implementation note</h4>
+     * <p><b>Implementation note:</b>
      * The default implementation creates a sample model compatible with the {@linkplain #getColorModel(int[])
      * color model} if available, or otherwise defaults to a {@link BandedSampleModel} which stores samples as
      * floating point values. This is okay for prototyping, but it is recommended to override this method with
-     * a simple model that better matches the data. A simple implementation can be as below:
+     * a simple model that better matches the data. A simple implementation can be as below:</p>
      *
      * {@snippet lang="java" :
      *     private SampleModel sampleModel;
@@ -1200,10 +1200,9 @@ check:  if (dataType.isInteger()) {
      * The suggested virtual tile sizes are submitted to the {@link #supportsVirtualTileSize(long[])}
      * method and, if accepted, used by the {@link TiledGridCoverage} constructor.
      *
-     * <h4>Usage</h4>
-     * This method is invoked by the default implementation of {@link #read(GridGeometry, int...)}.
+     * <p>This method is invoked by the default implementation of {@link #read(GridGeometry, int...)}.
      * This method should generally not be invoked by user's code. It is rather for overriding in subclasses.
-     * The caller is responsible for holding the {@linkplain #getSynchronizationLock() synchronization lock}.
+     * The caller is responsible for holding the {@linkplain #getSynchronizationLock() synchronization lock}.</p>
      *
      * @param  domain  the domain argument specified by user in a call to {@code GridCoverageResource.read(…)}.
      * @param  range   the range  argument specified by user in a call to {@code GridCoverageResource.read(…)}.
@@ -1282,20 +1281,26 @@ check:  if (dataType.isInteger()) {
      * @see Subset#createCoverage()
      */
     @Override
-    public GridCoverage read(final GridGeometry domain, final int... ranges) throws DataStoreException {
+    public GridCoverage read(final Domain domain, final int... ranges) throws DataStoreException {
         TiledGridCoverageResource bestFit;
+        final GridGeometry subAOI;  // Subsampled area of interest.
+        if (domain == null || domain instanceof GridGeometry) {
+            subAOI = (GridGeometry) domain;
+        } else {
+            subAOI = getDomain().derive().subgrid(domain).build();
+        }
         synchronized (getSynchronizationLock()) {
             /*
              * Select the pyramid which fits bet the request (taking in account, for example, the CRS),
              * then select the highest pyramid level (overview) with a resolution equal or better than
              * the requested resolution.
              */
-            final Pyramid pyramid = choosePyramid(domain, ranges);
+            final Pyramid pyramid = choosePyramid(subAOI, ranges);
             if (pyramid == null || (bestFit = pyramid.representative()) == null) {
-                return readAtThisPyramidLevel(domain, ranges, null);
+                return readAtThisPyramidLevel(subAOI, ranges, null);
             }
             int level = 0;
-            final double[] request = bestFit.convertResolutionOf(domain);
+            final double[] request = bestFit.convertResolutionOf(subAOI);
             bestFit = null;
             if (request == null) {
                 final OptionalInt numberOfLevels = pyramid.numberOfLevels();
@@ -1318,7 +1323,7 @@ check:  if (dataType.isInteger()) {
                 }
             }
             if (bestFit == null || bestFit == this) {
-                return readAtThisPyramidLevel(domain, ranges, null);
+                return readAtThisPyramidLevel(subAOI, ranges, null);
             }
             bestFit.pyramidLevel = level;
             bestFit.xDimension = xDimension;
@@ -1326,7 +1331,7 @@ check:  if (dataType.isInteger()) {
             bestFit.loadingStrategy = loadingStrategy;
         }
         // Invoke outside the synchronization lock because the new lock may be different.
-        return bestFit.readAtThisPyramidLevel(domain, ranges, listeners);
+        return bestFit.readAtThisPyramidLevel(subAOI, ranges, listeners);
     }
 
     /**

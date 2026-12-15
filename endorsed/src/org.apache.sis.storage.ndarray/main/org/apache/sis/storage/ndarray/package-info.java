@@ -16,7 +16,7 @@
  */
 
 /**
- * Multi-dimensional array storage formats (netCDF and Zarr).
+ * Multi-dimensional array storage formats such as netCDF, <abbr>HDF5</abbr> and Zarr.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Quentin Bialota (Geomatys)

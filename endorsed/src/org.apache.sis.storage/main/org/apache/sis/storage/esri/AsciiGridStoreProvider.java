@@ -47,7 +47,7 @@ import org.apache.sis.storage.base.URIDataStoreProvider;
                resourceTypes = GridCoverageResource.class)
 public final class AsciiGridStoreProvider extends URIDataStoreProvider {
     /**
-     * The format names for ESRI ASCII grid files.
+     * The format name for <abbr>ESRI</abbr> <abbr>ASCII</abbr> grid files.
      */
     static final String NAME = "ASCII Grid";
 

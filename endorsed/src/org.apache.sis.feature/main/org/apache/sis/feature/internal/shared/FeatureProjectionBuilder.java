@@ -562,7 +562,7 @@ public final class FeatureProjectionBuilder extends FeatureTypeBuilder {
                              * We can be lenient for link operation, but must be strict for other operations.
                              * Example: a link to a geometry, but relaxing the `Polygon` type to `Geometry`.
                              */
-                            if (Features.getLinkTarget(property).isPresent() ? newType.isAssignableFrom(oldType) : newType.equals(oldType)) {
+                            if (Features.getLinkTarget(property).isPresent() ? newType.isAssignableFrom(oldType) : newType == oldType) {
                                 return true;
                             }
                             throw new UnconvertibleObjectException(Errors.forLocale(getLocale())
