@@ -111,6 +111,7 @@ final class ModularCompilation extends Conventions {
         final CompileOptions options = task.getOptions();
         options.setEncoding(ENCODING);      // The character encoding to be used when reading source files.
         options.setDeprecation(true);       // Whether to log details of usage of deprecated members or classes.
+        options.setDebug(false);            // Omit debugging information (Gradle passes the `-g:none` option to javac).
 
         final List<String> args = options.getCompilerArgs();
         args.add("--module-source-path");
