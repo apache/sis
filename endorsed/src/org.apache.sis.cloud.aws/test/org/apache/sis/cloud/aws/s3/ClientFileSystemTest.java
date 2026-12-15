@@ -63,7 +63,7 @@ public final class ClientFileSystemTest extends TestCase {
         } else {
             server = new Server(null);
         }
-        return new ClientFileSystem(fs, region(), server, null, null);
+        return new ClientFileSystem(fs, region(), server, null, null, false);
     }
 
     /**
