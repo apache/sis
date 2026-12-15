@@ -42,7 +42,9 @@ import org.opengis.referencing.crs.SingleCRS;
 import org.opengis.referencing.cs.CartesianCS;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.IdentifiedObjects;
+import org.apache.sis.referencing.cs.AxesConvention;
 import org.apache.sis.referencing.cs.CoordinateSystems;
+import org.apache.sis.referencing.crs.DefaultGeographicCRS;
 import org.apache.sis.referencing.operation.provider.TransverseMercator.Zoner;
 import org.apache.sis.referencing.internal.Resources;
 import org.apache.sis.referencing.internal.shared.GeodeticObjectBuilder;
@@ -59,7 +61,7 @@ import org.opengis.referencing.crs.GeodeticCRS;
 
 /**
  * Creates coordinate reference systems in the "{@code OGC}", "{@code CRS}" or {@code "AUTO(2)"} namespaces.
- * All namespaces recognized by this factory are defined by the Open Geospatial Consortium (OGC).
+ * All namespaces recognized by this factory are defined by the Open Geospatial Consortium (<abbr>OGC</abbr>).
  * Most codes map to one of the constants in the {@link CommonCRS} enumeration.
  *
  * <table class="sis">
@@ -104,6 +106,14 @@ import org.opengis.referencing.crs.GeodeticCRS;
  *     <td>{@linkplain org.apache.sis.referencing.cs.DefaultEllipsoidalCS Ellipsoidal}</td>
  *     <td>(east, north)</td>
  *     <td>degrees</td>
+ *   </tr><tr>
+ *     <td>CRS</td>
+ *     <td>84h</td>
+ *     <td>WGS84</td>
+ *     <td>{@linkplain org.apache.sis.referencing.crs.DefaultGeographicCRS Geographic}</td>
+ *     <td>{@linkplain org.apache.sis.referencing.cs.DefaultEllipsoidalCS Ellipsoidal}</td>
+ *     <td>(east, north, up)</td>
+ *     <td>degrees + metres</td>
  *   </tr><tr>
  *     <td>CRS</td>
  *     <td>88</td>
@@ -179,7 +189,7 @@ import org.opengis.referencing.crs.GeodeticCRS;
  *   </tr>
  * </table>
  *
- * <h2>Note on codes in CRS namespace</h2>
+ * <h2><abbr>CRS</abbr> authority codes in the {@code "CRS"} namespace</h2>
  * The format is usually "{@code CRS:}<var>n</var>" where <var>n</var> is a number like 27, 83 or 84.
  * However, this factory is lenient and allows the {@code CRS} part to be repeated as in {@code "CRS:CRS84"}.
  * It also accepts {@code "OGC"} as a synonymous of the {@code "CRS"} namespace.
@@ -187,7 +197,7 @@ import org.opengis.referencing.crs.GeodeticCRS;
  * <div class="note"><b>Examples:</b>
  * {@code "CRS:27"}, {@code "CRS:83"}, {@code "CRS:84"}, {@code "CRS:CRS84"}, {@code "OGC:CRS84"}.</div>
  *
- * <h2>Note on codes in AUTO(2) namespace</h2>
+ * <h2><abbr>CRS</abbr> authority codes in the {@code "AUTO"} and {@code "AUTO2"} namespaces</h2>
  * The format is usually "{@code AUTO2:}<var>n</var>,<var>factor</var>,<var>λ₀</var>,<var>φ₀</var>"
  * where <var>n</var> is a number between 42001 and 42005 inclusive, <var>factor</var> is a conversion
  * factor from the CRS units to metres (e.g. 0.3048 for a CRS with axes in feet) and (<var>λ₀</var>,<var>φ₀</var>)
@@ -209,7 +219,7 @@ import org.opengis.referencing.crs.GeodeticCRS;
  * switching to polar stereographic projections for high latitudes.</p>
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.5
+ * @version 1.8
  *
  * @see CommonCRS
  *
@@ -310,6 +320,9 @@ public class CommonAuthorityFactory extends GeodeticAuthorityFactory implements 
             final var parsed = new CommonAuthorityCode(code);
             code = parsed.localCode;
             code = parsed.isNumeric ? format(Integer.parseInt(code)) : format(code);
+            if (parsed.hasHeight) {
+                code += Constants.CRS_HEIGHT_SUFFIX;
+            }
         } catch (NoSuchAuthorityCodeException | NumberFormatException e) {
             Logging.ignorableException(LOGGER, CommonAuthorityFactory.class, "reformat", e);
             return null;
@@ -438,7 +451,7 @@ public class CommonAuthorityFactory extends GeodeticAuthorityFactory implements 
             try {
                 codeValue = Integer.parseInt(parsed.localCode);
             } catch (NumberFormatException exception) {
-                throw noSuchAuthorityCode(parsed.localCode, code, exception);
+                throw noSuchAuthorityCode(parsed.toString(), code, exception);
             }
             final int i = codeValue - FIRST_PROJECTION_CODE;
             if (i >= 0 && i < PROJECTION_NAMES.length) {
@@ -550,6 +563,9 @@ public class CommonAuthorityFactory extends GeodeticAuthorityFactory implements 
             case Constants.CRS27: crs = CommonCRS.NAD27; break;
             case Constants.CRS88: return CommonCRS.Vertical.NAVD88.crs();
             default: throw noSuchAuthorityCode(localCode, code, null);
+        }
+        if (parsed.hasHeight) {
+            return DefaultGeographicCRS.castOrCopy(crs.geographic3D()).forConvention(AxesConvention.RIGHT_HANDED);
         }
         return crs.normalizedGeographic();
     }

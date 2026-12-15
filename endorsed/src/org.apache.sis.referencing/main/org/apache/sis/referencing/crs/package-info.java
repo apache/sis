@@ -49,7 +49,7 @@
  *   </tr>
  * </table>
  *
- * <h2>Apache SIS extensions</h2>
+ * <h2>Apache <abbr>SIS</abbr> extensions to GeoAPI <abbr>CRS</abbr> package</h2>
  * Some SIS implementations provide additional methods that are not part of OGC/ISO specifications:
  *
  * <ul>
@@ -73,7 +73,7 @@
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Cédric Briançon (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 0.4
  */
 @XmlSchema(location = "http://schemas.opengis.net/gml/3.2.1/coordinateReferenceSystems.xsd",

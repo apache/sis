@@ -55,6 +55,7 @@ import static org.apache.sis.test.Assertions.assertSingletonAuthorityCode;
 import static org.apache.sis.referencing.Assertions.assertWktEqualsRegex;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import org.opengis.metadata.Identifier;
 import static org.opengis.test.Assertions.assertAxisDirectionsEqual;
 
 
@@ -175,7 +176,8 @@ public final class CommonAuthorityFactoryTest extends TestCase {
     }
 
     /**
-     * Tests {@link CommonAuthorityFactory#createGeographicCRS(String)} with the {@code "CRS:84"} code.
+     * Tests {@link CommonAuthorityFactory#createGeographicCRS(String)}
+     * with the {@code "CRS:84"} code and its variants.
      *
      * @throws FactoryException if an error occurred while creating a CRS.
      */
@@ -190,10 +192,31 @@ public final class CommonAuthorityFactoryTest extends TestCase {
         assertSame   (crs,  factory.createGeographicCRS("OGC:CRS84"));
         assertNotSame(crs,  factory.createGeographicCRS("CRS:83"));
         assertAxisDirectionsEqual(crs.getCoordinateSystem(), AxisDirection.EAST, AxisDirection.NORTH);
+        Identifier id = assertSingleton(crs.getIdentifiers());
+        assertEquals("CRS", id.getCodeSpace());
+        assertEquals("84",  id.getCode());
     }
 
     /**
-     * Tests {@link CommonAuthorityFactory#createGeographicCRS(String)} with the {@code "CRS:83"} code.
+     * Tests {@link CommonAuthorityFactory#createGeographicCRS(String)}
+     * with the {@code "CRS:84h"} code and its variants.
+     *
+     * @throws FactoryException if an error occurred while creating a CRS.
+     */
+    @Test
+    public void testCRS84h() throws FactoryException {
+        GeographicCRS crs = factory.createGeographicCRS("CRS:84h");
+        assertSame   (crs,  factory.createGeographicCRS("84h"));
+        assertSame   (crs,  factory.createGeographicCRS("CRS84h"));
+        assertAxisDirectionsEqual(crs.getCoordinateSystem(), AxisDirection.EAST, AxisDirection.NORTH, AxisDirection.UP);
+        Identifier id = assertSingleton(crs.getIdentifiers());
+        assertEquals("CRS", id.getCodeSpace());
+        assertEquals("84h", id.getCode());
+    }
+
+    /**
+     * Tests {@link CommonAuthorityFactory#createGeographicCRS(String)}
+     * with the {@code "CRS:83"} code and its variants.
      *
      * @throws FactoryException if an error occurred while creating a CRS.
      */
@@ -206,10 +229,14 @@ public final class CommonAuthorityFactoryTest extends TestCase {
         assertNotSame(crs,  factory.createGeographicCRS("CRS:84"));
         assertNotDeepEquals(CommonCRS.WGS84.normalizedGeographic(), crs);
         assertAxisDirectionsEqual(crs.getCoordinateSystem(), AxisDirection.EAST, AxisDirection.NORTH);
+        Identifier id = assertSingleton(crs.getIdentifiers());
+        assertEquals("CRS", id.getCodeSpace());
+        assertEquals("83",  id.getCode());
     }
 
     /**
-     * Tests {@link CommonAuthorityFactory#createVerticalCRS(String)} with the {@code "CRS:88"} code.
+     * Tests {@link CommonAuthorityFactory#createVerticalCRS(String)}
+     * with the {@code "CRS:88"} code and its variants.
      *
      * @throws FactoryException if an error occurred while creating a CRS.
      */
@@ -223,7 +250,8 @@ public final class CommonAuthorityFactoryTest extends TestCase {
     }
 
     /**
-     * Tests {@link CommonAuthorityFactory#createEngineeringCRS(String)} with the {@code "CRS:1"} code.
+     * Tests {@link CommonAuthorityFactory#createEngineeringCRS(String)}
+     * with the {@code "CRS:1"} code and its variants.
      *
      * @throws FactoryException if an error occurred while creating a CRS.
      */

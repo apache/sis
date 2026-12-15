@@ -327,7 +327,7 @@ public class AbstractCRS extends AbstractReferenceSystem implements CoordinateRe
     }
 
     /**
-     * Sets the <abbr>CRS</abbr>  for the given axes convention.
+     * Sets the <abbr>CRS</abbr> for the given axes convention.
      *
      * @param  crs  the <abbr>CRS</abbr> to cache.
      * @return the cached CRS. May be different than the given {@code crs} if an existing instance has been found.

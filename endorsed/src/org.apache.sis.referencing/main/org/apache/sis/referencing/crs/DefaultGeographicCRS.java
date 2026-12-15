@@ -43,6 +43,7 @@ import static org.apache.sis.util.internal.shared.Constants.EPSG;
 import static org.apache.sis.util.internal.shared.Constants.CRS27;
 import static org.apache.sis.util.internal.shared.Constants.CRS83;
 import static org.apache.sis.util.internal.shared.Constants.CRS84;
+import static org.apache.sis.util.internal.shared.Constants.CRS_HEIGHT_SUFFIX;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.referencing.datum.DatumEnsemble;
@@ -60,7 +61,6 @@ import org.opengis.metadata.Identifier;
  *   {@linkplain org.apache.sis.referencing.cs.DefaultEllipsoidalCS Ellipsoidal}.
  * </p>
  *
- * <h2>Creating new geographic CRS instances</h2>
  * New instances can be created either directly by specifying all information to a factory method (choices 3
  * and 4 below), or indirectly by specifying the identifier of an entry in a database (choices 1 and 2 below).
  * Choice 1 in the following list is the easiest but most restrictive way to get a geographic CRS.
@@ -91,7 +91,7 @@ import org.opengis.metadata.Identifier;
  * in the javadoc, this condition holds if all components were created using only SIS factories and static constants.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see org.apache.sis.referencing.factory.GeodeticAuthorityFactory#createGeographicCRS(String)
  *
@@ -103,12 +103,13 @@ public class DefaultGeographicCRS extends DefaultGeodeticCRS implements Geograph
      * Some codes in the EPSG namespace, in ascending order.
      * Used for mapping to {@link #CRS_CODES}.
      */
-    private static final short[] EPSG_CODES = {4267, 4269, 4326};
+    private static final short[] EPSG_CODES = {4267, 4269, 4326, 4979};
 
     /**
      * Codes in the CRS namespace for each code listed in the {@link #EPSG_CODES} list.
+     * If the CRS is three-dimensional, the {@code 'h'} suffix must be appended to the number.
      */
-    private static final byte[] CRS_CODES = {CRS27, CRS83, CRS84};
+    private static final byte[] CRS_CODES = {CRS27, CRS83, CRS84, CRS84};
 
     /**
      * Serial number for inter-operability with different versions.
@@ -321,8 +322,8 @@ public class DefaultGeographicCRS extends DefaultGeodeticCRS implements Geograph
      * Returns a coordinate reference system of the same type as this CRS but with different axes.
      *
      * <h4>Special case</h4>
-     * If the first axis is the longitude in the [-180 … +180]° range and the identifier is EPSG:4267,
-     * EPSG:4269 or EPSG:4326, then this method magically add the CRS:27, CRS:83 or CRS:84 identifier.
+     * If the first axis is the longitude in the [-180 … +180]° range and the identifier is EPSG:4267, EPSG:4269,
+     * EPSG:4326 or EPSG:4979, then this method magically adds the CRS:27, CRS:83, CRS:84 or CRS:84h identifier.
      * Without this special case, the normal behavior would be no identifier. The expected behavior is
      * that {@code CommonCRS.WGS84.normalizedGeographic()} returns a CRS having the "CRS:84" identifier.
      *
@@ -340,7 +341,11 @@ public class DefaultGeographicCRS extends DefaultGeodeticCRS implements Geograph
                 if (EPSG.equals(identifier.getCodeSpace())) try {
                     final int i = Arrays.binarySearch(EPSG_CODES, Short.parseShort(identifier.getCode()));
                     if (i >= 0) {
-                        id = new ImmutableIdentifier(Citations.WMS, CRS, Short.toString(CRS_CODES[i]));
+                        String code = Short.toString(CRS_CODES[i]);
+                        if (cs.getDimension() > 2) {
+                            code += CRS_HEIGHT_SUFFIX;
+                        }
+                        id = new ImmutableIdentifier(Citations.WMS, CRS, code);
                         break;
                     }
                 } catch (NumberFormatException e) {
