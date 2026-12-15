@@ -20,7 +20,7 @@
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Quentin Bialota (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.2
  */
 module org.apache.sis.cloud.aws {
@@ -29,7 +29,6 @@ module org.apache.sis.cloud.aws {
     requires software.amazon.awssdk.regions;
     requires software.amazon.awssdk.services.s3;
     requires software.amazon.awssdk.http;
-    requires jdk.net;  // Needed by AWS.
 
     requires transitive org.apache.sis.util;
     requires org.apache.sis.storage;

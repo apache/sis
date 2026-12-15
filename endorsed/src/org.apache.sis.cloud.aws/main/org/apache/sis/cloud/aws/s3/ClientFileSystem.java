@@ -90,17 +90,21 @@ final class ClientFileSystem extends FileSystem {
     /**
      * Creates a new file system with the specified credential.
      *
-     * @param  provider   the provider creating this file system.
-     * @param  region     the AWS region, or {@code null} for default.
-     * @param  server     the host, port, access key and whether the protocol is secure.
+     * @param  provider     the provider creating this file system.
+     * @param  region       the <abbr>AWS</abbr> region, or {@code null} for default.
+     * @param  server       the host, port, access key and whether the protocol is secure.
      * @param  credentials  the credentials provider, or {@code null} for the <abbr>AWS</abbr> <abbr>SDK</abbr> default.
-     * @param  separator  the separator in paths, or {@code null} for the default value.
+     * @param  separator    the separator in paths, or {@code null} for the default value.
      * @param  trustAllCertificates  whether to disable the validation of <abbr>TLS</abbr> certificates (for tests only).
      * @throws URISyntaxException if the server is self-hosted by the <abbr>URI</abbr> is invalid.
      */
-    ClientFileSystem(final FileService provider, final Region region, final Server server,
-                     final AwsCredentialsProvider credentials, String separator,
-                     final boolean trustAllCertificates) throws URISyntaxException
+    ClientFileSystem(final FileService provider,
+                     final Region region,
+                     final Server server,
+                     final AwsCredentialsProvider credentials,
+                           String separator,
+                     final boolean trustAllCertificates)
+            throws URISyntaxException
     {
         // Verify argument validity before to start building the S3 client.
         final boolean selfHosted = (server.host != null);
@@ -139,13 +143,15 @@ final class ClientFileSystem extends FileSystem {
         if (trustAllCertificates) {
             /*
              * Use the same HTTP client implementation as the one that AWS SDK would select by default,
-             * but with the option for disabling certificate validation.
+             * but with the option for disabling certificate validation. If the service is not found, do nothing.
              */
-            final SdkHttpClient.Builder<?> http = ServiceLoader.load(SdkHttpService.class)
-                    .findFirst().orElseThrow().createHttpClientBuilder();
-            final AttributeMap trustAll = AttributeMap.builder()
-                    .put(SdkHttpConfigurationOption.TRUST_ALL_CERTIFICATES, Boolean.TRUE).build();
-            builder = builder.httpClientBuilder((defaults) -> http.buildWithDefaults(trustAll.merge(defaults)));
+            for (SdkHttpService s : ServiceLoader.load(SdkHttpService.class)) {
+                SdkHttpClient.Builder<?> http = s.createHttpClientBuilder();
+                final AttributeMap trustAll = AttributeMap.builder()
+                        .put(SdkHttpConfigurationOption.TRUST_ALL_CERTIFICATES, Boolean.TRUE).build();
+                builder = builder.httpClientBuilder((defaults) -> http.buildWithDefaults(trustAll.merge(defaults)));
+                break;
+            }
         }
         client = builder.build();
     }

@@ -21,6 +21,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 import javax.sql.DataSource;
 import java.sql.SQLException;
 import org.apache.sis.system.Shutdown;
@@ -56,7 +57,7 @@ import org.apache.sis.util.internal.shared.MetadataServices;
  * </ul>
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.0
  */
 public final class Configuration {
@@ -89,16 +90,20 @@ public final class Configuration {
      * <ul>
      *   <li>Disable all accesses to external <abbr>DTD</abbr>s and external Entity References
      *       when reading <abbr>XML</abbr> documents.</li>
-     *   <li>Follow {@code xlink:href} only if it is an <abbr>XML</abbr> fragment or if the referenced file is in
-     *       the same directory or in a sub-directory of the <abbr>GML</abbr> file containing the reference.</li>
-     *   <li>Open file referenced in coordinate operation only if the parameter is a datum shift grid file
+     *   <li>Accept to follow {@code xlink:href} only if it is an <abbr>XML</abbr> fragment or if the referenced file
+     *       is in the same directory or in a sub-directory of the <abbr>GML</abbr> file containing the reference.</li>
+     *   <li>Accept to open file referenced in coordinate operation only if the parameter is a datum shift grid file
      *       and the file is in the {@code $SIS_DATA/DatumChanges} directory, or (for any parameter) if the
      *       file is in the same directory or in a sub-directory of
      *       <abbr>JSON</abbr>, <abbr>GML</abbr> or <abbr>WKT</abbr> file containing the parameter value.</li>
+     *   <li>Accept to connect to Amazon S3 storage only if the <abbr>TLS</abbr> certificate is valid.</li>
      * </ul>
      *
-     * If the {@systemProperty org.apache.sis.trustedEnvironment} is set to {@code true},
-     * the above listed restrictions are ignored.
+     * If the {@systemProperty org.apache.sis.trustedEnvironment} system property is set to {@code true},
+     * the above listed restrictions are ignored. <b>This is generally not recommended</b>,
+     * but is occasionally convenient for testing purposes with a self-hosted server using a self-signed certificate.
+     * If {@code true}, a message will be logged at {@link Level#CONFIG} before an operation is executed with relaxed
+     * security restrictions.
      *
      * @return whether the default security restrictions are relaxed.
      *
@@ -106,6 +111,7 @@ public final class Configuration {
      * @see javax.xml.XMLConstants#FEATURE_SECURE_PROCESSING
      * @see org.apache.sis.xml.ReferenceResolver#DEFAULT
      * @see org.apache.sis.referencing.operation.transform.MathTransformBuilder#getAccessControl()
+     * @see org.apache.sis.cloud.aws.s3.FileService#TRUST_ALL_CERTIFICATES
      *
      * @since SIS 1.7
      */

@@ -46,6 +46,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.spi.FileSystemProvider;
 import java.nio.channels.SeekableByteChannel;
+import java.util.function.Supplier;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
@@ -59,6 +60,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
+import org.apache.sis.setup.Configuration;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.resources.Errors;
@@ -85,7 +87,7 @@ import org.apache.sis.util.internal.shared.Strings;
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Quentin Bialota (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.2
  */
 public class FileService extends FileSystemProvider {
@@ -127,7 +129,7 @@ public class FileService extends FileSystemProvider {
      * </ul>
      *
      * @see #newFileSystem(URI, Map)
-     * @since SIS 1.7
+     * @since SIS 1.8
      */
     public static final String AWS_SESSION_TOKEN = "aws.sessionToken";
 
@@ -142,7 +144,7 @@ public class FileService extends FileSystemProvider {
      * identifier of the file system.
      *
      * @see #newFileSystem(URI, Map)
-     * @since SIS 1.7
+     * @since SIS 1.8
      */
     public static final String AWS_CREDENTIALS_PROVIDER = "aws.credentialsProvider";
 
@@ -201,14 +203,16 @@ public class FileService extends FileSystemProvider {
 
     /**
      * The property for disabling the validation of <abbr>TLS</abbr> certificates (optional).
-     * Values shall be instances of {@link Boolean}. The default value is {@code false}.
+     * Values shall be instances of {@link Boolean}.
+     * The default value is {@link Configuration#isTrustedEnvironment()}.
      * If {@code true}, the client accepts any certificate, including self-signed or expired ones.
      *
-     * <p><b>Warning:</b> this option makes the connection vulnerable to man-in-the-middle attacks.
+     * <p><b>Warning:</b> a value of {@code true} makes the connection vulnerable to man-in-the-middle attacks.
      * It should be used only for tests, for example with a self-hosted server using a self-signed certificate.</p>
      *
      * @see #newFileSystem(URI, Map)
-     * @since SIS 1.7
+     * @see Configuration#isTrustedEnvironment()
+     * @since SIS 1.8
      */
     public static final String TRUST_ALL_CERTIFICATES = "trustAllCertificates";
 
@@ -278,7 +282,7 @@ public class FileService extends FileSystemProvider {
      *   <li>{@value #HOST_URL} with {@link String} value.</li>
      *   <li>{@value #PORT} with {@link Integer} value.</li>
      *   <li>{@value #IS_HTTPS} with {@link Boolean} value.</li>
-     *   <li>{@value #TRUST_ALL_CERTIFICATES} with {@link Boolean} value (for tests only).</li>
+     *   <li>{@value #TRUST_ALL_CERTIFICATES} with {@link Boolean} value ({@code true} for tests only).</li>
      * </ul>
      *
      * <p>The <abbr>URI</abbr> can be of the form {@code "s3://accessKey@bucket/file"} (<abbr>AWS</abbr> S3)
@@ -296,33 +300,35 @@ public class FileService extends FileSystemProvider {
     @Override
     public FileSystem newFileSystem(final URI uri, final Map<String,?> properties) throws IOException {
         final String accessKey = getAccessKey(uri);
-        if (accessKey == null) {
-            throw new IllegalArgumentException(Resources.format(Resources.Keys.MissingAccessKey_2, 0, uri));
+        final AwsCredentialsProvider credentialsProvider =
+                property(properties, AWS_CREDENTIALS_PROVIDER, AwsCredentialsProvider.class, null, () -> {
+                    if (accessKey != null) {
+                        final String secret = Containers.property(properties, AWS_SECRET_ACCESS_KEY, String.class);
+                        if (secret != null) {
+                            final String token = Containers.property(properties, AWS_SESSION_TOKEN, String.class);
+                            return StaticCredentialsProvider.create((token != null)
+                                    ? AwsSessionCredentials.create(accessKey, secret, token)
+                                    : AwsBasicCredentials.create(accessKey, secret));
+                        }
+                    }
+                    return null;
+                });
+        if (accessKey == null || credentialsProvider == null) {
+            final int key = (accessKey == null) ? 0 : 1;   // 0 = public key; 1 = secret key.
+            throw new IllegalArgumentException(Resources.format(Resources.Keys.MissingAccessKey_2, key, uri));
         }
-        AwsCredentialsProvider credentialsProvider = Containers.property(properties, AWS_CREDENTIALS_PROVIDER,
-                AwsCredentialsProvider.class);
-        if (credentialsProvider == null) {
-            final String secret = Containers.property(properties, AWS_SECRET_ACCESS_KEY, String.class);
-            if (secret == null) {
-                throw new IllegalArgumentException(Resources.format(Resources.Keys.MissingAccessKey_2, 1, uri));
-            }
-            final String token = Containers.property(properties, AWS_SESSION_TOKEN, String.class);
-            credentialsProvider = StaticCredentialsProvider.create((token != null)
-                    ? AwsSessionCredentials.create(accessKey, secret, token)
-                    : AwsBasicCredentials.create(accessKey, secret));
-        }
-        final AwsCredentialsProvider provider = credentialsProvider;
         final String  separator = Containers.property(properties, SEPARATOR, String.class);
-        final boolean trustAll  = property(properties, TRUST_ALL_CERTIFICATES, Boolean.class, Boolean.FALSE, Strings::parseBoolean);
-        final Region  region    = property(properties, AWS_REGION, Region.class, null, Region::of);
+        final Region  region    = property(properties, AWS_REGION, Region.class, Region::of, null);
+        final boolean trustAll  = property(properties, TRUST_ALL_CERTIFICATES, Boolean.class, Strings::parseBoolean,
+                                        () -> Configuration.current().isTrustedEnvironment());
         /*
          * Host and port number specified in the property map have precedence over the URI.
          * If these information were not found anywhere, the AWS SDK will fetch them itself.
          */
         final var server = new Server(accessKey,
                 Containers.property(properties, HOST_URL, String.class),
-                property(properties, PORT, Integer.class, Server.NO_PORT, Integer::valueOf),
-                property(properties, IS_HTTPS, Boolean.class, Server.DEFAULT_IS_HTTPS, Strings::parseBoolean),
+                property(properties, PORT, Integer.class, Integer::valueOf, () -> Server.NO_PORT),
+                property(properties, IS_HTTPS, Boolean.class, Strings::parseBoolean, () -> Server.DEFAULT_IS_HTTPS),
                 uri);
         /*
          * The following class is for checking if a `ClientFileSystem` exists before to create one,
@@ -338,7 +344,7 @@ public class FileService extends FileSystemProvider {
             public ClientFileSystem apply(final Server key) {
                 invoked = true;
                 try {
-                    return new ClientFileSystem(FileService.this, region, key, provider, separator, trustAll);
+                    return new ClientFileSystem(FileService.this, region, key, credentialsProvider, separator, trustAll);
                 } catch (URISyntaxException e) {
                     exception = e;
                     return null;
@@ -365,19 +371,22 @@ public class FileService extends FileSystemProvider {
      * @param  properties    map from which to get a property value.
      * @param  key           key of the property to get.
      * @param  type          type of the property to get.
-     * @param  defaultValue  default value if the key is not associated with a non-null value.
-     * @param  parser        function to invoke for converting a text to a value.
+     * @param  parser        function to invoke for converting a text to a value, or {@code null} if none.
+     * @param  defaultValue  supplier of default value if the key is not associated with a non-null value.
      * @return the property value for the given key cast to the given type, or {@code defaultValue} if none.
      * @throws IllegalArgumentException if the value is not of the expected type.
      */
-    private static <T> T property(final Map<String,?> properties, final String key,
-                                  final Class<T> type, final T defaultValue,
-                                  final Function<String, T> parser)
+    private static <T> T property(
+            final Map<String, ?>      properties,
+            final String              key,
+            final Class<T>            type,
+            final Function<String, T> parser,
+            final Supplier<T>         defaultValue)
     {
         final Object value = properties.get(key);
         if (value == null) {
-            return defaultValue;
-        } else if (value instanceof CharSequence) {
+            return (defaultValue != null) ? defaultValue.get() : null;
+        } else if (parser != null && value instanceof CharSequence) {
             T c = parser.apply((String) value);
             if (c != null) return c;
         }

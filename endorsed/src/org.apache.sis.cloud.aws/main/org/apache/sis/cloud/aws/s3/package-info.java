@@ -19,8 +19,9 @@
 /**
  * Java <abbr>NIO</abbr> wrappers for Amazon Simple Storage Service (S3).
  * The wrapped framework is <abbr>AWS</abbr> <abbr>SDK</abbr> version 2.
+ * All classes provided by this package are safe of usage in multi-threading environment.
  *
- * <h2><abbr>URL</abbr> syntax</h2>
+ * <h2><abbr>URL</abbr> syntax for S3 protocol</h2>
  * The S3 storage mechanism is similar to a {@code java.util.Map}:
  * a set of key-value pairs where the keys have no particular meaning for S3.
  * However, Apache <abbr>SIS</abbr> interprets the key names in a way similar to file paths.
@@ -50,12 +51,9 @@
  *   <li>{@code "file"} (relative path)</li>
  * </ul>
  *
- * <h2>Thread safety</h2>
- * All classes provided by this package are safe of usage in multi-threading environment.
- *
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Quentin Bialota (Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see <a href="https://sdk.amazonaws.com/java/api/latest/index.html">AWS SDK for Java</a>
  *
