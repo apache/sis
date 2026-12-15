@@ -18,6 +18,7 @@ package org.apache.sis.storage.coverage;
 
 import org.apache.sis.storage.BandedCoverageResource;
 
+
 /**
  *
  * @author Johann Sorel (Geomatys)

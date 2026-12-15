@@ -19,10 +19,12 @@ package org.apache.sis.storage;
 import java.util.List;
 import java.util.Objects;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
-import org.opengis.referencing.gazetteer.ReferenceSystemUsingIdentifiers;
 import org.apache.sis.coverage.Domain;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.BandedCoverage;
+
+// Specific to the geoapi-3.1 and geoapi-4.0 branches:
+import org.opengis.referencing.gazetteer.ReferenceSystemUsingIdentifiers;
 
 
 /**
