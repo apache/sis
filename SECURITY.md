@@ -1,8 +1,8 @@
 # Security Policy
 
 Apache SIS does not store credentials (user logins or passwords).
-JDBC URLs for connecting to databases or paths to opened data files
-may appear in log records or (if the JavaFX application is used) in Java preferences.
+JDBC URLs for connecting to databases or paths to opened data files may appear in log records
+or (if the JavaFX application is used) may be stored in Java user's preferences.
 Therefore, it is recommended to never put sensitive passwords in JDBC URL.
 
 Prerequisites for running Apache SIS safely are listed below.
@@ -16,8 +16,16 @@ Instead, `DataSource`, JNDI or web application containers
 
 If Apache SIS is connected to a MySQL or MariaDB database,
 the [SQL mode](https://mariadb.com/docs/server/server-management/variables-and-modes/sql_mode)
-should contain `NO_BACKSLASH_ESCAPES` if order to avoid a risk of SQL injection.
+should contain `NO_BACKSLASH_ESCAPES` in order to avoid a risk of SQL injection.
 No particular setting is needed for PostgreSQL, DuckDB, HSQL, H2 or Derby databases.
+
+
+## Risks
+
+Geospatial data can be very large.
+While Apache SIS can [handle rasters bigger than memory](https://sis.apache.org/howto/rasters_bigger_than_memory.html)
+with deferred tile loading, and while Apache SIS has some safeguards against malformed binary data files causing large
+array allocations, users should be aware that `OutOfMemoryError` may still happen.
 
 
 ## Guarantees
