@@ -36,5 +36,8 @@
  * @see <a href="https://registry.khronos.org/ANARI/">ANARI specification</a>
  */
 module org.apache.sis.anari {
+    requires java.logging;
+
     exports org.apache.sis.anari;
+    exports org.apache.sis.anari.api;
 }

@@ -18,6 +18,7 @@
 /**
  * Binding of the <abbr>ANARI</abbr> C <abbr>API</abbr> using the {@link java.lang.foreign} package.
  * Each function of the native library is exposed as a method of {@link org.apache.sis.anari.Anari}.
+ * See {@link org.apache.sis.anari.api} for an object oriented view of the same functions.
  *
  * @author Johann Sorel
  *
