@@ -1078,6 +1078,7 @@ public final class GeometryProcessor {
             case TRIANGLES :
             case TRIANGLE_FAN :
             case TRIANGLE_STRIP :
+            case QUADS :                // Visited as triangles.
             default : type = MeshPrimitive.Type.TRIANGLES; break;
         }
         final MeshPrimitive sep = MeshPrimitive.create(type);

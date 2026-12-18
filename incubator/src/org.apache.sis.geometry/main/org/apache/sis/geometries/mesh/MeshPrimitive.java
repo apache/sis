@@ -49,6 +49,8 @@ import static org.apache.sis.geometries.DataPointsType.ATT_WEIGHTS;
 import org.apache.sis.geometries.curve.LineString;
 import org.apache.sis.geometries.internal.shared.ArrayDataPoints;
 import org.apache.sis.geometries.internal.shared.Vertex;
+import org.apache.sis.geometries.surface.Polygon;
+import org.apache.sis.geometries.surface.PolyhedralSurface;
 import org.apache.sis.geometries.surface.TIN;
 import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.geometry.GeneralEnvelope;
@@ -93,7 +95,16 @@ public sealed interface MeshPrimitive extends Geometry
         LINE_STRIP,
         TRIANGLES,
         TRIANGLE_FAN,
-        TRIANGLE_STRIP;
+        TRIANGLE_STRIP,
+        /**
+         * One quadrilateral per group of four vertices, in the order of their ring.
+         * Quadrilaterals were removed from core OpenGL, but ray tracers such as ANARI devices render them natively.
+         * Algorithms working on triangles split each quadrilateral (v₀, v₁, v₂, v₃)
+         * in the triangles (v₀, v₁, v₂) and (v₀, v₂, v₃).
+         *
+         * @see "ANARI 1.0 specification, quad geometry"
+         */
+        QUADS;
     }
 
     public static MeshPrimitive create(Type type) {
@@ -105,6 +116,7 @@ public sealed interface MeshPrimitive extends Geometry
             case TRIANGLES: return new Triangles();
             case TRIANGLE_FAN: return new TriangleFan();
             case TRIANGLE_STRIP: return new TriangleStrip();
+            case QUADS: return new Quads();
             default: throw new IllegalArgumentException("Unknown type " + type);
         }
     }
@@ -118,6 +130,7 @@ public sealed interface MeshPrimitive extends Geometry
             case TRIANGLES: return new Triangles(dataPoints);
             case TRIANGLE_FAN: return new TriangleFan(dataPoints);
             case TRIANGLE_STRIP: return new TriangleStrip(dataPoints);
+            case QUADS: return new Quads(dataPoints);
             default: throw new IllegalArgumentException("Unknown type " + type);
         }
     }
@@ -290,6 +303,11 @@ public sealed interface MeshPrimitive extends Geometry
      * where it is used.
      * This method should not be used if vertices are shared by multiple
      * triangles or it will cause visual glitches.
+     *
+     * <ul>
+     *   <li>Only {@link Type#TRIANGLES} and {@link Type#QUADS} primitives are supported,
+     *       other primitives are left unchanged.</li>
+     * </ul>
      */
     void computeFaceNormals();
 
@@ -333,7 +351,8 @@ public sealed interface MeshPrimitive extends Geometry
                     LineStrip,
                     Triangles,
                     TriangleFan,
-                    TriangleStrip
+                    TriangleStrip,
+                    Quads
     {
 
         /**
@@ -727,6 +746,10 @@ public sealed interface MeshPrimitive extends Geometry
                 case TRIANGLE_STRIP :
                     if (nbEntries < 3) throw new IllegalArgumentException("Triangle strip index range should have a length of at least three");
                     break;
+                case QUADS :
+                    if (nbEntries < 4) throw new IllegalArgumentException("Quads index range should have a length of at least four");
+                    if ((nbEntries % 4) != 0) throw new IllegalArgumentException("Quads index range must be a factor of 4");
+                    break;
                 default : //do nothing
                     break;
             }
@@ -798,7 +821,7 @@ public sealed interface MeshPrimitive extends Geometry
          */
         @Override
         public void computeFaceNormals() {
-            if (Type.TRIANGLES.equals(type)) {
+            if (type == Type.TRIANGLES || type == Type.QUADS) {
                 /*
                  * Positions are read in double precision: geocentric coordinates are millions of meters,
                  * in float precision the edges of small triangles would be mostly rounding noise.
@@ -1426,6 +1449,56 @@ public sealed interface MeshPrimitive extends Geometry
             indices[3] = indices[0];
 
             return GeometryFactory.DEFAULT.createTriangle(GeometryFactory.DEFAULT.createLinearRing(new Sequence(this, indices)));
+        }
+    }
+
+    /**
+     * Quadrilaterals made of four consecutive vertices of the index, or of the positions without index.
+     *
+     * <ul>
+     *   <li>The vertices of a quadrilateral are in the order of its ring, not in the zigzag order of a triangle strip.</li>
+     *   <li>The four vertices should be coplanar. Algorithms working on triangles split a quadrilateral
+     *       (v₀, v₁, v₂, v₃) in the triangles (v₀, v₁, v₂) and (v₀, v₂, v₃).</li>
+     * </ul>
+     *
+     * @see "ANARI 1.0 specification, quad geometry"
+     */
+    public static final class Quads extends Abs implements PolyhedralSurface<Polygon> {
+        public Quads() {
+            super(Type.QUADS);
+        }
+
+        public Quads(ArrayDataPoints dp) {
+            super(Type.QUADS, dp);
+        }
+
+        /**
+         * @return a Mesh is TESSELLATED
+         */
+        @Override
+        public Representation getRepresentation() {
+            return Representation.TESSELLATED;
+        }
+
+        @Override
+        public int getNumPatches() {
+            final long nb = (index == null) ? getPositions().getLength() : this.index.getLength();
+            return Math.toIntExact(nb / 4);
+        }
+
+        /**
+         * Returns the quadrilateral at the given index as a polygon without hole.
+         */
+        @Override
+        public Polygon getPatchN(int n) {
+            final int[] indices = new int[5];
+            if (index == null) {
+                for (int k = 0; k < 4; k++) indices[k] = n*4 + k;
+            } else {
+                System.arraycopy(index.toArrayInt(n*4, 4), 0, indices, 0, 4);
+            }
+            indices[4] = indices[0];
+            return GeometryFactory.DEFAULT.createPolygon(GeometryFactory.DEFAULT.createLinearRing(new Sequence(this, indices)), List.of());
         }
     }
 }

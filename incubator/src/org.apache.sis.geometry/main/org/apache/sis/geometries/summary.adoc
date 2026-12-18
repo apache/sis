@@ -756,9 +756,9 @@ The offset of a `LineString` is computed by `DefaultOffsetLineString`.
 |—
 |—
 |—
-|POINTS, LINES, LINE_LOOP, LINE_STRIP, TRIANGLES, TRIANGLE_FAN, TRIANGLE_STRIP;
+|POINTS, LINES, LINE_LOOP, LINE_STRIP, TRIANGLES, TRIANGLE_FAN, TRIANGLE_STRIP, QUADS;
 |triangle
-|GPU-like batch of simple geometries (points, lines or triangles), inspired by glTF 2.0.
+|GPU-like batch of simple geometries (points, lines, triangles or quadrilaterals), inspired by glTF 2.0.
 
 |GeometryCollection<MeshPrimitive>
 |—

@@ -376,6 +376,13 @@ public final class ComplexBuilder {
                 }
                 break;
             }
+            case QUADS: {
+                for (int i = 0; i + 3 < n; i += 4) {
+                    addQuad(nodeOf.applyAsInt(indices[i]),     nodeOf.applyAsInt(indices[i + 1]),
+                            nodeOf.applyAsInt(indices[i + 2]), nodeOf.applyAsInt(indices[i + 3]));
+                }
+                break;
+            }
             default: {
                 throw new IllegalArgumentException("Unsupported mesh type: " + mesh.getType() + '.');
             }
@@ -388,6 +395,20 @@ public final class ComplexBuilder {
     private void addSegment(final int a, final int b) {
         if (a != b) {
             edge(a, b);
+        }
+    }
+
+    /**
+     * Adds a quadrilateral face of the given nodes, in the order of its ring.
+     * A quadrilateral with twice the same node is added as the non-degenerated
+     * triangles among (a, b, c) and (a, c, d).
+     */
+    private void addQuad(final int a, final int b, final int c, final int d) {
+        if (a != b && a != c && a != d && b != c && b != d && c != d) {
+            addFace(new int[][] {{a, b, c, d}});
+        } else {
+            addTriangle(a, b, c);
+            addTriangle(a, c, d);
         }
     }
 

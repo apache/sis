@@ -236,6 +236,95 @@ public class PrimitiveTest extends GeometryTest {
     }
 
     /**
+     * Test concatenating quadrilaterals.
+     */
+    @Test
+    public void testConcatenateQuads() {
+
+        final MeshPrimitive q0 = new MeshPrimitive.Quads();
+        q0.setIndex(NDArrays.ofUnsigned(1, new int[]{0,1,2,3}));
+        q0.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), new float[]{
+            0,0,0,
+            1,0,0,
+            1,1,0,
+            0,1,0
+        }));
+
+        final MeshPrimitive q1 = new MeshPrimitive.Quads();
+        q1.setIndex(NDArrays.ofUnsigned(1, new int[]{3,2,1,0}));
+        q1.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), new float[]{
+            0,0,1,
+            1,0,1,
+            1,1,1,
+            0,1,1
+        }));
+
+        final MeshPrimitive qs = Geometries.concatenate(Arrays.asList(q0, q1));
+
+        assertEquals(MeshPrimitive.Type.QUADS, qs.getType());
+        assertArrayEquals(new int[]{
+            0,1,2,3,
+            7,6,5,4
+        }, qs.getIndex().toArrayInt());
+
+        qs.validate();
+    }
+
+    /**
+     * Test splitting quadrilaterals.
+     */
+    @Test
+    public void testSplitQuads() {
+
+        final MeshPrimitive q0 = new MeshPrimitive.Quads();
+        q0.setIndex(NDArrays.ofUnsigned(1, new int[]{0,1,2,3, 0,3,2,1}));
+        q0.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), new float[]{
+            0,0,0,
+            1,0,0,
+            1,1,0,
+            0,1,0
+        }));
+
+        final List<MeshPrimitive> primitives = Geometries.split(q0, 4);
+        assertEquals(2, primitives.size());
+        final MeshPrimitive p0 = primitives.get(0);
+        final MeshPrimitive p1 = primitives.get(1);
+
+        assertEquals(MeshPrimitive.Type.QUADS, p0.getType());
+        assertEquals(MeshPrimitive.Type.QUADS, p1.getType());
+        assertArrayEquals(new int[]{0,1,2,3}, p0.getIndex().toArrayInt());
+        assertArrayEquals(new int[]{0,1,2,3}, p1.getIndex().toArrayInt());
+        assertArrayEquals(new int[]{0,0,0, 1,0,0, 1,1,0, 0,1,0}, p0.getPositions().toArrayInt());
+        assertArrayEquals(new int[]{0,0,0, 0,1,0, 1,1,0, 1,0,0}, p1.getPositions().toArrayInt());
+    }
+
+    /**
+     * Tests {@link MeshPrimitive#validate()} on quadrilaterals: the index length must be a multiple of 4.
+     */
+    @Test
+    public void testValidateQuads() {
+        final MeshPrimitive quads = new MeshPrimitive.Quads();
+        quads.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), 0,0,0,  1,0,0,  1,1,0,  0,1,0));
+        quads.setIndex(NDArrays.ofUnsigned(1, 0, 1, 2, 3));
+        quads.validate();
+        quads.setIndex(NDArrays.ofUnsigned(1, 0, 1, 2, 3, 0, 2));
+        assertThrows(IllegalArgumentException.class, quads::validate);
+    }
+
+    /**
+     * Tests {@link MeshPrimitive#computeFaceNormals()} on a quadrilateral in the plane <var>z</var> = 1,
+     * counterclockwise seen from above.
+     */
+    @Test
+    public void testComputeFaceNormalsQuads() {
+        final MeshPrimitive quads = new MeshPrimitive.Quads();
+        quads.setPositions(NDArrays.of(Geometries.getUndefinedCRS(3), 0,0,1,  2,0,1,  2,1,1,  0,1,1));
+        quads.setIndex(NDArrays.ofUnsigned(1, 0, 1, 2, 3));
+        quads.computeFaceNormals();
+        assertArrayEquals(new float[] {0,0,1,  0,0,1,  0,0,1,  0,0,1}, quads.getNormals().toArrayFloat());
+    }
+
+    /**
      * Creates a unit square in the plane <var>z</var> = 0 made of two triangles,
      * with the normal (0 0 1) and the given texture coordinates.
      */

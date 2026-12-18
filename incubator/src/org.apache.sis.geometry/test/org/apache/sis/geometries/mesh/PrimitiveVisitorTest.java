@@ -24,6 +24,7 @@ import org.apache.sis.geometries.Geometries;
 import org.apache.sis.geometries.Point;
 import org.apache.sis.geometries.curve.LineString;
 import org.apache.sis.geometries.internal.shared.Vertex;
+import org.apache.sis.geometries.surface.PolyhedralSurface;
 import org.apache.sis.geometries.surface.TIN;
 import org.apache.sis.geometries.surface.Triangle;
 import org.apache.sis.maths.NDArrays;
@@ -551,6 +552,109 @@ public class PrimitiveVisitorTest {
         assertEquals("TRIANGLE Z ((2 0 0, 1 1 0, 2 1 0, 2 0 0))", geometry.getPatchN(3).asText());
         assertEquals("TRIANGLE Z ((2 0 0, 2 1 0, 3 0 0, 2 0 0))", geometry.getPatchN(4).asText());
         assertEquals("TRIANGLE Z ((3 0 0, 2 1 0, 1 1 0, 3 0 0))", geometry.getPatchN(5).asText());
+    }
+
+    /**
+     * Test visiting Quads: each quadrilateral is visited as two triangles.
+     *
+     *   3  2  7  6
+     *   +--+  +--+
+     *   | /|  | /|
+     *   |/ |  |/ |
+     *   +--+  +--+
+     *   0  1  4  5
+     */
+    @Test
+    public void testQuads() {
+
+        final MeshPrimitive.Quads geometry = new MeshPrimitive.Quads();
+        geometry.setPositions(NDArrays.of(CRS3D,
+                0,0,0,
+                1,0,0,
+                1,1,0,
+                0,1,0,
+                1,0,0,
+                2,0,0,
+                2,1,0,
+                1,1,0));
+
+        final List<String> expected = Arrays.asList(
+                "TRIANGLE Z ((0 0 0, 1 0 0, 1 1 0, 0 0 0))",
+                "V:0 POSITION[0.0, 0.0, 0.0]",
+                "V:1 POSITION[1.0, 0.0, 0.0]",
+                "V:2 POSITION[1.0, 1.0, 0.0]",
+                "TRIANGLE Z ((0 0 0, 1 1 0, 0 1 0, 0 0 0))",
+                "V:0 POSITION[0.0, 0.0, 0.0]",
+                "V:2 POSITION[1.0, 1.0, 0.0]",
+                "V:3 POSITION[0.0, 1.0, 0.0]",
+                "TRIANGLE Z ((1 0 0, 2 0 0, 2 1 0, 1 0 0))",
+                "V:4 POSITION[1.0, 0.0, 0.0]",
+                "V:5 POSITION[2.0, 0.0, 0.0]",
+                "V:6 POSITION[2.0, 1.0, 0.0]",
+                "TRIANGLE Z ((1 0 0, 2 1 0, 1 1 0, 1 0 0))",
+                "V:4 POSITION[1.0, 0.0, 0.0]",
+                "V:6 POSITION[2.0, 1.0, 0.0]",
+                "V:7 POSITION[1.0, 1.0, 0.0]"
+        );
+
+        visit(geometry, expected);
+
+        //test geometry as polyhedral surface
+        assertTrue(geometry instanceof PolyhedralSurface);
+        assertEquals(2, geometry.getNumPatches());
+        assertEquals("POLYGON Z ((0 0 0, 1 0 0, 1 1 0, 0 1 0, 0 0 0))", geometry.getPatchN(0).asText());
+        assertEquals("POLYGON Z ((1 0 0, 2 0 0, 2 1 0, 1 1 0, 1 0 0))", geometry.getPatchN(1).asText());
+    }
+
+    /**
+     * Test visiting indexed Quads sharing an edge.
+     *
+     *   3  2  5
+     *   +--+--+
+     *   | /| /|
+     *   |/ |/ |
+     *   +--+--+
+     *   0  1  4
+     */
+    @Test
+    public void testIndexedQuads() {
+
+        final MeshPrimitive.Quads geometry = new MeshPrimitive.Quads();
+        geometry.setPositions(NDArrays.of(CRS3D,
+                0,0,0,
+                1,0,0,
+                1,1,0,
+                0,1,0,
+                2,0,0,
+                2,1,0));
+        geometry.setIndex(NDArrays.ofUnsigned(1,
+                0, 1, 2, 3,
+                1, 4, 5, 2));
+
+        final List<String> expected = Arrays.asList(
+                "TRIANGLE Z ((0 0 0, 1 0 0, 1 1 0, 0 0 0))",
+                "V:0 POSITION[0.0, 0.0, 0.0]",
+                "V:1 POSITION[1.0, 0.0, 0.0]",
+                "V:2 POSITION[1.0, 1.0, 0.0]",
+                "TRIANGLE Z ((0 0 0, 1 1 0, 0 1 0, 0 0 0))",
+                "V:0 POSITION[0.0, 0.0, 0.0]",
+                "V:2 POSITION[1.0, 1.0, 0.0]",
+                "V:3 POSITION[0.0, 1.0, 0.0]",
+                "TRIANGLE Z ((1 0 0, 2 0 0, 2 1 0, 1 0 0))",
+                "V:1 POSITION[1.0, 0.0, 0.0]",
+                "V:4 POSITION[2.0, 0.0, 0.0]",
+                "V:5 POSITION[2.0, 1.0, 0.0]",
+                "TRIANGLE Z ((1 0 0, 2 1 0, 1 1 0, 1 0 0))",
+                "V:1 POSITION[1.0, 0.0, 0.0]",
+                "V:5 POSITION[2.0, 1.0, 0.0]",
+                "V:2 POSITION[1.0, 1.0, 0.0]"
+        );
+
+        visit(geometry, expected);
+
+        assertEquals(2, geometry.getNumPatches());
+        assertEquals("POLYGON Z ((0 0 0, 1 0 0, 1 1 0, 0 1 0, 0 0 0))", geometry.getPatchN(0).asText());
+        assertEquals("POLYGON Z ((1 0 0, 2 0 0, 2 1 0, 1 1 0, 1 0 0))", geometry.getPatchN(1).asText());
     }
 
     private void visit(MeshPrimitive geometry, List<String> exp) {

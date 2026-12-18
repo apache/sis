@@ -184,6 +184,7 @@ public final class WellKnownText3Test {
             "G_PRISM <;RANGE:2> (G_POLYGON ([0 0, 10 0, 10 10, 0 10, 0 0])) [0 12]",
             "G_LINES <P:2 ; INDEX:1u32> [0 0, 1 0, 1 1] [0, 1, 1, 2]",
             "G_TRIANGLES <P:3, NORMAL:3f32 ; INDEX:1u32> [0 0 0, 1 0 0, 1 1 0, 0 1 0] [0 0 1, 0 0 1, 0 0 1, 0 0 1] [0, 1, 2, 0, 2, 3]",
+            "G_QUADS <P:3 ; INDEX:1u32> [0 0 0, 1 0 0, 1 1 0, 0 1 0, 2 0 0, 2 1 0] [0, 1, 2, 3, 1, 4, 5, 2]",
             "G_GEOMETRY <P:3, T:1i64> EMPTY",
         }) {
             assertGeometry(text, text);
