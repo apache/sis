@@ -198,7 +198,7 @@ fun addLicenseEPSG() {
 tasks.test {
     val args = mutableListOf("-enableassertions")
     args.add("--enable-native-access")
-    args.add("org.apache.sis.storage.gdal")
+    args.add("org.apache.sis.storage.gdal,org.apache.sis.anari")
     patchForTests(args);
     addRead  (args, "org.apache.sis.util",                                "ALL-UNNAMED")
     addExport(args, "org.apache.sis.util", "org.apache.sis.test",         "ALL-UNNAMED")
@@ -318,6 +318,19 @@ publishing {
                               "This module assumes that GDAL is pre-installed."
             }
         }
+        create<MavenPublication>("anari") {
+            var module = "org.apache.sis.anari"
+            groupId    = "org.apache.sis.core"
+            artifactId = "sis-anari"
+            artifact(layout.buildDirectory.file("libs/${module}.jar"))
+            artifact(layout.buildDirectory.file("docs/${module}-sources.jar")) {classifier = "sources"}
+            artifact(layout.buildDirectory.file("docs/${module}-javadoc.jar")) {classifier = "javadoc"}
+            pom {
+                name        = "Apache SIS rendering using ANARI through Panama"
+                description = "Binding of the ANARI library and rendering of Apache SIS 3D scenes. " +
+                              "This module assumes that ANARI is pre-installed."
+            }
+        }
     }
     /* Following block is currently repeated in all sub-projects. */
     repositories {
@@ -333,6 +346,7 @@ signing {
     useGpgCmd()
     if (System.getProperty("org.apache.sis.releaseVersion") != null) {
         sign(publishing.publications["storage.gdal"])
+        sign(publishing.publications["anari"])
         sign(publishing.publications["database"])
         sign(publishing.publications["epsg"])
         sign(publishing.publications["gui"])

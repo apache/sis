@@ -71,6 +71,7 @@ public final class Dependency {
         Map.entry("epsg",                     "non-free:sis-epsg"),                 // Optional.
         Map.entry("database",                 "non-free:sis-embedded-data"),        // Optional.
         Map.entry("gui",                      "application:sis-javafx"),            // Optional.
+        Map.entry("anari",                    "core:sis-anari"),                    // Optional.
         Map.entry("cql",                      "core:sis-cql"),                      // Incubator.
         Map.entry("geometry",                 "core:sis-geometry"),                 // Incubator.
         Map.entry("dggs",                     "core:sis-dggs"),                     // Incubator.

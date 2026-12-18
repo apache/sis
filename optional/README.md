@@ -9,6 +9,7 @@ modules will still work but without Graphical User Interface (GUI).
 
 GDAL is temporarily provided as an optional module despite its permissive license
 because it requires Java 22, while the main Apache SIS modules target Java 11.
+The same applies to ANARI.
 
 ## Configuration
 
@@ -23,6 +24,14 @@ any directory. The path to the directory containing the JAR files is specified
 in Unix shell as below (change the `/usr/lib/jvm/openjfx` path as needed):
 
     export PATH_TO_FX=/usr/lib/jvm/openjfx
+
+### ANARI
+
+The `org.apache.sis.anari` module needs the [ANARI](https://www.khronos.org/anari/)
+library and at least one device library at execution time, but not for building.
+The library path is given by a system property (default is `~/.local/lib64/libanari.so`):
+
+    java -Danari.library=/usr/lib64/libanari.so ...
 
 
 ## Running the JavaFX application
