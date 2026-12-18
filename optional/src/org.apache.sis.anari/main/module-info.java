@@ -44,5 +44,6 @@ module org.apache.sis.anari {
 
     exports org.apache.sis.anari;
     exports org.apache.sis.anari.api;
+    exports org.apache.sis.anari.introspection;
     exports org.apache.sis.anari.mapping;
 }
