@@ -23,6 +23,7 @@
  * The <abbr>ANARI</abbr> library must be preinstalled, together with at least one device library.
  * The path to the library is given by the {@code anari.library} system property,
  * with {@code ~/.local/lib64/libanari.so} as the default value.
+ * Prebuilt libraries can be downloaded with the {@link org.apache.sis.anari.bundle} package.
  *
  * <p><em>Accesses to native functions are restricted by default in Java and require user's authorization.</em>
  * This authorization can be granted by the following option on the command-line:</p>
@@ -37,6 +38,7 @@
  */
 module org.apache.sis.anari {
     requires java.logging;
+    requires java.net.http;
 
     // Dependencies used in public API.
     requires transitive java.desktop;
@@ -44,6 +46,7 @@ module org.apache.sis.anari {
 
     exports org.apache.sis.anari;
     exports org.apache.sis.anari.api;
+    exports org.apache.sis.anari.bundle;
     exports org.apache.sis.anari.introspection;
     exports org.apache.sis.anari.mapping;
 }

@@ -34,6 +34,12 @@ The library path is given by a system property (default is `~/.local/lib64/liban
 
     java -Danari.library=/usr/lib64/libanari.so ...
 
+Applications can also download prebuilt libraries with the `org.apache.sis.anari.bundle` package.
+The folder where they are installed and the list of releases have defaults which can be changed
+in the Java API or by system properties:
+
+    java -Danari.bundle.folder=/opt/anari -Danari.bundle.releases=https://example.org/anari/releases.log ...
+
 
 ## Running the JavaFX application
 
