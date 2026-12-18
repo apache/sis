@@ -72,7 +72,10 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
      */
     private static final Set<String> EXCLUDES = Set.of(
             "org.apache.sis.profile.japan",             // For avoiding UCAR dependencies.
-            "org.apache.sis.cloud.aws");                // For avoiding AWS dependencies.
+            "org.apache.sis.cloud.aws",                 // For avoiding AWS dependencies.
+            "org.apache.sis.anari",                     // Depends on an incubated module.
+            "esri.geometry.api",                        // Dependency of above module.
+            "com.fasterxml.jackson.core");              // Dependency of above module.
 
     /**
      * Suffix of JAR files. This is the part to remove from filenames for getting the module names.

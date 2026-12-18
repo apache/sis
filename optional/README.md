@@ -9,7 +9,8 @@ modules will still work but without Graphical User Interface (GUI).
 
 GDAL is temporarily provided as an optional module despite its permissive license
 because it requires Java 22, while the main Apache SIS modules target Java 11.
-The same applies to ANARI.
+The same applies to ANARI, which also depends on the `org.apache.sis.geometry`
+module of the [incubator](../incubator).
 
 ## Configuration
 

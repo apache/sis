@@ -17,7 +17,7 @@
 
 /**
  * 3D rendering with <abbr>ANARI</abbr>, the Khronos analytic rendering interface.
- * This module contains a binding of the native library.
+ * This module contains a binding of the native library and a bridge rendering the Apache <abbr>SIS</abbr> scenes.
  *
  * <h2>Prerequisites</h2>
  * The <abbr>ANARI</abbr> library must be preinstalled, together with at least one device library.
@@ -38,6 +38,11 @@
 module org.apache.sis.anari {
     requires java.logging;
 
+    // Dependencies used in public API.
+    requires transitive java.desktop;
+    requires transitive org.apache.sis.geometry;        // In the "incubator" sub-project.
+
     exports org.apache.sis.anari;
     exports org.apache.sis.anari.api;
+    exports org.apache.sis.anari.mapping;
 }

@@ -40,6 +40,7 @@ plugins {
  */
 var mainDepPath = file("../endorsed/build/classes/java/main")
 var testDepPath = file("../endorsed/build/classes/java/test")
+var incubatorPath = file("../incubator/build/classes/java/main")
 dependencies {
     // Mandatory dependencies
     api           (libs.units)
@@ -67,12 +68,15 @@ dependencies {
     api           (files("${mainDepPath}/org.apache.sis.portrayal"))
     api           (drivers.hsql)
 
+    // Incubated module used by `org.apache.sis.anari`, together with its own dependencies.
+    api           (files("${incubatorPath}/org.apache.sis.geometry"))
+    implementation(libs.esri.geometry)
+
     // Test dependencies
     testImplementation(drivers.postgres)
     testImplementation(tests.junit5)
     testRuntimeOnly   (tests.jupiter)
     testRuntimeOnly   (libs.jts.core)
-    testRuntimeOnly   (libs.esri.geometry)
     testImplementation(libs.ucar)
 }
 
@@ -82,7 +86,7 @@ dependencies {
  */
 var srcDir = file("src")            // Must be the same as the hard-coded value in `BuildHelper.java`.
 tasks.compileJava {
-    dependsOn(":endorsed:compileJava")
+    dependsOn(":endorsed:compileJava", ":incubator:compileJava")
     if (pathToFX != null) {
         options.release.set(22)     // The version of both Java source code and compiled byte code.
     } else {
