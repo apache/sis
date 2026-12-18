@@ -40,6 +40,8 @@ in the Java API or by system properties:
 
     java -Danari.bundle.folder=/opt/anari -Danari.bundle.releases=https://example.org/anari/releases.log ...
 
+The `org.apache.sis.anari.javafx` module additionally needs JavaFX, as described above.
+
 
 ## Running the JavaFX application
 

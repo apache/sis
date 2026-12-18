@@ -74,6 +74,7 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
             "org.apache.sis.profile.japan",             // For avoiding UCAR dependencies.
             "org.apache.sis.cloud.aws",                 // For avoiding AWS dependencies.
             "org.apache.sis.anari",                     // Depends on an incubated module.
+            "org.apache.sis.anari.javafx",              // Idem.
             "esri.geometry.api",                        // Dependency of above module.
             "com.fasterxml.jackson.core");              // Dependency of above module.
 

@@ -335,6 +335,19 @@ publishing {
                               "This module assumes that ANARI is pre-installed."
             }
         }
+        create<MavenPublication>("anari.javafx") {
+            var module = "org.apache.sis.anari.javafx"
+            groupId    = "org.apache.sis.application"
+            artifactId = "sis-anari-javafx"
+            artifact(layout.buildDirectory.file("libs/${module}.jar"))
+            artifact(layout.buildDirectory.file("docs/${module}-sources.jar")) {classifier = "sources"}
+            artifact(layout.buildDirectory.file("docs/${module}-javadoc.jar")) {classifier = "javadoc"}
+            pom {
+                name        = "Apache SIS rendering using ANARI for JavaFX"
+                description = "JavaFX components showing images rendered by ANARI. " +
+                              "This module requires the JavaFX and ANARI environments to be pre-installed."
+            }
+        }
     }
     /* Following block is currently repeated in all sub-projects. */
     repositories {
@@ -351,6 +364,7 @@ signing {
     if (System.getProperty("org.apache.sis.releaseVersion") != null) {
         sign(publishing.publications["storage.gdal"])
         sign(publishing.publications["anari"])
+        sign(publishing.publications["anari.javafx"])
         sign(publishing.publications["database"])
         sign(publishing.publications["epsg"])
         sign(publishing.publications["gui"])
