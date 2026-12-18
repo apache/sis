@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * @author  Martin Desruisseaux (Geomatys)
  *
+ * @see DelayedExecutor
  * @see org.apache.sis.gui.internal.BackgroundThreads
  * @see java.util.concurrent.ForkJoinPool#commonPool()
  */
@@ -83,7 +84,12 @@ public final class CommonExecutor extends AtomicInteger implements ThreadFactory
     }
 
     /**
-     * Submit a task for execution in a background thread.
+     * Submits a task for execution in a background thread.
+     * The task uses a daemon thread, so it may be ignored or only partially
+     * executed if the <abbr>JVM</abbr> shutdowns before the task completion.
+     *
+     * <p>This method is defined for avoiding ambiguity when the task implements
+     * more than one of the interfaces accepted by {@link ExecutorService}.</p>
      *
      * @param  task  the task to run in a background thread.
      */

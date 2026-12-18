@@ -16,7 +16,7 @@
  */
 package org.apache.sis.resources.embedded;
 
-import java.util.HashMap;
+import java.util.Map;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.net.URISyntaxException;
@@ -169,15 +169,12 @@ final class Generator extends ScriptProvider {
         if (Files.notExists(sourceEPSG.resolve("Data.sql"))) {
             return false;
         }
-        final var properties = new HashMap<String,Object>();
-        properties.put("dataSource", dataSource);
-        properties.put("scriptProvider", this);
         /*
          * Asking for any CRS will trig the database creation.
          * We perform a simple verification on the created CRS as a matter of principle.
          */
         final GeographicCRS crs;
-        try (EPSGFactory factory = new EPSGFactory(properties)) {
+        try (EPSGFactory factory = new EPSGFactory(Map.of("dataSource", dataSource, "scriptProvider", this))) {
             crs = factory.createGeographicCRS("4326");
         }
         if (!crs.getName().getCode().equals("WGS 84")) {
@@ -187,7 +184,7 @@ final class Generator extends ScriptProvider {
     }
 
     /**
-     * Shutdowns the database.
+     * Compresses and shutdowns the database.
      */
     private void shutdown() throws SQLException {
         try (Connection c = dataSource.getConnection();

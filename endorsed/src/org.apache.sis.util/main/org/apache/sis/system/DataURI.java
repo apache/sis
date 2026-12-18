@@ -144,7 +144,7 @@ public class DataURI {
     }
 
     /**
-     * Returns {@code true} if the file is inside the expected directory but does not exists.
+     * Returns {@code true} if the file is inside the expected directory but does not exist.
      * In case of doubt, or if the file is outside the expected directory, returns {@code false}.
      *
      * @return {@code true} if the path does <em>not</em> exists.

@@ -76,27 +76,27 @@ import org.apache.sis.system.Shutdown;
  * (DAO) after some timeout. This approach allows to establish a connection to a database (for example)
  * and keep it only for a relatively short amount of time.</p>
  *
- * <h2>Caching strategy</h2>
+ * <p><b>Caching strategy:</b>
  * Objects are cached by strong references, up to the number of objects specified at construction time.
  * If a greater number of objects are cached, then the oldest ones will be retained through a
  * {@linkplain WeakReference weak reference} instead of a strong one.
  * This means that this caching factory will continue to return those objects as long as they are in use somewhere
- * else in the Java virtual machine, but will be discarded (and recreated on the fly if needed) otherwise.
+ * else in the Java virtual machine, but will be discarded (and recreated on the fly if needed) otherwise.</p>
  *
- * <h2>Multi-threading</h2>
+ * <p><b>Multi-threading:</b>
  * The cache managed by this class is concurrent. However, the Data Access Objects (DAO) are assumed non-concurrent.
  * If two or more threads are accessing this factory at the same time, then two or more Data Access Object instances
  * may be created. The maximal number of instances to create is specified at {@code ConcurrentAuthorityFactory}
  * construction time. If more Data Access Object instances are needed, some of the threads will block until an
- * instance become available.
+ * instance become available.</p>
  *
- * <h2>Note for subclasses</h2>
+ * <p><b>Note for subclasses:</b>
  * This abstract class does not implement any of the {@link DatumAuthorityFactory}, {@link CSAuthorityFactory},
  * {@link CRSAuthorityFactory} and {@link CoordinateOperationAuthorityFactory} interfaces.
- * Subclasses should select the interfaces that they choose to implement.
+ * Subclasses should select the interfaces that they choose to implement.</p>
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.5
+ * @version 1.8
  *
  * @param <DAO>  the type of factory used as Data Access Object (DAO).
  *
@@ -228,7 +228,7 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
     /**
      * The Data Access Object instances previously created and released for future reuse.
      * Last used factories must be {@linkplain Deque#addLast(Object) added last}.
-     * This is used as a LIFO stack.
+     * This is used as a <abbr>LIFO</abbr> stack.
      */
     private final Deque<DataAccessRef<DAO>> availableDAOs = new LinkedList<>();
 
@@ -256,13 +256,14 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
 
     /**
      * The delay of inactivity (in nanoseconds) before to close a Data Access Object.
+     * The default value has changed between different versions of Apache <abbr>SIS</abbr>.
      * Every access to this field must be performed in a block synchronized on {@link #availableDAOs}.
      *
      * @see #getTimeout(TimeUnit)
      * @see #setTimeout(long, TimeUnit)
      */
     @Configuration(writeAccess = Configuration.Access.INSTANCE)
-    private long timeout = 60_000_000_000L;     // 1 minute
+    private long timeout = 30_000_000_000L;     // 30 seconds
 
     /**
      * The maximal difference between the scheduled time and the actual time in order to perform the factory disposal,
@@ -638,14 +639,15 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
         /*
          * If the queue of Data Access Objects (DAO) become empty, this means that this `ConcurrentAuthorityFactory`
          * has not created new objects for a while (at least the amount of time given by the timeout), ignoring any
-         * request which may be under execution in another thread right now. We may use this opportunity for reducing
-         * the number of objects retained in the `IdentifiedObjectFinder.find(…)` cache (maybe in a future version).
+         * requests which may be under execution in other threads right now.
+         * Touching `findPool` has the desired side-effect of letting `WeakHashMap` expunges stale entries.
          *
-         * Touching `findPool` also has the desired side-effect of letting WeakHashMap expunges stale entries.
+         * TODO: We could also use this opportunity for reducing the number
+         * of objects retained in the `IdentifiedObjectFinder.find(…)` cache.
          */
         if (isEmpty) {
             synchronized (findPool) {
-                findPool.size();        // Cause a call to `expungeStaleEntries()`.
+                findPool.size();        // Causes a call to `WeakHashMap.expungeStaleEntries()`.
             }
         }
     }
@@ -695,8 +697,8 @@ public abstract class ConcurrentAuthorityFactory<DAO extends GeodeticAuthorityFa
 
     /**
      * Sets a timer for closing the Data Access Object after the specified amount of time of inactivity.
-     * If a new Data Access Object is needed after the disposal of the last one, then the {@link #newDataAccess()}
-     * method will be invoked again.
+     * If a new Data Access Object is needed after the disposal of the last one,
+     * then the {@link #newDataAccess()} method will be invoked again.
      *
      * @param  delay  the delay of inactivity before to close a Data Access Object.
      * @param  unit   the unit of measurement of the given delay.

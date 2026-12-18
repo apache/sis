@@ -25,7 +25,7 @@ import org.apache.sis.util.logging.Logging;
 
 
 /**
- * Closes JDBC statements when {@link AuthorityCodes} is garbage collected.
+ * Closes <abbr>JDBC</abbr> statements when {@link AuthorityCodes} is garbage collected.
  * Those weak references are stored in the {@link EPSGDataAccess#authorityCodes} map as cached values.
  * Connection is not closed by this class because they will be closed when {@link EPSGDataAccess} will
  * be closed.
@@ -36,7 +36,11 @@ import org.apache.sis.util.logging.Logging;
  */
 final class CloseableReference extends WeakReference<AuthorityCodes> implements Disposable {
     /**
-     * The EPSG factory, used for synchronization lock.
+     * The <abbr>EPSG</abbr> factory, used for synchronization lock.
+     * Not closed by this {@code CloseableReference} because we need
+     * to close only the set of authority codes, not the whole factory.
+     *
+     * @see #close()
      */
     private final EPSGDataAccess factory;
 

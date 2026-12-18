@@ -626,7 +626,7 @@ public class GridExtent implements GridEnvelope, LenientComparable, Serializable
              * At this point the grid range has been computed (lower to upper). Compute intersection,
              * then update the coordinates accordingly. Note that if envelope coordinates were NaN,
              * they will have been replaced by `Long.MIN/MAX_VALUE`, which will usually cause the
-             * assignation to be skipt below (so we keep the values inherited from `enclosing`).
+             * assignment to be skipt below (so we keep the values inherited from `enclosing`).
              */
             if (enclosing != null && clipping == GridClippingMode.STRICT) {
                 final int lo = (modifiedDimensions != null) ? modifiedDimensions[i] : i;

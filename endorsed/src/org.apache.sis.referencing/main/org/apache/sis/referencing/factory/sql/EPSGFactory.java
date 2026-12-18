@@ -19,6 +19,7 @@ package org.apache.sis.referencing.factory.sql;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
@@ -37,12 +38,14 @@ import org.opengis.referencing.operation.CoordinateOperationFactory;
 import org.opengis.referencing.operation.CoordinateOperationAuthorityFactory;
 import org.opengis.referencing.operation.MathTransformFactory;
 import org.apache.sis.metadata.sql.internal.shared.Initializer;
+import org.apache.sis.metadata.sql.internal.shared.LocalDataSource;
 import org.apache.sis.referencing.internal.DeferredCoordinateOperation;
 import org.apache.sis.referencing.internal.Resources;
 import org.apache.sis.referencing.internal.shared.ReferencingFactoryContainer;
 import org.apache.sis.util.Classes;
 import org.apache.sis.util.Exceptions;
 import org.apache.sis.util.Localized;
+import org.apache.sis.util.internal.shared.Numerics;
 import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.referencing.factory.ConcurrentAuthorityFactory;
 import org.apache.sis.referencing.factory.UnavailableFactoryException;
@@ -73,7 +76,7 @@ import org.apache.sis.util.resources.Messages;
  * subclass.
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see EPSGDataAccess
  * @see SQLTranslator
@@ -261,7 +264,7 @@ public class EPSGFactory extends ConcurrentAuthorityFactory<EPSGDataAccess> impl
      * @throws UnavailableFactoryException if an error occurred while creating the EPSG factory.
      */
     @SuppressWarnings("this-escape")    // The invoked method does not store `this` and is not overrideable.
-    public EPSGFactory(Map<String,?> properties) throws UnavailableFactoryException {
+    public EPSGFactory(Map<String, ?> properties) throws UnavailableFactoryException {
         super(EPSGDataAccess.class);
         if (properties == null) {
             properties = Map.of();
@@ -465,6 +468,12 @@ public class EPSGFactory extends ConcurrentAuthorityFactory<EPSGDataAccess> impl
                             if (!tr.isSchemaFound()) {
                                 install(connection);
                                 tr.setup(connection.getMetaData());         // Set only on success.
+                                if (dataSource instanceof LocalDataSource) {
+                                    final var ds = (LocalDataSource) dataSource;
+                                    long timeout = getTimeout(TimeUnit.SECONDS);
+                                    timeout += (timeout >> 1);  // Better chance to close connection before compaction.
+                                    ds.compactInBackground(Math.max(Numerics.clamp(timeout), 1));
+                                }
                             }
                         } finally {
                             translator = tr;        // Set only after installation in order to block other threads.

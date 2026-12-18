@@ -334,7 +334,7 @@ public abstract class Initializer {
             }
             if (embedded == null) {
                 candidates = LocalDataSource.create(DATABASE, Dialect.HSQL, Dialect.DERBY);   // Null or non-empty.
-                if (!isEnvClear && (candidates == null || candidates[0].create)) {
+                if (!isEnvClear && LocalDataSource.isNewDatabase(candidates)) {
                     // Check for embedded data only if not already checked and if no local database already exists.
                     embedded = embedded();
                 }
@@ -363,7 +363,7 @@ public abstract class Initializer {
              * SIS modules. For example, `org.apache.sis.referencing` may create the EPSG dataset.
              */
             if (source instanceof LocalDataSource) {
-                ((LocalDataSource) source).createDatabase();
+                ((LocalDataSource) source).createDatabaseIfNew();
             }
         }
         return source;
