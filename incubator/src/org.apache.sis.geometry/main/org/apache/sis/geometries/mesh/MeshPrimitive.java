@@ -1500,5 +1500,29 @@ public sealed interface MeshPrimitive extends Geometry
             indices[4] = indices[0];
             return GeometryFactory.DEFAULT.createPolygon(GeometryFactory.DEFAULT.createLinearRing(new Sequence(this, indices)), List.of());
         }
+
+        /**
+         * Returns one level of Catmull-Clark subdivision of this mesh: each quadrilateral becomes four.
+         * All attributes are kept, interpolated with the weights of the Catmull-Clark rules as defined by
+         * {@link DataPointsType#getAttributeInterpolation(String)}. This mesh is not modified.
+         *
+         * <ul>
+         *   <li>Vertices of same position are connected, whatever their index. Positions are therefore
+         *       smooth across duplicated vertices, including in a mesh without index.</li>
+         *   <li>Vertices of same position but different values of another attribute, such as a seam of
+         *       texture coordinates, are a boundary for that attribute only.</li>
+         *   <li>Boundary edges follow the boundary B-spline curve. A vertex of a single quadrilateral,
+         *       or of an edge shared by more than two quadrilaterals, keeps its values.</li>
+         *   <li>The result has the vertices of this mesh with their index unchanged, then one vertex per edge
+         *       in order of first use, then one vertex per quadrilateral. Unused vertices are kept.</li>
+         * </ul>
+         *
+         * @return the subdivided mesh, with four times as many quadrilaterals.
+         *
+         * @see "Catmull E., Clark J., Recursively generated B-spline surfaces on arbitrary topological meshes, Computer-Aided Design 10(6), 1978"
+         */
+        public Quads subdivide() {
+            return new CatmullClark(this).subdivide();
+        }
     }
 }
