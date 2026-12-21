@@ -18,10 +18,13 @@ package org.apache.sis.resources.embedded;
 
 import java.util.Map;
 import java.io.IOException;
+import java.io.BufferedWriter;
 import java.lang.reflect.Method;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -56,6 +59,11 @@ final class Generator extends ScriptProvider {
     private final Path classesDirectory;
 
     /**
+     * The {@code SIS-DATA/Databases/} directory where the database will be written.
+     */
+    private final Path databaseDirectory;
+
+    /**
      * Directory where to search for <abbr>EPSG</abbr> installation script,
      * or {@code null} if the database already exists.
      */
@@ -88,6 +96,7 @@ final class Generator extends ScriptProvider {
             target = Files.createDirectory(target.resolve(EmbeddedResources.DATABASES));
             sourceEPSG = directoryOf(ScriptProvider.class);
         }
+        databaseDirectory = target;
         dataSource.setURL("jdbc:hsqldb:file:" + target.resolve(Initializer.DATABASE));
     }
 
@@ -185,12 +194,20 @@ final class Generator extends ScriptProvider {
 
     /**
      * Compresses and shutdowns the database.
+     * Then, makes the database read-only.
+     *
+     * @throws IOException if an error occurred while rewriting {@code SpatialMetadata.properties}.
      */
-    private void shutdown() throws SQLException {
+    private void shutdown() throws SQLException, IOException {
         try (Connection c = dataSource.getConnection();
              Statement stmt = c.createStatement())
         {
             stmt.execute("SHUTDOWN COMPACT");
+        }
+        final Path path = databaseDirectory.resolve(Initializer.DATABASE + ".properties");
+        try (BufferedWriter out = Files.newBufferedWriter(path, StandardCharsets.ISO_8859_1, StandardOpenOption.WRITE, StandardOpenOption.APPEND)) {
+            out.append("readonly=true");
+            out.newLine();
         }
     }
 }
