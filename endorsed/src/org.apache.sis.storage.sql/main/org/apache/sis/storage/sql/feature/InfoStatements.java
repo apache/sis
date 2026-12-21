@@ -48,7 +48,7 @@ import org.apache.sis.referencing.internal.shared.DefinitionVerifier;
 import org.apache.sis.metadata.sql.internal.shared.SQLBuilder;
 import org.apache.sis.geometry.wrapper.GeometryType;
 import org.apache.sis.system.CommonExecutor;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Classes;
 import org.apache.sis.util.Localized;
 import org.apache.sis.util.Utilities;
@@ -597,7 +597,7 @@ public class InfoStatements implements Localized, AutoCloseable {
      */
     private void log(final String method, final LogRecord warning) {
         if (warning != null) {
-            warning.setLoggerName(Modules.SQL);
+            warning.setLoggerName(Loggers.SQL);
             warning.setSourceClassName(getClass().getCanonicalName());
             warning.setSourceMethodName(method);
             database.listeners.warning(warning);

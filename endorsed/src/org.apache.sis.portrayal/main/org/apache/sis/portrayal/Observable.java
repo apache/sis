@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.logging.Logger;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.ArraysExt;
 
@@ -37,7 +37,7 @@ public abstract class Observable {
     /**
      * The logger for portrayal.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.PORTRAYAL);
+    static final Logger LOGGER = Logger.getLogger(Loggers.PORTRAYAL);
 
     /**
      * The registered listeners for each property, created when first needed.

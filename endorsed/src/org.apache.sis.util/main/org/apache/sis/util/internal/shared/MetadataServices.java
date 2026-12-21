@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 import javax.sql.DataSource;
 import java.sql.SQLException;
 import org.opengis.metadata.citation.Citation;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.system.OptionalDependency;
 import org.apache.sis.util.CharSequences;
 
@@ -63,7 +63,7 @@ public class MetadataServices extends OptionalDependency {
      * force a new {@code MetadataServices} lookup if the module path changes.
      */
     protected MetadataServices() {
-        super(Modules.METADATA);
+        super(Loggers.METADATA);
     }
 
     /**
@@ -94,7 +94,7 @@ public class MetadataServices extends OptionalDependency {
                      * In the particular case of this class, the intent is to ensure that SystemListener.add(…)
                      * is invoked only once.
                      */
-                    c = getInstance(MetadataServices.class, ServiceLoader.load(MetadataServices.class), Modules.METADATA);
+                    c = getInstance(MetadataServices.class, ServiceLoader.load(MetadataServices.class), Loggers.METADATA);
                     if (c == null) {
                         c = new MetadataServices();
                     }

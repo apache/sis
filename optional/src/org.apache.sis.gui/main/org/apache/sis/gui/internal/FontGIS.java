@@ -19,12 +19,10 @@ package org.apache.sis.gui.internal;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.logging.Logger;
 import javafx.scene.text.Font;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ToggleButton;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.logging.Logging;
 
 
@@ -58,7 +56,7 @@ public final class FontGIS {
                 throw new FileNotFoundException(filename);
             }
         } catch (IOException e) {
-            Logging.unexpectedException(Logger.getLogger(Modules.APPLICATION), FontGIS.class, "<cinit>", e);
+            Logging.unexpectedException(LogHandler.LOGGER, FontGIS.class, "<cinit>", e);
         }
         FONT = font;
     }

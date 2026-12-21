@@ -44,7 +44,6 @@ import org.apache.sis.util.collection.TableColumn;
 import org.apache.sis.util.collection.TreeTable;
 import org.apache.sis.util.resources.Vocabulary;
 import org.apache.sis.util.logging.Logging;
-import org.apache.sis.system.Loggers;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.filter.Filter;
@@ -69,7 +68,7 @@ public abstract class Node implements Serializable {
     /**
      * The logger for all operations relative to filters.
      */
-    public static final Logger LOGGER = Logger.getLogger(Loggers.FILTER);
+    public static final Logger LOGGER = Logger.getLogger("org.apache.sis.filter");
 
     /**
      * Scope of all names defined by SIS convention.

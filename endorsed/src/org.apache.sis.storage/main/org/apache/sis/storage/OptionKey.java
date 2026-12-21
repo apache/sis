@@ -43,7 +43,7 @@ import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.storage.modifier.CoverageModifier;
 import org.apache.sis.feature.FoliationRepresentation;
 import org.apache.sis.parameter.ParameterBuilder;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 
 /**
@@ -326,7 +326,7 @@ public class OptionKey<T> implements Serializable {
              * we override the `equals` and `hashCode` methods. This option is likely to be ignored,
              * but options are expected to be optional.
              */
-            Logging.recoverableException(Logger.getLogger(Modules.UTILITIES), OptionKey.class, "readResolve", e);
+            Logging.recoverableException(Logger.getLogger(Loggers.UTILITIES), OptionKey.class, "readResolve", e);
             return this;
         }
     }

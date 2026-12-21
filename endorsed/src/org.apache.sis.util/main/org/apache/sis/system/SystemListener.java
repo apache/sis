@@ -32,7 +32,7 @@ public abstract class SystemListener implements EventListener {
     /**
      * The logger for system events.
      */
-    public static final Logger LOGGER = Logger.getLogger(Loggers.SYSTEM);
+    public static final Logger LOGGER = Logger.getLogger("org.apache.sis.system");
 
     /**
      * The listeners, or {@code null} if none.

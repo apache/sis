@@ -72,7 +72,7 @@ import org.apache.sis.referencing.operation.transform.TransformSeparator;
 import org.apache.sis.parameter.Parameters;
 import org.apache.sis.math.MathFunctions;
 import org.apache.sis.io.TableAppender;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.coordinate.MismatchedDimensionException;
@@ -112,7 +112,7 @@ public class GridExtent implements GridEnvelope, LenientComparable, Serializable
      * The logger for operations on grid coverages. Declared in this {@code GridExtent}
      * class because it is among the first ones in the chain of dependencies.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.RASTER);
+    static final Logger LOGGER = Logger.getLogger(Loggers.RASTER);
 
     /**
      * Axis directions for dimension names. This map is partially the converse of {@link #DIMENSION_NAMES}.

@@ -50,6 +50,11 @@ import org.apache.sis.storage.StorageConnector;
  */
 abstract class CommandRunner {
     /**
+     * Name of the logger for command-line tools.
+     */
+    static final String LOGGER_NAME = "org.apache.sis.console";
+
+    /**
      * Special value for {@code arguments[commandIndex]} meaning that this sub-command is created
      * for JUnit test purpose.
      *

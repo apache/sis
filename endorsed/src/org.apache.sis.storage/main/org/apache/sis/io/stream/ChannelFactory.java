@@ -46,7 +46,7 @@ import java.nio.channels.WritableByteChannel;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.logging.Logging;
 import org.apache.sis.util.resources.Errors;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.ForwardOnlyStorageException;
 import org.apache.sis.storage.internal.Resources;
@@ -642,7 +642,7 @@ public abstract class ChannelFactory {
         private void warning(final String method, final StoreListeners listeners) {
             if (cause != null) {
                 final var record = new LogRecord(Level.WARNING, cause.toString());
-                record.setLoggerName(Modules.STORAGE);
+                record.setLoggerName(Loggers.STORAGE);
                 record.setSourceMethodName(method);
                 record.setSourceClassName(ChannelFactory.class.getName());
                 record.setThrown(cause);

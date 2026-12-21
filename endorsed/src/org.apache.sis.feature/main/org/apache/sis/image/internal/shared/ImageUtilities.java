@@ -37,7 +37,7 @@ import static java.lang.Math.toIntExact;
 import static java.lang.Math.multiplyFull;
 import org.apache.sis.image.DataType;
 import org.apache.sis.image.PlanarImage;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.math.NumberType;
 import org.apache.sis.measure.NumberRange;
 import org.apache.sis.util.internal.shared.Numerics;
@@ -56,7 +56,7 @@ public final class ImageUtilities {
     /**
      * The logger for operations on images and rasters.
      */
-    public static final Logger LOGGER = Logger.getLogger(Modules.RASTER);
+    public static final Logger LOGGER = Logger.getLogger(Loggers.RASTER);
 
     /**
      * Do not allow instantiation of this class.

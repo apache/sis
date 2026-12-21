@@ -619,7 +619,7 @@ public abstract class DataStoreProvider {
 
     /**
      * Returns the logger where to report warnings or loading operations.
-     * This logger is used only if no {@link org.apache.sis.storage.event.StoreListener}
+     * This logger is used if no {@link org.apache.sis.storage.event.StoreListener}
      * has been registered for {@link org.apache.sis.storage.event.WarningEvent}.
      *
      * <p>The default implementation returns a logger with the same name as the package name

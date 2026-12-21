@@ -24,7 +24,7 @@ import java.util.logging.LogRecord;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.Exceptions;
 import org.apache.sis.util.Classes;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Reflect;
 import org.apache.sis.system.Configuration;
 import org.apache.sis.system.SystemListener;
 
@@ -190,7 +190,7 @@ public final class Logging {
         if (classname.startsWith("java") || classname.indexOf('$') >= 0 || e.getMethodName().indexOf('$') >= 0) {
             return false;
         }
-        if (classname.startsWith(Modules.CLASSNAME_PREFIX + "util.logging.")) {
+        if (classname.startsWith(Reflect.CLASSNAME_PREFIX + "util.logging.")) {
             return classname.endsWith("Test");      // Consider JUnit tests as public.
         }
         return true;

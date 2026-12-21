@@ -32,7 +32,7 @@ import java.util.SortedMap;
 import java.util.Comparator;
 import java.util.logging.*;
 import java.util.function.IntSupplier;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.system.Configuration;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.Debug;
@@ -320,12 +320,12 @@ public class MonolineFormatter extends Formatter {
         try {
             timeFormat(manager.getProperty(classname + ".time"));
         } catch (IllegalArgumentException exception) {
-            Logging.configurationException(Logger.getLogger(Modules.UTILITIES), MonolineFormatter.class, "<init>", exception);
+            Logging.configurationException(Logger.getLogger(Loggers.UTILITIES), MonolineFormatter.class, "<init>", exception);
         }
         try {
             sourceFormat(manager.getProperty(classname + ".source"));
         } catch (IllegalArgumentException exception) {
-            Logging.configurationException(Logger.getLogger(Modules.UTILITIES), MonolineFormatter.class, "<init>", exception);
+            Logging.configurationException(Logger.getLogger(Loggers.UTILITIES), MonolineFormatter.class, "<init>", exception);
         }
         /*
          * Applies the default set of colors only if the handler is writing to the console.

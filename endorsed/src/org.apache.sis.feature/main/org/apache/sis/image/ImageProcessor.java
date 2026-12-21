@@ -54,7 +54,7 @@ import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.util.collection.WeakHashSet;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Reflect;
 import org.apache.sis.image.processing.isoline.Isolines;
 import org.apache.sis.feature.internal.Resources;
 import org.apache.sis.measure.NumberRange;
@@ -489,7 +489,7 @@ public class ImageProcessor implements Cloneable {
                 if (source == null || source instanceof BufferedImage) {
                     return true;
                 }
-                return source.getClass().getName().startsWith(Modules.CLASSNAME_PREFIX);
+                return source.getClass().getName().startsWith(Reflect.CLASSNAME_PREFIX);
             }
         }
     }

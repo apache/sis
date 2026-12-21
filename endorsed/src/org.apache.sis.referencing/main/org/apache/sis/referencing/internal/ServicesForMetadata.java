@@ -62,7 +62,7 @@ import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
 import org.apache.sis.metadata.internal.shared.ReferencingServices;
 import org.apache.sis.measure.Latitude;
 import org.apache.sis.measure.Longitude;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Classes;
 import org.apache.sis.util.Exceptions;
 import org.apache.sis.util.Utilities;
@@ -133,7 +133,7 @@ public final class ServicesForMetadata extends ReferencingServices {
                 } catch (FactoryException e) {
                     if (findOpCaller != null) {
                         // See javadoc for the assumption that optional mode is used by Envelopes.findOperation(…).
-                        Logging.recoverableException(getLogger(Modules.REFERENCING), Envelopes.class, findOpCaller, e);
+                        Logging.recoverableException(getLogger(Loggers.REFERENCING), Envelopes.class, findOpCaller, e);
                         return null;
                     }
                     throw new TransformFactoryException(Resources.format(Resources.Keys.CanNotTransformEnvelopeToGeodetic), e);

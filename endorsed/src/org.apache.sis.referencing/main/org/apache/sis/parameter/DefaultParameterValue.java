@@ -57,7 +57,6 @@ import org.apache.sis.referencing.operation.transform.MathTransformBuilder;
 import org.apache.sis.math.DecimalFunctions;
 import org.apache.sis.math.NumberType;
 import org.apache.sis.measure.Units;
-import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.ComparisonMode;
@@ -168,7 +167,7 @@ public class DefaultParameterValue<T> extends FormattableObject implements Param
     /**
      * The logger for parameters.
      */
-    static final Logger LOGGER = Logger.getLogger(Loggers.PARAMETER);
+    static final Logger LOGGER = Logger.getLogger("org.apache.sis.parameter");
 
     /**
      * The definition of this parameter.
