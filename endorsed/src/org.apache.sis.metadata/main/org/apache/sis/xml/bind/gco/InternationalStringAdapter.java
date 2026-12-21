@@ -19,7 +19,7 @@ package org.apache.sis.xml.bind.gco;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import org.opengis.util.InternationalString;
 import org.apache.sis.util.SimpleInternationalString;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 
 
 /**

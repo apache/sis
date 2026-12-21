@@ -26,7 +26,7 @@ import java.util.Properties;
 import java.io.InputStream;
 import java.io.IOException;
 import org.opengis.metadata.Metadata;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.util.logging.Logging;
 
 

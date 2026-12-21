@@ -14,8 +14,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apache.sis.xml.bind;
+package org.apache.sis.xml.bind.base;
 
+import org.apache.sis.xml.bind.base.ModifiableIdentifierMap;
+import org.apache.sis.xml.bind.base.IdentifierMapEntry;
 import java.net.URI;
 import java.util.Map;
 import java.util.List;

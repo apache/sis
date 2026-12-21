@@ -19,8 +19,8 @@ package org.apache.sis.xml.bind.gco;
 import java.net.URI;
 import java.net.URISyntaxException;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
-import org.apache.sis.xml.bind.FilterByVersion;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.FilterByVersion;
+import org.apache.sis.xml.bind.base.Context;
 
 
 /**

@@ -31,7 +31,7 @@ import org.opengis.metadata.content.RangeDimension;
 import org.opengis.metadata.content.RangeElementDescription;
 import org.opengis.util.RecordType;
 import org.apache.sis.util.collection.Containers;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.xml.bind.metadata.MD_Identifier;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.metadata.internal.Dependencies;

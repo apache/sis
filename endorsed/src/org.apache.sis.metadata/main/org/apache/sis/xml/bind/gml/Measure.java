@@ -25,7 +25,7 @@ import jakarta.xml.bind.annotation.XmlValue;
 import jakarta.xml.bind.annotation.XmlAttribute;
 import javax.measure.Unit;
 import javax.measure.Quantity;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.cat.CodeListUID;
 import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.util.internal.shared.DefinitionURI;

@@ -27,7 +27,7 @@ import jakarta.xml.bind.PropertyException;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.metadata.code.MD_CharacterSetCode;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 import org.apache.sis.util.collection.Containers;

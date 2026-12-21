@@ -30,7 +30,7 @@ import org.opengis.metadata.lineage.ProcessStep;
 import org.apache.sis.metadata.TitleProperty;
 import org.apache.sis.metadata.iso.ISOMetadata;
 import org.apache.sis.metadata.iso.maintenance.DefaultScope;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.xml.bind.metadata.MD_Scope;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:

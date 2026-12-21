@@ -33,9 +33,9 @@ import org.apache.sis.system.Reflect;
 import org.apache.sis.system.Configuration;
 import org.apache.sis.system.DelayedExecutor;
 import org.apache.sis.system.DelayedRunnable;
-import org.apache.sis.xml.bind.AdapterReplacement;
-import org.apache.sis.xml.bind.TypeRegistration;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.AdapterReplacement;
+import org.apache.sis.xml.bind.base.TypeRegistration;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.util.internal.shared.Constants;
 
 

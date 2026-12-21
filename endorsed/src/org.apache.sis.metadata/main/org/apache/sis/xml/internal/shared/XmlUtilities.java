@@ -46,7 +46,7 @@ import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.DatatypeConfigurationException;
 import static javax.xml.datatype.DatatypeConstants.FIELD_UNDEFINED;
 import org.apache.sis.system.SystemListener;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.temporal.TemporalDate;
 
 

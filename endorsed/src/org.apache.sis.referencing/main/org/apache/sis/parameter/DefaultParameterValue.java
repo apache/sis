@@ -45,7 +45,7 @@ import org.apache.sis.io.wkt.FormattableObject;
 import org.apache.sis.io.wkt.Formatter;
 import org.apache.sis.io.wkt.Convention;
 import org.apache.sis.io.wkt.ElementKind;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gml.Measure;
 import org.apache.sis.xml.bind.gml.MeasureList;
 import org.apache.sis.xml.internal.shared.ExternalLinkHandler;

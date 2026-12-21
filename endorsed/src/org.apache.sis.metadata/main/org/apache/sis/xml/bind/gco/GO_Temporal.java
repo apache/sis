@@ -25,8 +25,8 @@ import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlSchemaType;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
-import org.apache.sis.xml.bind.Context;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.Context;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.xml.internal.shared.XmlUtilities;
 
 

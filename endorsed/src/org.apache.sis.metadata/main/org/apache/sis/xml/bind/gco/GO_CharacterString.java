@@ -28,7 +28,7 @@ import jakarta.xml.bind.annotation.XmlSeeAlso;
 import org.w3c.dom.Element;
 import org.opengis.util.CodeList;
 import org.apache.sis.xml.Namespaces;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gcx.Anchor;
 import org.apache.sis.xml.bind.gcx.FileName;
 import org.apache.sis.xml.bind.gcx.MimeFileType;

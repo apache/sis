@@ -36,4 +36,4 @@
  * @author  Cullen Rombach (Image Matters)
  * @author  Martin Desruisseaux (Geomatys)
  */
-package org.apache.sis.xml.bind;
+package org.apache.sis.xml.bind.base;

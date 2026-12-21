@@ -16,7 +16,7 @@
  */
 package org.apache.sis.metadata.iso.maintenance;
 
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;

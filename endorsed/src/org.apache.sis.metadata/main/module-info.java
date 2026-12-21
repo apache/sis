@@ -42,7 +42,7 @@ module org.apache.sis.metadata {
     provides org.opengis.util.NameFactory
         with org.apache.sis.util.iso.DefaultNameFactory;
 
-    provides org.apache.sis.xml.bind.TypeRegistration
+    provides org.apache.sis.xml.bind.base.TypeRegistration
         with org.apache.sis.metadata.internal.MetadataTypes;
 
     provides org.apache.sis.util.internal.shared.MetadataServices
@@ -50,8 +50,8 @@ module org.apache.sis.metadata {
 
     uses org.apache.sis.metadata.internal.shared.ReferencingServices;
     uses org.apache.sis.metadata.sql.internal.shared.Initializer;
-    uses org.apache.sis.xml.bind.AdapterReplacement;
-    uses org.apache.sis.xml.bind.TypeRegistration;
+    uses org.apache.sis.xml.bind.base.AdapterReplacement;
+    uses org.apache.sis.xml.bind.base.TypeRegistration;
 
     /*
      * Public API open to everyone.
@@ -96,7 +96,7 @@ module org.apache.sis.metadata {
             org.apache.sis.storage.ndarray,
             org.apache.sis.storage.geotiff;
 
-    exports org.apache.sis.xml.bind to
+    exports org.apache.sis.xml.bind.base to
             org.apache.sis.referencing,
             org.apache.sis.storage.xml,
             org.apache.sis.portrayal,

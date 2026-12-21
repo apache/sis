@@ -21,7 +21,7 @@ import jakarta.xml.bind.annotation.XmlElement;
 import javax.measure.Unit;
 import org.opengis.parameter.ParameterValue;
 import org.opengis.parameter.ParameterDescriptor;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gco.PropertyType;
 import org.apache.sis.measure.MeasurementRange;
 import org.apache.sis.measure.Units;

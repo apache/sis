@@ -18,7 +18,7 @@ package org.apache.sis.xml.bind.lan;
 
 import java.util.Locale;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 
 /**

@@ -26,7 +26,7 @@ import org.apache.sis.measure.Units;
 import org.apache.sis.measure.Quantities;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import static org.apache.sis.xml.bind.gml.MeasureTest.UOM_URL;
 
 // Test dependencies

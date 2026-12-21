@@ -20,7 +20,7 @@ import java.util.Iterator;
 import java.util.Collection;
 import org.opengis.util.GenericName;
 import org.opengis.referencing.IdentifiedObject;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.metadata.internal.shared.NameMeaning;
 import org.apache.sis.referencing.internal.shared.NilReferencingObject;
