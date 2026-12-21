@@ -17,8 +17,8 @@
 
 
 /**
- * Reads and writes data in GPS Exchange Format (GPX).
- * The GPX format can be used to describe waypoints, tracks, and routes.
+ * Reads and writes data in <abbr>GPS</abbr> Exchange Format (<abbr>GPX</abbr>).
+ * The <abbr>GPX</abbr> format can be used to describe waypoints, tracks, and routes.
  * Example (from Wikipedia):
  *
  * {@snippet lang="xml" :
@@ -49,7 +49,7 @@
  *   </gpx>
  *   }
  *
- * The GPX 1.1 specification enforces the following conventions:
+ * The <abbr>GPX</abbr> 1.1 specification enforces the following conventions:
  * <ul>
  *   <li>All coordinates are relative to the WGS84 datum.</li>
  *   <li>All measurements are in metric units.</li>

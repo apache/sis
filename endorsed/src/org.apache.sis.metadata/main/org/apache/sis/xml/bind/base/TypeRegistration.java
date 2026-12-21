@@ -78,7 +78,7 @@ public abstract class TypeRegistration {
      *
      * @see #services()
      */
-    private static ServiceLoader<TypeRegistration> services;
+    private static Iterable<TypeRegistration> services;
 
     /**
      * Forces reloading of JAXB context and converters if the module path changes.
@@ -167,14 +167,19 @@ public abstract class TypeRegistration {
      * Returns the {@code TypeRegistration} instances.
      * Must be invoked in a synchronized block.
      */
-    private static ServiceLoader<TypeRegistration> services() {
-        ServiceLoader<TypeRegistration> s = services;
+    private static Iterable<TypeRegistration> services() {
+        Iterable<TypeRegistration> s = services;
         if (s == null) {
             try {
                 s = ServiceLoader.load(TypeRegistration.class, Reflect.getContextClassLoader());
             } catch (SecurityException e) {
                 Reflect.log(TypeRegistration.class, "services", e);
                 s = ServiceLoader.load(TypeRegistration.class);
+            }
+            if (!s.iterator().hasNext()) {
+                // Workaround for a classloader problem of unknown cause.
+                // We don't debug since this mechanism will be replaced soon anyway.
+                s = java.util.List.of(new org.apache.sis.metadata.internal.MetadataTypes());
             }
             services = s;
             DelayedExecutor.schedule(new DelayedRunnable(1, TimeUnit.MINUTES) {

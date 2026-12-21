@@ -17,7 +17,8 @@
 
 
 /**
- * Structures related to Global Positioning System (GPS).
+ * Structures related to Global Positioning System (<abbr>GPS</abbr>).
+ * These structures can be used with the <abbr>GPS</abbr> Exchange Format (<abbr>GPX</abbr>).
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @version 0.8
