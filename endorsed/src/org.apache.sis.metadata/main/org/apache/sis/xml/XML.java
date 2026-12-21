@@ -82,14 +82,14 @@ import static org.apache.sis.util.ArgumentChecks.ensureNonNull;
  * </table>
  *
  * For a class with the same <abbr>API</abbr> but with <abbr>JAXB</abbr> integration,
- * see {@link org.apache.sis.xml.bind.XML} in the {@code org.apache.sis.xml} module.
+ * see {@link org.apache.sis.xml.bind.XML} in the {@code org.apache.sis.storage.xml} module.
  *
  * <div class="warning"><b>Upcoming <abbr>API</abbr> change:</b>
  * All methods will have the {@link JAXBException} (from Jakarta) replaced by a
  * checked exception from the base Java library in a future Apache <abbr>SIS</abbr> version.
  * The purpose is to move the <abbr>JAXB</abbr> dependency in a separated module.
  * If this exception replacement is not desired, use the new {@link org.apache.sis.xml.bind.XML}
- * class in the {@code org.apache.sis.xml} module instead.</div>
+ * class in the {@code org.apache.sis.storage.xml} module instead.</div>
  *
  * @author  Cédric Briançon (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)

@@ -176,11 +176,6 @@ public abstract class TypeRegistration {
                 Reflect.log(TypeRegistration.class, "services", e);
                 s = ServiceLoader.load(TypeRegistration.class);
             }
-            if (!s.iterator().hasNext()) {
-                // Workaround for a classloader problem of unknown cause.
-                // We don't debug since this mechanism will be replaced soon anyway.
-                s = java.util.List.of(new org.apache.sis.metadata.internal.MetadataTypes());
-            }
             services = s;
             DelayedExecutor.schedule(new DelayedRunnable(1, TimeUnit.MINUTES) {
                 @Override public void run() {services = null;}
