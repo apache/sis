@@ -205,7 +205,7 @@ final class SubEnvelope extends GeneralEnvelope {
     public GeneralEnvelope clone() {
         final int d = coordinates.length >>> 1;
         final int dimension = endIndex - beginIndex;
-        final GeneralEnvelope copy = new GeneralEnvelope(endIndex - beginIndex);
+        final var copy = new GeneralEnvelope(endIndex - beginIndex);
         System.arraycopy(coordinates, beginIndex,     copy.coordinates, 0,         dimension);
         System.arraycopy(coordinates, beginIndex + d, copy.coordinates, dimension, dimension);
         copy.crs = crs;

@@ -1273,7 +1273,7 @@ public class GeneralEnvelope extends ArrayEnvelope implements Cloneable, Seriali
             if (field == null) {
                 coordinatesField = field = GeneralDirectPosition.getCoordinatesField(ArrayEnvelope.class);
             }
-            GeneralEnvelope e = (GeneralEnvelope) super.clone();
+            final var e = (GeneralEnvelope) super.clone();
             field.set(e, coordinates.clone());
             return e;
         } catch (CloneNotSupportedException | ReflectiveOperationException exception) {

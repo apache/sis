@@ -107,10 +107,12 @@ public class RTreeNode extends GeneralEnvelope {
     /**
      * Returns the immediate children of this node, or an empty list if none.
      *
+     * @todo Implement a lazy iterator. Some callers do not iterate over the full list.
+     *
      * @return the immediate children of this node.
      */
     public final List<RTreeNode> getChildren() {
-        final List<RTreeNode> children = new ArrayList<>();
+        final var children = new ArrayList<RTreeNode>();
         for (RTreeNode child = firstChild; child != null; child = child.sibling) {
             assert child.parent == this : child;
             children.add(child);
@@ -207,7 +209,7 @@ detach: for (RTreeNode next; node != null; node = next) {
      * @return the root of the tree, which is {@code this} if this node has no sibling.
      */
     public final RTreeNode finish() {
-        final Uniformizer action = new Uniformizer();
+        final var action = new Uniformizer();
         walk(this, action);
         action.set = true;
         walk(this, action);
@@ -344,7 +346,7 @@ detach: for (RTreeNode next; node != null; node = next) {
      * @return a tree representation of this node and all its children.
      */
     public final TreeTable toTree() {
-        final DefaultTreeTable tree = new DefaultTreeTable(TableColumn.VALUE);
+        final var tree = new DefaultTreeTable(TableColumn.VALUE);
         toTree(tree.getRoot());
         return tree;
     }

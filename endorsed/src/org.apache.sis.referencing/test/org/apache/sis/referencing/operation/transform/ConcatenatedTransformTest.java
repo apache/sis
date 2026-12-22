@@ -18,11 +18,13 @@ package org.apache.sis.referencing.operation.transform;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.opengis.util.FactoryException;
 import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.referencing.operation.NoninvertibleTransformException;
 import org.apache.sis.referencing.internal.shared.AffineTransform2D;
+import org.apache.sis.geometry.Envelope2D;
 import org.apache.sis.referencing.operation.matrix.Matrices;
 import org.apache.sis.referencing.operation.matrix.Matrix2;
 import org.apache.sis.referencing.operation.matrix.Matrix3;
@@ -258,5 +260,56 @@ public final class ConcatenatedTransformTest extends MathTransformTestCase {
         final MathTransform tr2 = MathTransforms.linear(new Matrix2(-1, 0, 0, 1));
         final MathTransform c   = MathTransforms.concatenate(tr1, tr2);
         Assertions.assertMatrixEquals(new Matrix2(-4.9E-324, 5387, 0, 1), c, "Concatenate");
+    }
+
+    /**
+     * Tests {@link ConcatenatedTransform#isInverseEasier()}.
+     * The inverse is considered easier if at least one step has an easier inverse
+     * and no step has a forward operation easier than the inverse.
+     *
+     * @throws TransformException if the inverse of an interpolated transform cannot be computed.
+     */
+    @Test
+    public void testIsInverseEasier() throws TransformException {
+        final var forward = new InterpolatedTransform(new SinusoidalShiftGrid(0));
+        final var other   = new InterpolatedTransform(new SinusoidalShiftGrid(30));
+        final var scale   = new AffineTransform2D(2, 0, 0, 3, 1, 1);
+
+        transform = MathTransforms.concatenate(scale, forward);
+        assertFalse(AbstractMathTransform.isInverseEasier(transform));
+
+        transform = MathTransforms.concatenate(scale, forward.inverse());
+        assertTrue(AbstractMathTransform.isInverseEasier(transform));
+
+        transform = MathTransforms.concatenate(forward.inverse(), other.inverse());
+        assertTrue(AbstractMathTransform.isInverseEasier(transform));
+
+        transform = MathTransforms.concatenate(forward.inverse(), scale, forward);
+        assertFalse(AbstractMathTransform.isInverseEasier(transform));
+    }
+
+    /**
+     * Tests {@link ConcatenatedTransform#forDomain(Supplier)}.
+     * The second step is a specializable transform. The area of interest given to that step
+     * shall be the area of interest of the concatenated transform transformed by the first step.
+     */
+    @Test
+    public void testForDomain() {
+        final var aoi     = new Envelope2D(null, -3, -1, 5, 2);         // x=-3…2, y=-1…1.
+        final var cross   = new Envelope2D(null,  0,  0, 4, 4);
+        final var inAfter = new Envelope2D(null, -4, -2, 4, 0.5);       // Inside after translation by (1,1).
+        final var global  = new AffineTransform2D(10, 0, 0, 10, 0, 0);
+        final var special = new AffineTransform2D(10, 0, 0, 10, 5, 5);
+        final var step1   = new AffineTransform2D( 1, 0, 0,  1, 1, 1);  // Translation by (1,1).
+        final var step2   = MathTransforms.specialize(global, Map.of(aoi, special));
+        transform = MathTransforms.concatenate(step1, step2);
+        assertSame(transform, assertInstanceOf(ConcatenatedTransform.class, transform).forDomain(() -> null));
+        assertSame(transform, MathTransforms.forDomain(transform, cross));
+        MathTransform subtr = MathTransforms.forDomain(transform, inAfter);
+        assertNotSame(transform, subtr);
+        Assertions.assertMatrixEquals(new Matrix3(
+                10,  0, 15,
+                 0, 10, 15,
+                 0,  0,  1), subtr, "forDomain");
     }
 }

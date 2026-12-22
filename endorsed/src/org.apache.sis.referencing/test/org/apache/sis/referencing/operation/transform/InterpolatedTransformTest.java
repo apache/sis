@@ -28,6 +28,7 @@ import org.apache.sis.referencing.internal.shared.Formulas;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 import org.apache.sis.referencing.operation.gridded.GridFileTest;
 import org.apache.sis.referencing.operation.provider.FranceGeocentricInterpolationTest;
 import org.apache.sis.referencing.operation.provider.NADCONTest;
@@ -222,7 +223,7 @@ public final class InterpolatedTransformTest extends MathTransformTestCase {
         createRGF93();
 
         // Forward transform
-        isInverseTransformSupported = true;                                 // Set to 'false' for testing one direction at time.
+        isInverseTransformSupported = true;         // Set to 'false' for testing one direction at time.
         verifyTransform(FranceGeocentricInterpolationTest.samplePoint(1),
                         FranceGeocentricInterpolationTest.samplePoint(3));
 
@@ -251,7 +252,7 @@ public final class InterpolatedTransformTest extends MathTransformTestCase {
         createNADCON();
 
         // Forward transform
-        isInverseTransformSupported = true;                                 // Set to 'false' for testing one direction at time.
+        isInverseTransformSupported = true;         // Set to 'false' for testing one direction at time.
         verifyTransform(NADCONTest.samplePoint(1),
                         NADCONTest.samplePoint(3));
 
@@ -288,5 +289,19 @@ public final class InterpolatedTransformTest extends MathTransformTestCase {
                 "  PARAMETER[“Latitude difference file”, “\\E.*\\W\\Q"  + NADCONTest.TEST_FILE + ".laa”],\n" +
                 "  PARAMETER[“Longitude difference file”, “\\E.*\\W\\Q" + NADCONTest.TEST_FILE + ".loa”]]\\E");
 
+    }
+
+    /**
+     * Tests {@link InterpolatedTransform#isInverseEasier()} and the same method on the inverse transform.
+     * The forward transform is a direct interpolation in a grid while the inverse transform requires an
+     * iterative algorithm, so only the inverse transform should report that its inverse is easier.
+     *
+     * @throws TransformException if an error occurred while creating the transform.
+     */
+    @Test
+    public void testIsInverseEasier() throws TransformException {
+        createSinusoidal(0);
+        assertFalse(AbstractMathTransform.isInverseEasier(transform));
+        assertTrue (AbstractMathTransform.isInverseEasier(transform.inverse()));
     }
 }
