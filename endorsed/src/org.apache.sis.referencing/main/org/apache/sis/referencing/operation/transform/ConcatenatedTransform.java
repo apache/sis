@@ -19,6 +19,7 @@ package org.apache.sis.referencing.operation.transform;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.io.Serializable;
 import org.opengis.util.FactoryException;
 import org.opengis.geometry.Envelope;
@@ -39,13 +40,15 @@ import org.apache.sis.referencing.internal.Resources;
 import org.apache.sis.referencing.internal.shared.WKTKeywords;
 import org.apache.sis.system.Semaphores;
 import org.apache.sis.util.Classes;
-import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.Utilities;
+import org.apache.sis.util.ComparisonMode;
+import org.apache.sis.util.logging.Logging;
+import org.apache.sis.util.resources.Errors;
 import org.apache.sis.util.internal.shared.Strings;
+import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.io.wkt.Convention;
 import org.apache.sis.io.wkt.Formatter;
 import org.apache.sis.io.wkt.FormattableObject;
-import org.apache.sis.util.resources.Errors;
 import static org.apache.sis.referencing.internal.shared.CoordinateOperations.MAXIMUM_BUFFER_SIZE;
 
 // Specific to the main and geoapi-3.1 branches:
@@ -890,6 +893,60 @@ class ConcatenatedTransform extends AbstractMathTransform implements Serializabl
             assert OnewayLinearTransform.isNullOrDelegate(ct.inverse, inverse);
             ct.inverse = inverse;
         }
+    }
+
+    /**
+     * Queries whether the inverse of this transform is likely to be easier to perform than this transform.
+     * In case of doubt, returns {@code false}.
+     */
+    @Override
+    public final boolean isInverseEasier() {
+        if (isInverseEasier(transform1) || isInverseEasier(transform2)) try {
+            return !isInverseEasier(transform1.inverse()) && !isInverseEasier(transform2.inverse());
+        } catch (NoninvertibleTransformException e) {
+            // Ignore, the answer is obviously `false`.
+            ignorableException("isInverseEasier", e);
+        }
+        return false;
+    }
+
+    /**
+     * Returns a transform equivalent to this transform but for a potentially smaller domain.
+     * This method cascade the request to the transform steps.
+     *
+     * @param  areaOfInterest  supplier of the area of interest in units of source coordinates.
+     * @return a potentially more efficient transform for coordinates inside the specified area of interest.
+     */
+    @Override
+    public MathTransform forDomain(final Supplier<Envelope> areaOfInterest) {
+        final MathTransform step1 = forDomain(transform1, areaOfInterest);
+        final MathTransform step2 = forDomain(transform2, new Supplier<Envelope>() {
+            private Envelope cached;
+            private boolean computed;
+            @Override public Envelope get() {
+                if (!computed) try {
+                    computed = true;
+                    cached = Envelopes.transform(step1, areaOfInterest.get());
+                } catch (TransformException e) {
+                    ignorableException("forDomain", e);
+                }
+                return cached;
+            }
+        });
+        if (step1 != transform1 || step2 != transform2) try {
+            return create(DefaultMathTransformFactory.provider(), step1, step2);
+        } catch (FactoryException e) {
+            ignorableException("forDomain", e);
+        }
+        return this;
+    }
+
+    /**
+     * Logs a message about an exception which can be ignored.
+     * This is used when a conservative return value exists.
+     */
+    private static void ignorableException(final String method, final Exception e) {
+        Logging.ignorableException(LOGGER, ConcatenatedTransform.class, method, e);
     }
 
     /**

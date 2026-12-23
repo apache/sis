@@ -48,7 +48,7 @@ import org.apache.sis.metadata.iso.extent.Extents;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.ImmutableIdentifier;
 import org.apache.sis.system.Configuration;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.Classes;
@@ -90,10 +90,10 @@ public final class StoreUtilities {
     public static final boolean ALLOW_LAST_RESORT_STATISTICS = false;
 
     /**
-     * Logger for the {@value Modules#STORAGE} module. This is used when no more specific logger is available,
+     * Logger for the {@value Loggers#STORAGE} module. This is used when no more specific logger is available,
      * or if the more specific logger is not appropriate (e.g. because the log message come from base class).
      */
-    public static final Logger LOGGER = Logger.getLogger(Modules.STORAGE);
+    public static final Logger LOGGER = Logger.getLogger(Loggers.STORAGE);
 
     /**
      * Do not allow instantiation of this class.

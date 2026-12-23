@@ -63,12 +63,17 @@ import org.apache.sis.referencing.internal.shared.ReferencingFactoryContainer;
  */
 public abstract class Decoder extends ReferencingFactoryContainer {
     /**
+     * Name of the logger used in this module.
+     */
+    public static final String LOGGER_NAME = "org.apache.sis.storage.ndarray";
+
+    /**
      * The logger to use for messages other than warnings specific to the file being read.
      * This is rarely used directly because {@code listeners.getLogger()} should be preferred.
      *
      * @see #listeners
      */
-    public static final Logger LOGGER = Logger.getLogger("org.apache.sis.storage.ndarray");
+    public static final Logger LOGGER = Logger.getLogger(LOGGER_NAME);
 
     /**
      * The locale of data such as number formats, dates and names.

@@ -19,6 +19,7 @@ package org.apache.sis.image;
 import java.util.Objects;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import java.awt.image.RenderedImage;
 import java.awt.image.Raster;
 import java.awt.image.RasterFormatException;
@@ -26,6 +27,7 @@ import org.apache.sis.image.internal.shared.ImageUtilities;
 import org.apache.sis.image.internal.shared.TileErrorHandler;
 import org.apache.sis.image.internal.shared.TileOpExecutor;
 import org.apache.sis.image.internal.shared.TilePlaceholder;
+import org.apache.sis.image.internal.shared.TiledImage;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.Disposable;
 import org.apache.sis.util.resources.Errors;
@@ -40,6 +42,19 @@ import org.apache.sis.util.resources.Errors;
  * @see ImageProcessor#prefetch(RenderedImage, Rectangle)
  */
 final class PrefetchedImage extends ImageAdapter implements TileErrorHandler.Executor {
+    /**
+     * Returns {@code true} if the given image should <em>not</em> be prefetch.
+     *
+     * @param  source  the image.
+     * @return whether to not prefetch the given image.
+     */
+    static boolean isExcluded(final RenderedImage source) {
+        return source == null
+                || source instanceof BufferedImage
+                || source instanceof TiledImage
+                || source instanceof MonolithicImage;
+    }
+
     /**
      * Index of the first prefetched tile. This index is determined from the area of interest (AOI)
      * specified at construction time; it is not necessarily the index of the first tile in the image.

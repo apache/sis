@@ -34,7 +34,6 @@ import org.apache.sis.storage.Resource;
 import org.apache.sis.storage.event.StoreListener;
 import org.apache.sis.storage.event.WarningEvent;
 import org.apache.sis.system.Configuration;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.resources.Vocabulary;
 
@@ -49,7 +48,7 @@ public final class LogHandler extends Handler implements StoreListener<WarningEv
     /**
      * The logger for the JavaFX application.
      */
-    public static final Logger LOGGER = Logger.getLogger(Modules.APPLICATION);
+    public static final Logger LOGGER = Logger.getLogger("org.apache.sis.gui");
 
     /**
      * Maximal number of log records stored by this class.

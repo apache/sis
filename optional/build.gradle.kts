@@ -20,12 +20,6 @@ group = "org.apache.sis"
 // The version is specified in `gradle.properties`.
 
 val pathToFX = System.getenv("PATH_TO_FX")
-if (pathToFX == null) {
-    throw GradleException("For compiling the Apache SIS optional sub-project, the PATH_TO_FX environment variable must be set.")
-}
-if (!File(pathToFX, "javafx.base.jar").isFile()) {
-    throw GradleException("The directory specified by the PATH_TO_FX environment variable shall contain \"javafx.*.jar\" files.")
-}
 
 /*
  * This project uses a custom Gradle plugin for building a project with Module Source Hierarchy.
@@ -52,11 +46,13 @@ dependencies {
     api           (libs.geoapi)
     implementation(libs.jaxb.api)                  // Transitive dependency.
     runtimeOnly   (libs.jaxb.impl)
-    api           (files(File(pathToFX, "javafx.base.jar")))
-    api           (files(File(pathToFX, "javafx.graphics.jar")))
-    api           (files(File(pathToFX, "javafx.controls.jar")))
-    api           (files(File(pathToFX, "javafx.web.jar")))
-    runtimeOnly   (files(File(pathToFX, "javafx.media.jar")))
+    if (pathToFX != null) {
+        api(files(File(pathToFX, "javafx.base.jar")))
+        api(files(File(pathToFX, "javafx.graphics.jar")))
+        api(files(File(pathToFX, "javafx.controls.jar")))
+        api(files(File(pathToFX, "javafx.web.jar")))
+        runtimeOnly(files(File(pathToFX, "javafx.media.jar")))
+    }
     api           (files("${mainDepPath}/org.apache.sis.util"))
     api           (files("${mainDepPath}/org.apache.sis.metadata"))
     api           (files("${mainDepPath}/org.apache.sis.referencing"))
@@ -87,7 +83,12 @@ dependencies {
 var srcDir = file("src")            // Must be the same as the hard-coded value in `BuildHelper.java`.
 tasks.compileJava {
     dependsOn(":endorsed:compileJava")
-    options.release.set(22)         // The version of both Java source code and compiled byte code.
+    if (pathToFX != null) {
+        options.release.set(22)     // The version of both Java source code and compiled byte code.
+    } else {
+        // `--release` hides non-standard system modules such as JavaFX bundled in the JDK.
+        options.compilerArgs.addAll(listOf("-source", "22", "-target", "22"))
+    }
 }
 tasks.compileTestJava {
     options.compilerArgs.add("-source")         // "source", not "release", because we accept any target version.

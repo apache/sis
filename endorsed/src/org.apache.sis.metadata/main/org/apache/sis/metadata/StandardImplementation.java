@@ -23,7 +23,7 @@ import java.io.ObjectStreamException;
 import org.opengis.annotation.UML;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.logging.Logging;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 
 /**
@@ -40,7 +40,7 @@ final class StandardImplementation extends MetadataStandard {
     /**
      * The logger for metadata.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.METADATA);
+    static final Logger LOGGER = Logger.getLogger(Loggers.METADATA);
 
     /**
      * The root packages for metadata implementations, or {@code null} if none.

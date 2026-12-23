@@ -41,6 +41,8 @@ export EPSG_SCRIPTS=$PWD
 Execute the scripts in the `public` schema of a PostgreSQL database on the local host.
 This page assumes that the database name is "Referencing", but any other name can be used
 if the argument given to `TableScriptUpdater` (later in this page) is adjusted accordingly.
+If that database contains the tables of the previous EPSG dataset, it can be cleared by the
+first half of the [Clear.sql](./Clear.sql) script (ignore the second half).
 
 
 ### Updates the Data Definition scripts
@@ -49,9 +51,9 @@ Verify that the new SQL scripts downloaded from EPSG defines the same tables as 
 
 ```bash
 cd _<directory containing EPSG scripts of previous version>_
-diff PostgreSQL_Readme.txt $EPSG_SCRIPTS/PostgreSQL_Readme.txt
-diff PostgreSQL_Table_Script.sql $EPSG_SCRIPTS/PostgreSQL_Table_Script.sql
-diff PostgreSQL_FKey_Script.sql  $EPSG_SCRIPTS/PostgreSQL_FKey_Script.sql
+diff --strip-trailing-cr PostgreSQL_Readme.txt $EPSG_SCRIPTS/PostgreSQL_Readme.txt
+diff --strip-trailing-cr PostgreSQL_Table_Script.sql $EPSG_SCRIPTS/PostgreSQL_Table_Script.sql
+diff --strip-trailing-cr PostgreSQL_FKey_Script.sql  $EPSG_SCRIPTS/PostgreSQL_FKey_Script.sql
 ```
 
 If there are some changes, port them manually to the `Tables.sql` and `FKeys.sql` scripts.
@@ -93,7 +95,7 @@ preferably with a PostgreSQL server ready to accept local connections to `Spatia
 
 ```bash
 export SIS_TEST_OPTIONS=epsg,extensive,postgresql
-gradle clean test
+gradle test --rerun
 ```
 
 Regenerate the HTML pages listing available CRS and coordinate operation methods.

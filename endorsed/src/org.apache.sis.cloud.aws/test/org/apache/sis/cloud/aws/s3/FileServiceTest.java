@@ -22,13 +22,15 @@ import java.net.URISyntaxException;
 import java.nio.file.FileSystemAlreadyExistsException;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.logging.LogRecord;
+import org.apache.sis.util.logging.MonolineFormatter;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-import org.apache.sis.test.TestCase;
+import org.apache.sis.test.TestCaseWithLogs;
 
 
 /**
@@ -37,16 +39,21 @@ import org.apache.sis.test.TestCase;
  * @author  Quentin Bialota (Geomatys)
  */
 @SuppressWarnings("exports")
-public final class FileServiceTest extends TestCase {
+public final class FileServiceTest extends TestCaseWithLogs {
     /**
      * The service to test.
      */
     private final FileService service;
 
     /**
-     * Creates a new test case.
+     * Creates a new test case with a listener on the log emitted by <abbr>AWS</abbr> <abbr>SDK</abbr>.
+     *
+     * <p><b>Tip:</b> if the logger name changes, the new name can be found with a conditional break-point
+     * in the {@link MonolineFormatter#formatMessage(LogRecord)} method checking for the "SSL" keyword in
+     * the record message.</p>
      */
     public FileServiceTest() {
+        super("software.amazon.awssdk.http.apache5.Apache5HttpClient");
         service = new FileService();
     }
 
@@ -84,6 +91,7 @@ public final class FileServiceTest extends TestCase {
         newFileSystem(new URI("S3://accessKey@bucket/file"), true,
                 Map.of(FileService.AWS_REGION, ClientFileSystemTest.region(),
                        FileService.AWS_SECRET_ACCESS_KEY, "secret"));
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -97,6 +105,7 @@ public final class FileServiceTest extends TestCase {
         newFileSystem(new URI("S3://accessKey@localhost:8080/bucket/file"), true,
                 Map.of(FileService.AWS_REGION, ClientFileSystemTest.region(),
                        FileService.AWS_SECRET_ACCESS_KEY, "secret"));
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -121,6 +130,7 @@ public final class FileServiceTest extends TestCase {
 
         // Test FileSystem fetch by URI.
         assertSame(fs, service.getFileSystem(generatedURI));
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -146,6 +156,7 @@ public final class FileServiceTest extends TestCase {
 
         // Test FileSystem fetch by URI.
         assertSame(fs, service.getFileSystem(generatedURI));
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -174,6 +185,7 @@ public final class FileServiceTest extends TestCase {
         assertEquals("accessKey", c.accessKeyId());
         assertEquals("secret",    c.secretAccessKey());
         assertEquals("token",     c.sessionToken());
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -193,6 +205,7 @@ public final class FileServiceTest extends TestCase {
 
         assertEquals("token1", credentials(fs).sessionToken());
         assertEquals("token2", credentials(fs).sessionToken());     // Refreshed credentials.
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -209,6 +222,8 @@ public final class FileServiceTest extends TestCase {
                        FileService.AWS_SECRET_ACCESS_KEY, "secret",
                        FileService.TRUST_ALL_CERTIFICATES, Boolean.TRUE));
         assertNotNull(fs.client());
+        loggings.assertNextLogContains("SSL Certificate verification is disabled.");
+        loggings.assertNoUnexpectedLog();
     }
 
     /**
@@ -224,5 +239,6 @@ public final class FileServiceTest extends TestCase {
             service.newFileSystem(uri, properties);
         });
         assertNotNull(exception.getMessage());
+        loggings.assertNoUnexpectedLog();
     }
 }

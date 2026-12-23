@@ -40,7 +40,7 @@ import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.parameter.Parameters;
 import org.apache.sis.parameter.Parameterized;
 import org.apache.sis.parameter.DefaultParameterValueGroup;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.referencing.CC_OperationParameterGroup;
 import org.apache.sis.xml.bind.referencing.CC_OperationMethod;
 import org.apache.sis.referencing.GeodeticException;

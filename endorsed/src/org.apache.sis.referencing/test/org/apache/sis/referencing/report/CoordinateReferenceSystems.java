@@ -68,11 +68,11 @@ import org.opengis.referencing.ReferenceIdentifier;
  * This class is for manual execution after the <abbr>EPSG</abbr> database has been updated,
  * or after some implementations of operation methods changed.
  *
- * <h2>WARNING:</h2>
+ * <p><b>WARNING:</b>
  * this class implements heuristic rules for nicer sorting (e.g. of CRS having numbers as Roman letters).
  * Those heuristic rules were determined specifically for the EPSG dataset expanded with WMS codes.
  * This class is not likely to produce good results for any other authorities, and many need to be updated
- * after any upgrade of the <abbr>EPSG</abbr> dataset.
+ * after any upgrade of the <abbr>EPSG</abbr> dataset.</p>
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
@@ -221,15 +221,10 @@ public final class CoordinateReferenceSystems extends HTMLGenerator {
         item = openTag("table");
         printlnWithoutIndentation("<tr><th class=\"narrow\"></th><th class=\"left-align\">Code</th><th class=\"left-align\">Name</th><th class=\"left-align\">Remarks</th></tr>");
         final var buffer = new StringBuilder();
-        int counterForHighlight = 0;
         for (final Row row : rows) {
-            row.write(buffer, (counterForHighlight & 2) != 0);
+            row.write(buffer);
             printlnWithoutIndentation(buffer);
             buffer.setLength(0);
-            counterForHighlight++;
-            if (row.isSectionHeader) {
-                counterForHighlight = 0;
-            }
         }
         closeTags(item);
     }
@@ -322,7 +317,7 @@ public final class CoordinateReferenceSystems extends HTMLGenerator {
             if (n == words.length || n < 2) {
                 return crsName;
             }
-            final StringBuilder b = new StringBuilder();
+            final var b = new StringBuilder();
             for (int i=0; i<n; i++) {
                 if (i != 0) b.append(' ');
                 b.append(words[i]);
@@ -591,18 +586,15 @@ public final class CoordinateReferenceSystems extends HTMLGenerator {
         /**
          * Writes this row to the given stream.
          *
-         * @param  out        where to write this row.
-         * @param  highlight  whether to highlight this row.
+         * @param  out  where to write this row.
          * @throws IOException if an error occurred while writing this row.
          */
-        final void write(final StringBuilder out, final boolean highlight) {
+        final void write(final StringBuilder out) {
             if (isSectionHeader) {
                 out.append("<tr class=\"separator\"><td colspan=\"4\">").append(name).append("</td></tr>");
                 return;
             }
-            out.append("<tr");
-            if (highlight) out.append(" class=\"HL\"");
-            out.append("><td class=\"narrow\">");
+            out.append("<tr><td class=\"narrow\">");
             if (annotation != 0) out.append(annotation);
             out.append("</td><td>");
             if (code != null) {

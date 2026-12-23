@@ -27,7 +27,7 @@ import org.opengis.metadata.identification.DataIdentification;
 import org.opengis.metadata.identification.ServiceIdentification;
 import org.opengis.metadata.distribution.StandardOrderProcess;
 import org.apache.sis.xml.Namespaces;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 
 // Specific to the main branch:
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;

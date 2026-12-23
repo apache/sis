@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.logging.Logger;
+import java.util.function.Supplier;
 import java.lang.reflect.Type;
 import org.opengis.util.FactoryException;
 import org.opengis.geometry.Envelope;
@@ -86,7 +87,7 @@ import org.opengis.geometry.MismatchedDimensionException;
  * running the same SIS version.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see DefaultMathTransformFactory
  * @see org.apache.sis.referencing.operation.AbstractCoordinateOperation
@@ -185,6 +186,41 @@ public abstract class AbstractMathTransform extends FormattableObject
     public Optional<Envelope> getDomain(DomainDefinition criteria) throws TransformException {
         ArgumentChecks.ensureNonNull("criteria", criteria);
         return Optional.empty();
+    }
+
+    /**
+     * Returns a transform equivalent to this transform but for a potentially smaller domain.
+     * This method can be invoked when the caller is certain that all points to transform will
+     * be inside the given area of interest.
+     * Some transform implementations can return a more efficient instance when the domain is smaller.
+     * If there is no better transform to offer, then this method returns {@code this}.
+     *
+     * <p>The envelope will be requested from the given supplier only if needed.
+     * The supplier can return {@code null} if it failed to compute an envelope,
+     * in which case this method should conservatively return {@code this}.</p>
+     *
+     * @param  areaOfInterest  supplier of the area of interest in units of source coordinates.
+     * @return a potentially more efficient transform for coordinates inside the specified area of interest.
+     * @throws MismatchedDimensionException if the given envelope has an unexpected number of dimensions.
+     *
+     * @see MathTransforms#forDomain(MathTransform, Envelope)
+     *
+     * @since SIS 1.8
+     */
+    public MathTransform forDomain(Supplier<Envelope> areaOfInterest) {
+        // Do not query the supplier if we don't need the envelope.
+        return this;
+    }
+
+    /**
+     * Returns a transform equivalent to this transform but for a potentially smaller domain.
+     *
+     * @param  tr  the transform for which to get a more efficient variant if possible.
+     * @param  areaOfInterest  supplier of the area of interest in units of source coordinates.
+     * @return a potentially more efficient transform for coordinates inside the specified area of interest.
+     */
+    static MathTransform forDomain(final MathTransform tr, final Supplier<Envelope> areaOfInterest) {
+        return (tr instanceof AbstractMathTransform) ? ((AbstractMathTransform) tr).forDomain(areaOfInterest) : tr;
     }
 
     /**
@@ -832,6 +868,35 @@ public abstract class AbstractMathTransform extends FormattableObject
             return this;
         }
         throw new NoninvertibleTransformException(Resources.format(Resources.Keys.NonInvertibleTransform));
+    }
+
+    /**
+     * Returns whether the inverse of this transform is likely to be easier to perform than this transform.
+     * Some transforms are defined by pure mathematical formulas in one direction, while their counter-part
+     * in the opposite direction requires iterative algorithms. The latter are both slower and more at risk
+     * of throwing {@link TransformException} when the iterative calculation does not converge.
+     * This method is a hint for callers which can work with transforms in both directions,
+     * for choosing the easiest direction.
+     * In case of doubt, this method conservatively returns {@code false}.
+     *
+     * @return whether the inverse of this transform is probably easier.
+     *
+     * @see org.apache.sis.image.ImageProcessor#getPreferAggregation()
+     * @since SIS 1.8
+     */
+    public boolean isInverseEasier() {
+        return false;
+    }
+
+    /**
+     * Returns whether the inverse of the specified transform is likely to be easier than the forward transform.
+     * In case of doubt, this method conservatively returns {@code false}.
+     *
+     * @param  tr  the transform to test, or {@code null}.
+     * @return whether the inverse of the specified transform is probably easier.
+     */
+    static boolean isInverseEasier(final MathTransform tr) {
+        return (tr instanceof AbstractMathTransform) && ((AbstractMathTransform) tr).isInverseEasier();
     }
 
     /**

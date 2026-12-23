@@ -29,9 +29,7 @@ import org.apache.sis.util.logging.Logging;
 
 
 /**
- * Names of loggers used in SIS other than the "module-wide" loggers. We often use approximately one logger
- * per module, using the appropriate constant of the {@link Modules} class as the "module-wide" logger name.
- * However, we also have a few more specialized loggers, which are listed here.
+ * Names of loggers used in Apache <abbr>SIS</abbr> when the name is used in many places.
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
@@ -42,9 +40,34 @@ public final class Loggers {
     public static final String ROOT = "org.apache.sis";
 
     /**
-     * The logger for Apache SIS internal operations.
+     * The logger for the utility module.
      */
-    public static final String SYSTEM = "org.apache.sis.system";
+    public static final String UTILITIES = "org.apache.sis.util";
+
+    /**
+     * The logger for the metadata module.
+     */
+    public static final String METADATA = "org.apache.sis.metadata";
+
+    /**
+     * The logger for the referencing module.
+     */
+    public static final String REFERENCING = "org.apache.sis.referencing";
+
+    /**
+     * The logger for the operation on rasters.
+     */
+    public static final String RASTER = "org.apache.sis.raster";
+
+    /**
+     * The logger for the storage module.
+     */
+    public static final String STORAGE = "org.apache.sis.storage";
+
+    /**
+     * The {@value} module name.
+     */
+    public static final String PORTRAYAL = "org.apache.sis.portrayal";
 
     /**
      * The logger for operations related to mathematical operations.
@@ -73,20 +96,9 @@ public final class Loggers {
     public static final String WKT = "org.apache.sis.io.wkt";
 
     /**
-     * The logger for operations related to filters.
-     */
-    public static final String FILTER = "org.apache.sis.filter";
-
-    /**
      * The logger for operations related to geometries.
      */
     public static final String GEOMETRY = "org.apache.sis.geometry";
-
-    /**
-     * The logger for metadata operation related to the ISO 19115 standard.
-     * This is a child of the logger for all metadata operations.
-     */
-    public static final String ISO_19115 = "org.apache.sis.metadata.iso";
 
     /**
      * The logger name for operation related to the creating of CRS objects.
@@ -99,26 +111,6 @@ public final class Loggers {
      * This is a child of the logger for all referencing operations.
      */
     public static final String COORDINATE_OPERATION = "org.apache.sis.referencing.operation";
-
-    /**
-     * The logger name for operation related to parameters.
-     */
-    public static final String PARAMETER = "org.apache.sis.parameter";
-
-    /*
-     * For operations related to the `org.apache.sis.referencing` modules that do not fit
-     * into the CRS_FACTORY or COORDINATE_OPERATION categories, use Modules.REFERENCING.
-     */
-
-    /**
-     * The logger name for operation related to localization.
-     */
-    public static final String LOCALIZATION = "org.apache.sis.util.resources";
-
-    /**
-     * The logger name for operation related to application (console, GUI or web).
-     */
-    public static final String APPLICATION = "org.apache.sis.application";
 
     /**
      * Do not allow instantiation of this class.
@@ -135,7 +127,7 @@ public final class Loggers {
      *
      * @return the effective logging levels of SIS loggers.
      */
-    public static SortedMap<String,Level> getEffectiveLevels() {
+    public static SortedMap<String, Level> getEffectiveLevels() {
         final SortedMap<String,Level> levels = new TreeMap<>();
         for (final Field field : Loggers.class.getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) try {
@@ -153,7 +145,7 @@ public final class Loggers {
          * Process the loggers in alphabetical order. The intent is to process parent loggers before child.
          * The first logger in the map should be the SIS root logger, "org.apache.sis".
          */
-        final Iterator<Map.Entry<String,Level>> it = levels.entrySet().iterator();
+        final Iterator<Map.Entry<String, Level>> it = levels.entrySet().iterator();
         while (it.hasNext()) {
             final Map.Entry<String,Level> entry = it.next();
             final String name = entry.getKey();

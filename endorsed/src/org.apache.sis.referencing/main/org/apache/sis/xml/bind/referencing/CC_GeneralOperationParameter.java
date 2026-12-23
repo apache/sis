@@ -42,7 +42,7 @@ import org.apache.sis.util.CorruptedObjectException;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.xml.IdentifiedObject;
 import org.apache.sis.xml.IdentifierSpace;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gco.PropertyType;
 import org.apache.sis.pending.jdk.JDK19;
 

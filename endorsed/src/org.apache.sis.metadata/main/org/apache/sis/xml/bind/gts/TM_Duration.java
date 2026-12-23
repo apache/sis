@@ -25,7 +25,7 @@ import java.time.temporal.TemporalUnit;
 import javax.xml.datatype.Duration;
 import javax.xml.datatype.DatatypeConfigurationException;
 import jakarta.xml.bind.annotation.XmlElement;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.internal.shared.XmlUtilities;
 import org.apache.sis.xml.bind.gco.PropertyType;
 import org.apache.sis.util.resources.Errors;

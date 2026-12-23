@@ -52,7 +52,7 @@ import org.apache.sis.referencing.operation.transform.DomainDefinition;
 import org.apache.sis.referencing.operation.transform.TransformJoiner;
 import org.apache.sis.referencing.operation.provider.MapProjection;
 import org.apache.sis.referencing.internal.shared.Formulas;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Reflect;
 
 // Specific to the main branch:
 import org.opengis.referencing.ReferenceIdentifier;
@@ -608,7 +608,7 @@ public abstract class NormalizedProjection extends AbstractMathTransform2D imple
             group = DESCRIPTORS.get(type);
             if (group == null) {
                 final ParameterBuilder builder = new ParameterBuilder().setRequired(true);
-                if (type.getName().startsWith(Modules.CLASSNAME_PREFIX)) {
+                if (type.getName().startsWith(Reflect.CLASSNAME_PREFIX)) {
                     builder.setCodeSpace(Citations.SIS, Constants.SIS);
                 }
                 final String[] names = getInternalParameterNames();

@@ -38,7 +38,6 @@ import org.apache.sis.util.collection.TreeTable;
 import org.apache.sis.util.collection.TableColumn;
 import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.util.internal.shared.X364;
-import org.apache.sis.system.Loggers;
 import org.apache.sis.system.Supervisor;
 import org.apache.sis.system.SupervisorMBean;
 import org.apache.sis.system.DataDirectory;
@@ -146,7 +145,7 @@ final class AboutCommand extends CommandRunner {
                 }
                 final LogRecord record = Messages.forLocale(locale).createLogRecord(Level.INFO,
                         Messages.Keys.ConfigurationOf_3, address, new Date(), delay);
-                record.setLoggerName(Loggers.APPLICATION);
+                record.setLoggerName(LOGGER_NAME);
                 Logging.completeAndLog(null, Command.class, "main", record);
                 /*
                  * Replace the root node label from "Local configuration" to "Remote configuration"

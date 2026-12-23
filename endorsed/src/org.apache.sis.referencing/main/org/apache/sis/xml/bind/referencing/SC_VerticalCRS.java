@@ -19,7 +19,7 @@ package org.apache.sis.xml.bind.referencing;
 import jakarta.xml.bind.Marshaller;
 import jakarta.xml.bind.Unmarshaller;
 import org.opengis.referencing.crs.VerticalCRS;
-import org.apache.sis.xml.bind.AdapterReplacement;
+import org.apache.sis.xml.bind.base.AdapterReplacement;
 import org.apache.sis.referencing.crs.DefaultVerticalCRS;
 
 

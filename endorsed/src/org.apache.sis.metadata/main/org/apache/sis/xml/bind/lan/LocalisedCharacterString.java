@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Objects;
 import jakarta.xml.bind.annotation.XmlValue;
 import jakarta.xml.bind.annotation.XmlAttribute;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 
 /**

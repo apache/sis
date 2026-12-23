@@ -19,7 +19,7 @@ package org.apache.sis.xml.bind.fra;
 import java.io.InputStream;
 import java.util.Collection;
 import java.util.Optional;
-import org.apache.sis.xml.bind.TypeRegistration;
+import org.apache.sis.xml.bind.base.TypeRegistration;
 
 
 /**

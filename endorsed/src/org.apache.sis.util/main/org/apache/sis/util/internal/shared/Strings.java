@@ -34,11 +34,11 @@ import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.logging.Logging;
 import org.apache.sis.util.internal.AutoMessageFormat;
 import org.apache.sis.pending.jdk.JDK15;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 
 /**
- * Miscellaneous utilities which should not be put in public API.
+ * Miscellaneous utilities which should not be put in public <abbr>API</abbr>.
  * Most of those methods are for {@link Object#toString()} implementations.
  *
  * @author  Martin Desruisseaux (Geomatys)
@@ -496,7 +496,7 @@ public final class Strings {
             if (baseName != null) try {
                 resources = ResourceBundle.getBundle(baseName, locale);
             } catch (MissingResourceException e) {
-                Logging.ignorableException(Logger.getLogger(Modules.UTILITIES), null, null, e);
+                Logging.ignorableException(Logger.getLogger(Loggers.UTILITIES), null, null, e);
             }
         }
         if (resources == null) {

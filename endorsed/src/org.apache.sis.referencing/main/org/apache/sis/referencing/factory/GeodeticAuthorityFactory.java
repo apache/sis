@@ -90,8 +90,9 @@ public abstract class GeodeticAuthorityFactory extends AbstractFactory implement
      * This method may return {@code null} if it cannot obtain this information, for example because
      * the connection to a database is not available.
      *
-     * <h4>Example</h4>
-     * A factory that create coordinate reference system objects from EPSG codes could return a citation like below:
+     * <p><b>Example:</b>
+     * A factory creating coordinate reference system objects from <abbr>EPSG</abbr> codes
+     * returns a citation like below:</p>
      *
      * <pre class="text">
      *   Citation
@@ -101,8 +102,8 @@ public abstract class GeodeticAuthorityFactory extends AbstractFactory implement
      *   │  ├─ Linkage ………………………………………… https://epsg.org/
      *   │  └─ Function ……………………………………… Browse
      *   └─ Online resource (2 of 2)
-     *      ├─ Linkage ………………………………………… jdbc:derby:/my/path/to/SIS_DATA/Databases/SpatialMetadata
-     *      ├─ Description ……………………………… EPSG dataset version 9.1 on “Apache Derby Embedded JDBC Driver” version 10.14.
+     *      ├─ Linkage ………………………………………… jdbc:hsqldb:file:/my/path/to/SIS_DATA/Databases/SpatialMetadata
+     *      ├─ Description ……………………………… EPSG dataset version 13.111 on “HSQL Database Engine” version 2.7.
      *      └─ Function ……………………………………… Connection</pre>
      *
      * The online resource description with a “Connection” function is a SIS extension.

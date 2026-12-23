@@ -26,7 +26,7 @@ import org.opengis.metadata.lineage.ProcessStep;
 import org.opengis.metadata.lineage.Source;
 import org.opengis.metadata.spatial.Georectified;
 import org.opengis.metadata.spatial.Georeferenceable;
-import org.apache.sis.xml.bind.TypeRegistration;
+import org.apache.sis.xml.bind.base.TypeRegistration;
 import org.apache.sis.xml.bind.gco.Multiplicity;
 import org.apache.sis.xml.bind.gmi.LE_ProcessStep;
 import org.apache.sis.xml.bind.gmi.LE_Source;

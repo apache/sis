@@ -60,7 +60,6 @@ import org.apache.sis.storage.DataStore;
 import org.apache.sis.storage.DataStores;
 import org.apache.sis.storage.StorageConnector;
 import org.apache.sis.storage.base.CodeType;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.internal.shared.X364;
 import org.apache.sis.io.LineAppender;
@@ -112,7 +111,7 @@ final class TransformCommand extends FormattedOutputCommand {
      * The logger for command-line tools.
      * Currently defined in this class because it is the only one to use directly this logger.
      */
-    private static final Logger LOGGER = Logger.getLogger(Modules.CONSOLE);
+    private static final Logger LOGGER = Logger.getLogger(LOGGER_NAME);
 
     /**
      * The coordinate operation from the given source CRS to target CRS.

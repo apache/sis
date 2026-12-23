@@ -28,7 +28,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.UnsupportedEncodingException;
 import org.apache.sis.system.Loggers;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Reflect;
 import org.apache.sis.io.TableAppender;
 import org.apache.sis.util.logging.Logging;
 
@@ -155,7 +155,7 @@ final class LogRecordCollector extends Handler implements Runnable {
             method = "<unknown>";
             for (final StackTraceElement t : Thread.currentThread().getStackTrace()) {
                 final String c = t.getClassName();
-                if (c.startsWith(Modules.CLASSNAME_PREFIX) && c.endsWith(CLASSNAME_SUFFIX)) {
+                if (c.startsWith(Reflect.CLASSNAME_PREFIX) && c.endsWith(CLASSNAME_SUFFIX)) {
                     cname  = c;
                     method = t.getMethodName();
                     break;

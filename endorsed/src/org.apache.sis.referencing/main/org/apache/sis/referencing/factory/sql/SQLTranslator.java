@@ -350,7 +350,10 @@ public class SQLTranslator implements UnaryOperator<String> {
                     table = "Coordinate_Operation";
                     break;
                 }
-                default: return;    // EPSG table not found.
+                default: {  // EPSG table not found.
+                    tableRewording = Map.of();
+                    return;
+                }
             }
             try (ResultSet result = md.getTables(catalog, schemaPattern, table, null)) {
                 while (result.next()) {

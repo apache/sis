@@ -26,7 +26,7 @@ import org.opengis.metadata.Identifier;
 import org.opengis.metadata.content.ImageDescription;
 import org.opengis.metadata.content.ImagingCondition;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.measure.ValueRange;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensureInRange;
 import static org.apache.sis.metadata.internal.shared.ImplementationHelper.ensurePositive;

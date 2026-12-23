@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.time.Instant;
 import java.time.Duration;
 import java.lang.reflect.Field;
@@ -53,6 +54,7 @@ import org.apache.sis.coverage.internal.shared.BandAggregateArgument;
 import org.apache.sis.referencing.CommonCRS;
 import org.apache.sis.referencing.crs.DefaultTemporalCRS;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
+import org.apache.sis.referencing.operation.transform.AbstractMathTransform;
 import org.apache.sis.referencing.operation.transform.TransformFactoryException;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.logging.Logging;
@@ -68,6 +70,10 @@ import org.apache.sis.measure.NumberRange;
  * <ul class="verbose">
  *   <li>
  *     {@linkplain #setInterpolation(Interpolation) Interpolation method} to use during resampling operations.
+ *   </li><li>
+ *     {@linkplain #setAggregation(Aggregation) Aggregation method} to use during resampling operations.
+ *   </li><li>
+ *     {@linkplain #setPreferAggregation(Predicate) Whether to prefer aggregations} instead of interpolations.
  *   </li><li>
  *     {@linkplain #setFillValues(Number...) Fill values} to use for cells that cannot be computed.
  *   </li><li>
@@ -189,7 +195,7 @@ public class GridCoverageProcessor implements Cloneable {
      * @return aggregation method to use in aggregating operations.
      *
      * @see ImageProcessor#getAggregation()
-     * @see #aggregate(GridCoverage, CoordinateReferenceSystem)
+     * @see #resample(GridCoverage, CoordinateReferenceSystem)
      *
      * @since SIS 1.8
      */
@@ -209,6 +215,41 @@ public class GridCoverageProcessor implements Cloneable {
      */
     public void setAggregation(final Aggregation method) {
         imageProcessor.setAggregation(method);
+    }
+
+    /**
+     * Returns a predicate specifying whether aggregations are preferred over interpolations for a given transform.
+     * By default, {@linkplain Interpolation interpolation algorithms} are preferred because they produce smoother
+     * results, are often faster, easier to parallelize and integrate efficiently in a chain of image operations
+     * with {@linkplain org.apache.sis.image.ComputedImage#getTile(int, int) deferred tile computations}.
+     * However, this processor can switch to {@linkplain Aggregation aggregation algorithms} when it detects
+     * that their {@linkplain AbstractMathTransform#isInverseEasier() transform may be easier}.
+     * The predicate returned by this method specifies whether to do such switch.
+     * See the {@linkplain ImageProcessor#getPreferAggregation() image processor documentation} for more information.
+     *
+     * @return predicate specifying whether aggregations are preferred over interpolations for a given transform.
+     *
+     * @see ImageProcessor#getPreferAggregation()
+     * @see #resample(GridCoverage, CoordinateReferenceSystem)
+     *
+     * @since SIS 1.8
+     */
+    public Predicate<MathTransform> getPreferAggregation() {
+        return imageProcessor.getPreferAggregation();
+    }
+
+    /**
+     * Sets a predicate for specifying whether aggregations are preferred over interpolations for a given transform.
+     * See {@link #getPreferAggregation()} for more information.
+     *
+     * @param  preference  predicate specifying whether aggregations are preferred over interpolations.
+     *
+     * @see ImageProcessor#setPreferAggregation(Predicate)
+     *
+     * @since SIS 1.8
+     */
+    public void setPreferAggregation(final Predicate<MathTransform> preference) {
+        imageProcessor.setPreferAggregation(preference);
     }
 
     /**
@@ -487,13 +528,11 @@ public class GridCoverageProcessor implements Cloneable {
      * The "grid to CRS" transforms are adjusted accordingly in order to map to the same
      * "real world" coordinates.
      *
-     * <h4>Number of arguments</h4>
-     * The {@code translation} array length should be equal to the number of dimensions in the source coverage.
+     * <p>The {@code translation} array length should be equal to the number of dimensions in the source coverage.
      * If the array is shorter, missing values default to 0 (i.e. no translation in unspecified dimensions).
-     * If the array is longer, extraneous values are ignored.
+     * If the array is longer, extraneous values are ignored.</p>
      *
-     * <h4>Optimizations</h4>
-     * The following optimizations are applied by default and can be disabled if desired:
+     * <p>The following optimizations are applied by default and can be disabled if desired:</p>
      * <ul>
      *   <li>{@link Optimization#REPLACE_SOURCE} for merging many calls
      *       of this {@code translate(…)} method into a single translation.</li>
@@ -577,12 +616,13 @@ public class GridCoverageProcessor implements Cloneable {
      *   </tr>
      * </table>
      *
+     * This method chooses automatically whether to use interpolation or aggregation methods.
      * The interpolation method can be specified by {@link #setInterpolation(Interpolation)}.
+     * The aggregation method can be specified by {@link #setAggregation(Aggregation)}.
      * If the grid coverage values are themselves interpolated, this method tries to use the
      * original data. The intent is to avoid adding interpolations on top of other interpolations.
      *
-     * <h4>Optimizations</h4>
-     * The following optimizations are applied by default and can be disabled if desired:
+     * <p>The following optimizations are applied by default and can be disabled if desired:</p>
      * <ul>
      *   <li>{@link Optimization#REPLACE_SOURCE} for merging many calls of {@code resample(…)}
      *       or {@code translate(…)} method into a single resampling.</li>
@@ -593,6 +633,8 @@ public class GridCoverageProcessor implements Cloneable {
      * <p>This operation uses the following properties in addition to method parameters:</p>
      * <ul>
      *   <li>{@linkplain #getInterpolation() Interpolation method} (nearest neighbor, bilinear, <i>etc</i>).</li>
+     *   <li>{@linkplain #getAggregation() Aggregation method} (weighted average, <i>etc</i>).</li>
+     *   <li>{@linkplain #getPreferAggregation() Whether aggregation is preferred} over interpolation.</li>
      *   <li>{@linkplain #getFillValues() Fill values} for pixels outside source image.</li>
      *   <li>{@linkplain #getPositionalAccuracyHints() Positional accuracy hints}
      *       for enabling faster resampling at the cost of lower precision.</li>
@@ -669,8 +711,6 @@ public class GridCoverageProcessor implements Cloneable {
      * @throws IncompleteGridGeometryException if the source grid geometry is missing an information.
      * @throws TransformException if some coordinates cannot be transformed to the specified target.
      *
-     * @see #aggregate(GridCoverage, CoordinateReferenceSystem)
-     *
      * @since SIS 1.3
      */
     public GridCoverage resample(final GridCoverage source, final CoordinateReferenceSystem target) throws TransformException {
@@ -710,11 +750,6 @@ public class GridCoverageProcessor implements Cloneable {
      *       for enabling faster aggregation at the cost of lower precision.</li>
      * </ul>
      *
-     * <p><b>Performance note:</b>
-     * Contrary to {@code resample(…)}, this operation computes all tiles immediately when one tile is requested.
-     * For very large images, {@link #resample(GridCoverage, GridGeometry) resample(…)} is preferred because it
-     * defers computation on a tile-by-tile basis instead of computing the whole image.</p>
-     *
      * @param  target   the desired geometry of returned grid coverage. May be incomplete.
      * @param  sources  the grid coverages to aggregate.
      * @return a grid coverage with the characteristics specified in the given grid geometry.
@@ -747,34 +782,6 @@ public class GridCoverageProcessor implements Cloneable {
             throw new TransformFactoryException(e);
         }
         return aggregated.forConvertedValues(isConverted);
-    }
-
-    /**
-     * Creates a new coverage with values aggregated in a different coordinate reference system.
-     * The grid extent and "grid to CRS" transform are determined automatically
-     * with default values preserving the resolution of source coverage at its
-     * {@linkplain GridExtent#getPointOfInterest(PixelInCell) point of interest}.
-     *
-     * <p>This method is an alternative to {@link #resample(GridCoverage, CoordinateReferenceSystem)}
-     * which uses the {@link MathTransform} in the opposite direction.
-     * This method may succeed when {@code resample(…)} fails if the transform is difficult to inverse.
-     * However, this operation may be slower and consume more memory for a less smooth result.
-     * See {@link #aggregate(GridGeometry, GridCoverage...)} for more information about aggregations.</p>
-     *
-     * @param  source  the grid coverage to aggregate.
-     * @param  target  the desired coordinate reference system.
-     * @return a grid coverage with the given coordinate reference system.
-     * @throws IncompleteGridGeometryException if the source grid geometry is missing an information.
-     * @throws TransformException if some coordinates cannot be transformed to the specified target.
-     *
-     * @see #resample(GridCoverage, CoordinateReferenceSystem)
-     *
-     * @since SIS 1.8
-     */
-    public GridCoverage aggregate(final GridCoverage source, final CoordinateReferenceSystem target) throws TransformException {
-        ArgumentChecks.ensureNonNull("source", source);
-        ArgumentChecks.ensureNonNull("target", target);
-        return aggregate(new GridGeometry(null, PixelInCell.CELL_CORNER, null, target), source);
     }
 
     /**

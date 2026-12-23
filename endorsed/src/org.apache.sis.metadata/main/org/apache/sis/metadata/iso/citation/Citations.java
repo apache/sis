@@ -34,7 +34,7 @@ import org.apache.sis.xml.IdentifierSpace;
 import org.apache.sis.metadata.internal.CitationConstant;
 import org.apache.sis.metadata.internal.shared.Identifiers;
 import org.apache.sis.metadata.simple.SimpleCitation;
-import org.apache.sis.xml.bind.NonMarshalledAuthority;
+import org.apache.sis.xml.bind.base.NonMarshalledAuthority;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.metadata.iso.DefaultIdentifier;           // For javadoc
 

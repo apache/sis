@@ -146,6 +146,12 @@ public final class ProcessFinder {
                 services.add(it.next());
             } catch (ServiceConfigurationError e) {
                 warning(method, "Ignored a process " + kind + " which cannot be loaded: " + e.getMessage(), e);
+            } catch (LinkageError e) {
+                /*
+                 * Not wrapped in ServiceConfigurationError when the provider class depends on a missing class.
+                 * The iterator has already moved past the faulty provider, so the iteration can continue.
+                 */
+                warning(method, "Ignored a process " + kind + " which cannot be linked: " + e, e);
             }
         }
         return services;

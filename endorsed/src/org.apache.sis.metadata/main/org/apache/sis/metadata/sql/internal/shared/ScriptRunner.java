@@ -865,12 +865,13 @@ parseLine:  while (pos < length) {
      */
     @Override
     public void close() throws SQLException {
-        final String schema = schemaToDelete;
-        if (schema != null) {
-            schemaToDelete = null;
-            statement.executeUpdate("DROP SCHEMA " + identifierQuote + schema + identifierQuote + " CASCADE");
+        try (Statement stmt = statement) {
+            final String schema = schemaToDelete;
+            if (schema != null) {
+                schemaToDelete = null;
+                stmt.executeUpdate("DROP SCHEMA " + identifierQuote + schema + identifierQuote + " CASCADE");
+            }
         }
-        statement.close();
     }
 
     /**

@@ -49,15 +49,14 @@ import org.apache.sis.util.Workaround;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.system.SystemListener;
 import org.apache.sis.xml.internal.shared.URISource;
-import org.apache.sis.xml.bind.TypeRegistration;
+import org.apache.sis.xml.bind.base.TypeRegistration;
 import static org.apache.sis.util.ArgumentChecks.ensureNonNull;
 
 
 /**
  * Provides convenience methods for marshalling and unmarshalling SIS objects.
- * Marshalling operations use the standard versions listed below
- * (for marshalling a document in a different version, see {@link MarshallerPool}).
- * Unmarshalling detects the version automatically.
+ * By default, marshalling operations use the standard versions listed below,
+ * while unmarshalling detects the version automatically.
  *
  * <table class="sis">
  *   <caption>Versions of standards applied at marshalling time</caption>
@@ -66,8 +65,7 @@ import static org.apache.sis.util.ArgumentChecks.ensureNonNull;
  *   <tr><td>Referencing</td> <td>ISO 19136:2007</td>  <td>ISO 19136:2007</td>   <td>Same as GML 3.2</td></tr>
  * </table>
  *
- * This class defines also some property keys that can be given to the {@link Marshaller}
- * and {@link Unmarshaller} instances created by {@link MarshallerPool}:
+ * This class defines also some property keys that can be specified in an optional map:
  *
  * <table class="sis">
  *   <caption>Supported (un)marshaller properties</caption>
@@ -83,24 +81,35 @@ import static org.apache.sis.util.ArgumentChecks.ensureNonNull;
  *   <tr><td>{@link #WARNING_FILTER}</td>     <td>{@link Filter}</td>            <td>for being notified about non-fatal warnings.</td></tr>
  * </table>
  *
+ * For a class with the same <abbr>API</abbr> but with <abbr>JAXB</abbr> integration,
+ * see {@link org.apache.sis.xml.bind.XML} in the {@code org.apache.sis.storage.xml} module.
+ *
+ * <div class="warning"><b>Upcoming <abbr>API</abbr> change:</b>
+ * All methods will have the {@link JAXBException} (from Jakarta) replaced by a
+ * checked exception from the base Java library in a future Apache <abbr>SIS</abbr> version.
+ * The purpose is to move the <abbr>JAXB</abbr> dependency in a separated module.
+ * If this exception replacement is not desired, use the new {@link org.apache.sis.xml.bind.XML}
+ * class in the {@code org.apache.sis.storage.xml} module instead.</div>
+ *
  * @author  Cédric Briançon (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Cullen Rombach (Image Matters)
- * @version 1.5
+ * @version 1.8
  * @since SIS 0.3
  */
 public final class XML {
     /**
-     * Specifies the locale to use for marshalling
-     * {@link org.opengis.util.InternationalString} and {@link org.opengis.util.CodeList}
-     * instances. The value for this property shall be an instance of {@link Locale} or a
+     * Specifies the locale to use for marshalling localizable objects.
+     * Localization applies, for example, to {@link org.opengis.util.InternationalString}
+     * and {@link org.opengis.util.CodeList} instances.
+     * The value for this property shall be an instance of {@link Locale} or a
      * {@link CharSequence} recognized by {@link org.apache.sis.util.Locales#parse(String)}.
      *
-     * <p>This property is mostly for marshallers. However, this property can also be used at
-     * unmarshalling time, for example if a {@code <lan:PT_FreeText>} element containing
-     * many localized strings need to be represented in a Java {@link String} object. In
-     * such case, the unmarshaller will try to pickup a string in the language specified
-     * by this property.</p>
+     * <p>This property is used mostly at marshalling time.
+     * However, this property can also be used at unmarshalling time,
+     * for example if a {@code <lan:PT_FreeText>} element containing
+     * many localized strings need to be represented in a Java {@link String} object.
+     * In such case, the unmarshaller will try to pickup a string in the language specified by this property.</p>
      *
      * <h4>Default behavior</h4>
      * If this property is never set, then (un)marshalling will try to use "unlocalized" strings -
@@ -117,7 +126,6 @@ public final class XML {
      * method will have precedence over this property. This behavior is compliant with INSPIRE rules.
      *
      * @see org.apache.sis.storage.OptionKey#LOCALE
-     * @see Marshaller#setProperty(String, Object)
      * @see org.apache.sis.metadata.iso.DefaultMetadata#setLanguage(Locale)
      */
     public static final String LOCALE = "org.apache.sis.xml.locale";
@@ -136,8 +144,8 @@ public final class XML {
     public static final String TIMEZONE = "org.apache.sis.xml.timezone";
 
     /**
-     * Specifies the root URLs of some schemas.
-     * This property modifies only the URL strings; it does not change the structure of
+     * Specifies the root <abbr>URL</abbr>s of some schemas.
+     * This property modifies only the URL strings. It does not change the structure of
      * marshalled XML documents (for content structure, see {@link #METADATA_VERSION}).
      * The value for this property shall be an instance of {@link Map Map&lt;String,String&gt;}.
      * This property controls the URLs to be used when marshalling the following elements:
@@ -149,9 +157,9 @@ public final class XML {
      *       (for example {@code <gco:Distance>}).</li>
      * </ul>
      *
-     * <h4>Examples</h4>
-     * URLs in code lists and is units of measurement may appear as below.
-     * The underlined fragment is the part that can be replaced by {@code SCHEMAS} values:
+     * <p><b>Examples:</b>
+     * <abbr>URL</abbr>s in code lists and is units of measurement may appear as below.
+     * The underlined fragment is the part that can be replaced by {@code SCHEMAS} values:</p>
      * <ul>
      *   <li><code><u>http://standards.iso.org/iso/19115/</u>resources/Codelist/cat/codelists.xml#LanguageCode</code></li>
      *   <li><code><u>http://www.isotc211.org/2005/</u>resources/Codelist/gmxCodelists.xml#LanguageCode</code></li>
@@ -195,16 +203,16 @@ public final class XML {
      * The value can be {@link String} or {@link Version} object.
      * If no version is specified, then the most recent supported GML version is assumed.
      *
-     * <h4>Supported GML versions</h4>
+     * <h4>Supported <abbr>GML</abbr> versions</h4>
      * Apache SIS currently supports GML 3.2.1 by default. SIS can read and write GML 3.2
      * if this property is set to "3.2". It is also possible to set this property to "3.1",
      * but the marshalled XML is not GML 3.1.1 conformant because of the differences between the two schemas.
      * See <a href="http://issues.apache.org/jira/browse/SIS-160">SIS-160: Need XSLT between GML 3.1 and 3.2</a>
      * for information about the status of GML 3.1.1 support.
      *
-     * <h4>Compatibility note</h4>
+     * <p><b>Compatibility note:</b>
      * Newer GML versions typically have more elements, but not always. For example, in {@code <gml:VerticalDatum>},
-     * the {@code <gml:verticalDatumType>} property presents in GML 3.0 and 3.1 has been removed in GML 3.2.
+     * the {@code <gml:verticalDatumType>} property presents in GML 3.0 and 3.1 has been removed in GML 3.2.</p>
      */
     public static final String GML_VERSION = "org.apache.sis.gml.version";
 
@@ -240,7 +248,7 @@ public final class XML {
      * the ISO 19115-3:2016 version of metadata schema.  For unmarshalling a document encoded according
      * an older metadata schema (e.g. ISO 19139:2007), a transformation is applied on-the-fly.  However
      * this transformation may sometimes produce undesirable results or make debugging more difficult.
-     * For this reason {@link MarshallerPool} applies the transformation only if explicitly requested,
+     * For this reason Apache <abbr>SIS</abbr> applies the transformation only if explicitly requested,
      * either by setting a {@link #METADATA_VERSION} or {@link #GML_VERSION} explicitly, or by setting
      * this {@code LENIENT_UNMARSHAL} property to {@code true} if the version to unmarshal is not known
      * in advance.</p>
@@ -280,7 +288,6 @@ public final class XML {
      *     Object obj = XML.unmarshal(source, properties);
      *     }
      *
-     * @see Unmarshaller#setProperty(String, Object)
      * @see ReferenceResolver
      */
     public static final String RESOLVER = "org.apache.sis.xml.resolver";
@@ -292,7 +299,7 @@ public final class XML {
      * <p>If an element in a XML document cannot be parsed (for example if a {@linkplain java.net.URL}
      * string is not valid), the default behavior is to throw an exception which cause the
      * (un)marshalling of the entire document to fail. This default behavior can be customized by
-     * invoking {@link Marshaller#setProperty(String, Object)} with this {@code CONVERTER} property
+     * {@linkplain #marshal(Object, Result, Map) specifying a map of properties} with this {@code CONVERTER} property
      * key and a custom {@link ValueConverter} instance. {@code ValueConverter} can also be used
      * for replacing an erroneous URL by a fixed URL. See the {@link ValueConverter} javadoc for
      * more details.</p>
@@ -328,7 +335,6 @@ public final class XML {
      *     }
      * }
      *
-     * @see Unmarshaller#setProperty(String, Object)
      * @see ValueConverter
      */
     public static final String CONVERTER = "org.apache.sis.xml.converter";
@@ -344,8 +350,8 @@ public final class XML {
      *   <li>"{@code mimetype}" for substituting {@code <gcx:MimeFileType>} elements</li>
      * </ul>
      *
-     * <h4>Example</h4>
-     * INSPIRE compliant language code shall be formatted like below (details may vary):
+     * <p><b>Example:</b>
+     * INSPIRE compliant language code shall be formatted like below (details may vary):</p>
      *
      * {@snippet lang="xml" :
      *   <gmd:language>
@@ -501,13 +507,11 @@ public final class XML {
     }
 
     /**
-     * Marshal the given object to a stream, DOM or other destinations.
+     * Marshal the given object to a stream, <abbr>DOM</abbr> or other destinations.
      * This is the most flexible marshalling method provided in this {@code XML} class.
      * The destination is specified by the {@code output} argument implementation, for example
      * {@link javax.xml.transform.stream.StreamResult} for writing to a file or output stream.
-     * The optional {@code properties} map can contain any key documented in this {@code XML} class,
-     * together with the keys documented in the <i>supported properties</i> section of the
-     * {@link Marshaller} class.
+     * The optional {@code properties} map can contain any key documented in this {@code XML} class.
      *
      * @param  object      the root of content tree to be marshalled.
      * @param  output      the file to be written.
@@ -580,7 +584,7 @@ public final class XML {
     }
 
     /**
-     * Unmarshal an object from the given URL.
+     * Unmarshal an object from the given <abbr>URL</abbr>.
      *
      * @param  input  the URL from which to read a XML representation.
      * @return the object unmarshalled from the given input.
@@ -630,14 +634,11 @@ public final class XML {
     }
 
     /**
-     * Unmarshal an object from the given stream, DOM or other sources.
-     * Together with the {@linkplain #unmarshal(Source, Class, Map) Unmarshal by Declared Type} variant,
-     * this is the most flexible unmarshalling method provided in this {@code XML} class.
+     * Unmarshal an object from the given stream, <abbr>DOM</abbr> or other sources.
+     * This is the most flexible unmarshalling method provided in this {@code XML} class.
      * The source is specified by the {@code input} argument implementation, for example
      * {@link javax.xml.transform.stream.StreamSource} for reading from a file or input stream.
-     * The optional {@code properties} map can contain any key documented in this {@code XML} class,
-     * together with the keys documented in the <i>supported properties</i> section of the
-     * {@link Unmarshaller} class.
+     * The optional {@code properties} map can contain any key documented in this {@code XML} class.
      *
      * @param  input       the file from which to read a XML representation.
      * @param  properties  an optional map of properties to give to the unmarshaller, or {@code null} if none.
@@ -677,9 +678,7 @@ public final class XML {
      * this is the most flexible unmarshalling method provided in this {@code XML} class.
      * The source is specified by the {@code input} argument implementation, for example
      * {@link javax.xml.transform.stream.StreamSource} for reading from a file or input stream.
-     * The optional {@code properties} map can contain any key documented in this {@code XML} class,
-     * together with the keys documented in the <i>supported properties</i> section of the
-     * {@link Unmarshaller} class.
+     * The optional {@code properties} map can contain any key documented in this {@code XML} class.
      *
      * @param  <T>           compile-time value of the {@code declaredType} argument.
      * @param  input         the file from which to read a XML representation.
@@ -689,7 +688,11 @@ public final class XML {
      * @throws JAXBException if a property has an illegal value, or if an error occurred during the unmarshalling.
      *
      * @since SIS 0.8
+     *
+     * @deprecated Moved to the {@link org.apache.sis.xml.bind} package with same <abbr>API</abbr>
+     * in order to separated <abbr>JAXB</abbr> dependencies from the core <abbr>SIS</abbr> modules.
      */
+    @Deprecated(since="1.8", forRemoval=true)
     public static <T> JAXBElement<T> unmarshal(final Source input, final Class<T> declaredType, final Map<String,?> properties)
             throws JAXBException
     {

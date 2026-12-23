@@ -36,14 +36,14 @@ import java.nio.DoubleBuffer;
  * @author  Rémi Marechal (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Johann Sorel (Geomatys)
- * @version 1.2
+ * @version 1.8
  *
  * @see ResampledImage
  * @see Aggregation
  *
  * @since SIS 1.1
  */
-public abstract class Interpolation {
+public abstract class Interpolation extends ResamplingMethod {
     /**
      * Creates a new interpolation method.
      */

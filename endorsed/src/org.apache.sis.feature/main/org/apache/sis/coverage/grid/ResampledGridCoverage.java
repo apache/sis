@@ -29,6 +29,7 @@ import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.image.ImageProcessor;
 import org.apache.sis.feature.internal.Resources;
+import org.apache.sis.feature.internal.shared.Predicates;
 import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.internal.shared.DoubleDouble;
@@ -108,6 +109,7 @@ final class ResampledGridCoverage extends DerivedGridCoverage {
         processor = processor.clone();
         processor.setFillValues(getBackground());
         changeOfCRS.setAccuracyOf(processor);
+        processor.setPreferAggregation(Predicates.of(processor.getPreferAggregation().test(toSourceCenter)));  // Keep the choice stable.
         imageProcessor = GridCoverageProcessor.unique(processor);
         final Dimension s = imageProcessor.getInterpolation().getSupportSize();
         supportSizeX = s.width;
@@ -467,7 +469,7 @@ final class ResampledGridCoverage extends DerivedGridCoverage {
          * Complete the "target to source" transform.
          */
         final MathTransform targetCornerToCRS = complete.getGridToCRS(PixelInCell.CELL_CORNER);
-        final ResampledGridCoverage resampled = new ResampledGridCoverage(source, complete,
+        final var resampled = new ResampledGridCoverage(source, complete,
                 MathTransforms.concatenate(targetCornerToCRS, crsToSourceCorner),
                 MathTransforms.concatenate(targetCenterToCRS, crsToSourceCenter),
                 changeOfCRS, processor);
@@ -592,7 +594,7 @@ final class ResampledGridCoverage extends DerivedGridCoverage {
              * than one cell. The choice of dimensions may vary between different calls to this `render(…)` method,
              * depending on `sliceExtent` value.
              */
-            final TransformSeparator sep = new TransformSeparator(toSourceCenter);
+            final var sep = new TransformSeparator(toSourceCenter);
             sep.addSourceDimensions(resampledDimensions);
             sep.addTargetDimensions(sourceDimX, sourceDimY);
             sep.setSourceExpandable(true);

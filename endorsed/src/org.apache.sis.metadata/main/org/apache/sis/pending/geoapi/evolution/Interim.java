@@ -21,7 +21,7 @@ import static java.util.logging.Logger.getLogger;
 import org.opengis.geometry.Envelope;
 import org.opengis.geometry.Geometry;
 import org.apache.sis.util.logging.Logging;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 
 /**
@@ -58,7 +58,7 @@ public final class Interim {
         try {
             return (Envelope) geometry.getClass().getMethod("getEnvelope").invoke(geometry);
         } catch (ReflectiveOperationException | ClassCastException e) {
-            Logging.recoverableException(getLogger(Modules.METADATA), Interim.class, "getEnvelope", e);
+            Logging.recoverableException(getLogger(Loggers.METADATA), Interim.class, "getEnvelope", e);
             return null;
         }
     }

@@ -1129,7 +1129,7 @@ public class Cache<K,V> extends AbstractMap<K,V> implements ConcurrentMap<K,V> {
                     throw new IllegalArgumentException(Errors.format(
                             Errors.Keys.IllegalArgumentClass_2, "result", result.getClass()));
                 }
-                // Assignation of `value` must happen before we release the lock.
+                // Assignment of `value` must happen before we release the lock.
                 value = result;
                 if (result != null) {
                     done = map.replace(key, this, result);

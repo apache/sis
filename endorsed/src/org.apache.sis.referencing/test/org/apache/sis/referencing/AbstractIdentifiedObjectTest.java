@@ -22,7 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import org.apache.sis.referencing.datum.AbstractDatum;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.referencing.Code;
 import static org.apache.sis.metadata.iso.citation.Citations.EPSG;
 

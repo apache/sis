@@ -21,7 +21,6 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import org.apache.sis.util.Characters;
 import org.apache.sis.util.CharSequences;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.internal.shared.Strings;
 import org.apache.sis.storage.base.StoreUtilities;
 import org.apache.sis.storage.event.StoreListeners;
@@ -108,7 +107,7 @@ public abstract class NamedElement {
             resources = Resources.forLocale(listeners.getLocale());
         }
         final LogRecord record = resources.createLogRecord(Level.WARNING, key, arguments);
-        record.setLoggerName(Modules.NETCDF);
+        record.setLoggerName(Decoder.LOGGER_NAME);
         record.setSourceClassName(caller.getCanonicalName());
         record.setSourceMethodName(method);
         if (exception != null) {

@@ -33,9 +33,9 @@ import org.apache.sis.system.Reflect;
 import org.apache.sis.system.Configuration;
 import org.apache.sis.system.DelayedExecutor;
 import org.apache.sis.system.DelayedRunnable;
-import org.apache.sis.xml.bind.AdapterReplacement;
-import org.apache.sis.xml.bind.TypeRegistration;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.AdapterReplacement;
+import org.apache.sis.xml.bind.base.TypeRegistration;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.util.internal.shared.Constants;
 
 
@@ -61,13 +61,17 @@ import org.apache.sis.util.internal.shared.Constants;
  * from multiple threads.
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.5
+ * @version 1.8
  *
  * @see XML
  * @see <a href="http://jaxb.java.net/guide/Performance_and_thread_safety.html">JAXB Performance and thread-safety</a>
  *
  * @since SIS 0.3
+ *
+ * @deprecated Moved to the {@link org.apache.sis.xml.bind} package with same <abbr>API</abbr>
+ * in order to separated <abbr>JAXB</abbr> dependencies from the core <abbr>SIS</abbr> modules.
  */
+@Deprecated(since = "1.8", forRemoval = true)
 public class MarshallerPool {
     /**
      * Amount of nanoseconds to wait before to remove unused (un)marshallers.

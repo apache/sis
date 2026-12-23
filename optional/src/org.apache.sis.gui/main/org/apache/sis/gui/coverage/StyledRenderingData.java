@@ -27,6 +27,7 @@ import org.apache.sis.storage.GridCoverageResource;
 import org.apache.sis.storage.base.StoreUtilities;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.PixelInCell;
+import org.apache.sis.feature.internal.shared.Predicates;
 import org.apache.sis.image.ErrorHandler;
 import org.apache.sis.image.processing.isoline.Isolines;
 import org.apache.sis.map.coverage.RenderingData;
@@ -70,6 +71,7 @@ final class StyledRenderingData extends RenderingData {
     StyledRenderingData(final ErrorHandler errorHandler) {
         super(errorHandler);
         selectedDerivative = Stretching.NONE;
+        processor.setPreferAggregation(Predicates.of(false));   // Default value of `CoverageCanvas.resamplingMethodProperty`.
     }
 
     /**

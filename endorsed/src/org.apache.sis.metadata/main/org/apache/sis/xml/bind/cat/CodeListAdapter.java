@@ -19,8 +19,8 @@ package org.apache.sis.xml.bind.cat;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import org.opengis.util.CodeList;
 import org.apache.sis.util.internal.shared.CodeLists;
-import org.apache.sis.xml.bind.Context;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.Context;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 
 // Specific to the main and geoapi-3.1 branches:
 import org.apache.sis.util.iso.Types;

@@ -605,7 +605,11 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
      * We do not use {@link java.util.concurrent.RecursiveTask} because the latter is designed
      * for a lot of small tasks, while we use a few large and potentially I/O bounded tasks.
      * Each task may create a lot of temporary arrays which need to be merged afterward,
-     * therefore it is not necessarily advantageous to create a lot of tasks.</p>
+     * so actually we cannot afford to create a lot of tasks (consume too much memory).</p>
+     *
+     * @todo Deadlock if all threads in {@link CommonExecutor} are waiting on {@link #getTile(int, int)}.
+     *       It can happen indirectly if someone does something equivalent to {@link PrefetchedImage}.
+     *       We should use {@code RecursiveTask} after all.
      */
     private final class SourceScanner implements Callable<double[][]> {
         /**
@@ -642,9 +646,9 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
 
         /**
          * Number of forks that are allowed. This is 0 if parallel execution is not enabled.
-         * The number of tasks will be 2ⁿ. Therefore, a value of 3 will create a maximum of 8 tasks.
+         * The number of tasks will be 2ⁿ. Therefore, a value of 2 will create a maximum of 4 tasks.
          * We avoid creating too much tasks because each of them brings an additional cost in arrays
-         * creation and merges.
+         * creation and merges, and experience shows that we get easily an {@link OutOfMemoryError}.
          */
         private byte numAllowedForks;
 
@@ -656,7 +660,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         SourceScanner(final BitSet[] updatedSourceTiles) {
             upperImageIndex = sources.length;
             upperTileIndex  = -1;
-            numAllowedForks = parallel ? (byte) 3 : 0;
+            numAllowedForks = parallel ? (byte) 2 : 0;
             sourcesToScan   = updatedSourceTiles;
         }
 
@@ -729,7 +733,7 @@ images:     while (imageIndex < upperImageIndex) {
                 }
                 final MathTransform fromSource = sources[imageIndex].fromSource;
                 final RenderedImage source = sources[imageIndex].source;
-                final double[][] coordinates = new double[2][(source.getTileWidth() + 1) * BIDIMENSIONAL];
+                final var coordinates = new double[2][(source.getTileWidth() + 1) * BIDIMENSIONAL];
                 final int srcMinX     = source.getMinX();
                 final int srcMinY     = source.getMinY();
                 final int srcMaxX     = Math.addExact(srcMinX, source.getWidth());

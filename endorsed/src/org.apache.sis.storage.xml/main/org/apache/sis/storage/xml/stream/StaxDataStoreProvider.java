@@ -19,7 +19,7 @@ package org.apache.sis.storage.xml.stream;
 import java.util.Map;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
-import org.apache.sis.xml.MarshallerPool;
+import org.apache.sis.xml.bind.MarshallerPool;
 import org.apache.sis.storage.xml.AbstractProvider;
 
 

@@ -72,7 +72,7 @@ import org.apache.sis.referencing.operation.transform.TransformSeparator;
 import org.apache.sis.parameter.Parameters;
 import org.apache.sis.math.MathFunctions;
 import org.apache.sis.io.TableAppender;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 // Specific to the main branch:
 import org.opengis.geometry.MismatchedDimensionException;
@@ -114,7 +114,7 @@ public class GridExtent implements Serializable, LenientComparable {
      * The logger for operations on grid coverages. Declared in this {@code GridExtent}
      * class because it is among the first ones in the chain of dependencies.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.RASTER);
+    static final Logger LOGGER = Logger.getLogger(Loggers.RASTER);
 
     /**
      * Axis directions for dimension names. This map is partially the converse of {@link #DIMENSION_NAMES}.
@@ -628,7 +628,7 @@ public class GridExtent implements Serializable, LenientComparable {
              * At this point the grid range has been computed (lower to upper). Compute intersection,
              * then update the coordinates accordingly. Note that if envelope coordinates were NaN,
              * they will have been replaced by `Long.MIN/MAX_VALUE`, which will usually cause the
-             * assignation to be skipt below (so we keep the values inherited from `enclosing`).
+             * assignment to be skipt below (so we keep the values inherited from `enclosing`).
              */
             if (enclosing != null && clipping == GridClippingMode.STRICT) {
                 final int lo = (modifiedDimensions != null) ? modifiedDimensions[i] : i;

@@ -68,7 +68,7 @@ public final class GpkgStoreTest {
 
     /**
      * Returns the URL to the {@code FeatureSet.gpkg} file.
-     * If that file does not exists, it is created from the SQL script.
+     * If that file does not exist, it is created from the SQL script.
      *
      * @return {@link URL} or {@link Path} to the test Geopackage file.
      * @throws DataStoreException if the Geopackage test file cannot be created.

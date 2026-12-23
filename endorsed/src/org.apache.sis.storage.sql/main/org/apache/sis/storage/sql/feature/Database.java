@@ -59,7 +59,7 @@ import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.filter.base.WarningEvent;
 import org.apache.sis.geometry.wrapper.Geometries;
 import org.apache.sis.geometry.wrapper.GeometryType;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Debug;
 import org.apache.sis.util.Version;
 import org.apache.sis.util.collection.TreeTable;
@@ -938,7 +938,7 @@ public class Database<G> extends Syntax {
     protected final void log(final LogRecord record) {
         record.setSourceClassName(SQLStore.class.getName());
         record.setSourceMethodName("components");                // Main public API triggering the database analysis.
-        record.setLoggerName(Modules.SQL);
+        record.setLoggerName(Loggers.SQL);
         listeners.warning(record);
     }
 
@@ -958,7 +958,7 @@ public class Database<G> extends Syntax {
             record.setThrown(event.exception);
             record.setSourceClassName(FeatureSet.class.getName());
             record.setSourceMethodName("features");
-            record.setLoggerName(Modules.SQL);
+            record.setLoggerName(Loggers.SQL);
             listeners.warning(record);
         };
     }

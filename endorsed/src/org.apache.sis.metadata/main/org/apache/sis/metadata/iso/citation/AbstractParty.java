@@ -28,7 +28,7 @@ import org.apache.sis.metadata.TitleProperty;
 import org.apache.sis.metadata.iso.ISOMetadata;
 import org.apache.sis.util.iso.Types;
 import org.apache.sis.xml.IdentifierSpace;
-import org.apache.sis.xml.bind.NonMarshalledAuthority;
+import org.apache.sis.xml.bind.base.NonMarshalledAuthority;
 
 // Specific to the main branch:
 import org.opengis.annotation.UML;

@@ -41,7 +41,7 @@ import org.apache.sis.util.resources.Errors;
 import org.apache.sis.coverage.grid.GridExtent;     // For javadoc
 import org.apache.sis.feature.internal.Resources;
 import org.apache.sis.image.internal.shared.ImageUtilities;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Reflect;
 
 
 /**
@@ -257,7 +257,7 @@ public abstract class ComputedImage extends PlanarImage implements Disposable {
      */
     @Override
     final boolean mayFireTileUpdates() {
-        return reference.mayFireTileUpdates() || !getClass().getName().startsWith(Modules.CLASSNAME_PREFIX);
+        return reference.mayFireTileUpdates() || !getClass().getName().startsWith(Reflect.CLASSNAME_PREFIX);
     }
 
     /**

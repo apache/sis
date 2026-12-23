@@ -21,7 +21,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import org.xml.sax.SAXParseException;
 import org.apache.sis.system.Loggers;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.util.resources.Errors;
 
 

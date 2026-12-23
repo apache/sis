@@ -20,7 +20,7 @@ import java.util.logging.LogRecord;
 import java.awt.image.RenderedImage;
 import java.awt.image.ImagingOpException;
 import org.apache.sis.image.ErrorHandler;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 
 /**
@@ -94,7 +94,7 @@ public final class TileErrorHandler {
                 if (sourceMethod != null) {
                     record.setSourceMethodName(sourceMethod);
                 }
-                record.setLoggerName(Modules.RASTER);
+                record.setLoggerName(Loggers.RASTER);
             }
         }
         handler.handle(report);

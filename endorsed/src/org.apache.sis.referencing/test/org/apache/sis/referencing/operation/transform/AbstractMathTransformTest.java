@@ -18,6 +18,7 @@ package org.apache.sis.referencing.operation.transform;
 
 import java.util.Arrays;
 import java.util.Random;
+import java.util.function.Supplier;
 import static java.lang.StrictMath.*;
 import org.opengis.referencing.operation.TransformException;
 import static org.apache.sis.referencing.internal.shared.CoordinateOperations.MAXIMUM_BUFFER_SIZE;
@@ -161,7 +162,7 @@ public final class AbstractMathTransformTest extends TestCase {
         int completedCount = 0;
         for (int di=0; di<denominators.length; di++) {
             final int denominator = denominators[di];
-            final RandomFailureTransform tr = new RandomFailureTransform(denominator);
+            final var tr = new RandomFailureTransform(denominator);
             final int sourceDimension = tr.getSourceDimensions();
             final int targetDimension = tr.getTargetDimensions();
             final int numPts = length / max(sourceDimension, targetDimension);
@@ -251,5 +252,16 @@ public final class AbstractMathTransformTest extends TestCase {
          */
         assertEquals(8, completedCount);
         assertEquals(12, abandonCount);
+    }
+
+    /**
+     * Tests the default implementation of {@link AbstractMathTransform#forDomain(Supplier)}.
+     * The transform shall be returned unchanged, without querying the supplier.
+     */
+    @Test
+    public void testForDomain() {
+        final var tr = new PseudoTransform(2, 2);
+        assertSame(tr, tr.forDomain(() -> fail("Supplier should not be queried.")));
+        assertSame(tr, AbstractMathTransform.forDomain(tr, () -> fail("Supplier should not be queried.")));
     }
 }

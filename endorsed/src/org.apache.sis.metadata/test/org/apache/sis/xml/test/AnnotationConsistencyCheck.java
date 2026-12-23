@@ -37,7 +37,7 @@ import org.opengis.util.CodeList;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.cat.CodeListUID;
 
 // Test dependencies

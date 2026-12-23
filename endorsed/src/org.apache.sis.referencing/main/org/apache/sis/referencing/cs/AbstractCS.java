@@ -45,7 +45,7 @@ import org.apache.sis.referencing.internal.shared.AxisDirections;
 import org.apache.sis.referencing.internal.shared.WKTKeywords;
 import org.apache.sis.referencing.internal.shared.ReferencingUtilities;
 import org.apache.sis.referencing.legacy.DefaultUserDefinedCS;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.internal.shared.Constants;
@@ -105,7 +105,7 @@ public class AbstractCS extends AbstractIdentifiedObject implements CoordinateSy
     /**
      * The logger for referencing operations.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.REFERENCING);
+    static final Logger LOGGER = Logger.getLogger(Loggers.REFERENCING);
 
     /**
      * Serial number for inter-operability with different versions.

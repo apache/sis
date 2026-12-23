@@ -22,7 +22,7 @@ import org.opengis.metadata.Identifier;
 import org.opengis.metadata.quality.Result;
 import org.apache.sis.xml.IdentifiedObject;
 import org.apache.sis.xml.IdentifierMap;
-import org.apache.sis.xml.bind.ModifiableIdentifierMap;
+import org.apache.sis.xml.bind.base.ModifiableIdentifierMap;
 
 
 /**

@@ -41,7 +41,6 @@ import org.apache.sis.io.wkt.FormattableObject;
 import org.apache.sis.metadata.iso.extent.Extents;
 import org.apache.sis.metadata.iso.citation.Citations;
 import org.apache.sis.referencing.internal.shared.WKTUtilities;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.util.resources.Vocabulary;
 
@@ -95,7 +94,7 @@ public abstract class ReferencingByIdentifiers extends AbstractReferenceSystem {
     /**
      * The logger for coordinate operations.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.REFERENCING_BY_IDENTIFIERS);
+    static final Logger LOGGER = Logger.getLogger("org.apache.sis.referencing.gazetteer");
 
     /**
      * Property used to characterize the spatial reference system.

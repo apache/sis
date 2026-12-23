@@ -49,7 +49,7 @@ import org.apache.sis.referencing.GeodeticException;
 
 // Specific to the main branch:
 import java.util.logging.Logger;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.logging.Logging;
 
 
@@ -126,7 +126,7 @@ public final class DatumOrEnsemble {
                 return (DefaultDatumEnsemble<?>) ensemble;
             }
         } catch (ReflectiveOperationException e) {
-            Logging.ignorableException(Logger.getLogger(Modules.REFERENCING), DatumOrEnsemble.class, "getDatumEnsemble", e);
+            Logging.ignorableException(Logger.getLogger(Loggers.REFERENCING), DatumOrEnsemble.class, "getDatumEnsemble", e);
         }
         return null;
     }

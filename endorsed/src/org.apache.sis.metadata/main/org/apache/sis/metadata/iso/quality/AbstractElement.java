@@ -38,7 +38,7 @@ import org.opengis.metadata.quality.LogicalConsistency;
 import org.opengis.metadata.quality.EvaluationMethodType;
 import org.opengis.metadata.quality.Usability;
 import org.opengis.util.InternationalString;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.xml.bind.gco.InternationalStringAdapter;
 import org.apache.sis.metadata.TitleProperty;
 import org.apache.sis.metadata.iso.legacy.DateToTemporal;

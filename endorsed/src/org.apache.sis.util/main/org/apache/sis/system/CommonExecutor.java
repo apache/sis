@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * @author  Martin Desruisseaux (Geomatys)
  *
+ * @see DelayedExecutor
  * @see org.apache.sis.gui.internal.BackgroundThreads
  * @see java.util.concurrent.ForkJoinPool#commonPool()
  */
@@ -59,14 +60,14 @@ public final class CommonExecutor extends AtomicInteger implements ThreadFactory
     public static final int PARALLELISM = Math.max(Runtime.getRuntime().availableProcessors() - 1, 1);
 
     /**
-     * The executor for background tasks. The maximum number of threads is the number of processors minus 1.
-     * The minus 1 is for increasing the chances that some CPU is still available for Java common thread pool
-     * or for JavaFX/Swing thread. In addition the caller will often do part of the work in its own thread.
-     * Threads are disposed after two minutes of inactivity.
+     * The executor for background tasks. The core number of threads is the number of processors minus 1.
+     * Each background thread has a priority lower than the normal priority for giving a chance to the
+     * application thread to run smoothly. The maximum number of threads is large because we often have
+     * threads blocked on I/O operations or waiting for a lock.
      */
     private static final ThreadPoolExecutor INSTANCE;
     static {
-        final var executor = new ThreadPoolExecutor(PARALLELISM, PARALLELISM, 2, TimeUnit.MINUTES,
+        final var executor = new ThreadPoolExecutor(PARALLELISM, Math.max(PARALLELISM*2, 64), 2, TimeUnit.MINUTES,
                 new LinkedBlockingQueue<>(1000000),         // Arbitrary limit against excessive queue expansion.
                 new CommonExecutor());
         executor.allowCoreThreadTimeOut(true);
@@ -83,7 +84,12 @@ public final class CommonExecutor extends AtomicInteger implements ThreadFactory
     }
 
     /**
-     * Submit a task for execution in a background thread.
+     * Submits a task for execution in a background thread.
+     * The task uses a daemon thread, so it may be ignored or only partially
+     * executed if the <abbr>JVM</abbr> shutdowns before the task completion.
+     *
+     * <p>This method is defined for avoiding ambiguity when the task implements
+     * more than one of the interfaces accepted by {@link ExecutorService}.</p>
      *
      * @param  task  the task to run in a background thread.
      */

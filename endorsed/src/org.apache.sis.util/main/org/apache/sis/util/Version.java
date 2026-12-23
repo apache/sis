@@ -25,10 +25,8 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.jar.Attributes;
 import java.util.logging.Logger;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.logging.Logging;
-import static org.apache.sis.system.Modules.MAJOR_VERSION;
-import static org.apache.sis.system.Modules.MINOR_VERSION;
 
 
 /**
@@ -60,7 +58,7 @@ public class Version implements CharSequence, Comparable<Version>, Serializable 
     /**
      * The version of this Apache SIS distribution.
      */
-    public static final Version SIS = new Version(MAJOR_VERSION + "." + MINOR_VERSION + "-SNAPSHOT");
+    public static final Version SIS = new Version("2.0-SNAPSHOT");
 
     /**
      * A few commonly used version numbers. This list is based on SIS needs, e.g. in {@code DataStore} implementations.
@@ -139,7 +137,7 @@ public class Version implements CharSequence, Comparable<Version>, Serializable 
                         }
                     }
                 } catch (Exception e) {
-                    Logging.recoverableException(Logger.getLogger(Modules.UTILITIES), Version.class, "ofLibrary", e);
+                    Logging.recoverableException(Logger.getLogger(Loggers.UTILITIES), Version.class, "ofLibrary", e);
                 }
             }
         }

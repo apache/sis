@@ -41,7 +41,7 @@ import org.apache.sis.math.NumberType;
 import org.apache.sis.measure.Range;
 import org.apache.sis.measure.MeasurementRange;
 import org.apache.sis.pending.jdk.JDK19;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gco.PropertyType;
 import org.apache.sis.xml.bind.metadata.replace.QualityParameter;
 import org.apache.sis.xml.bind.referencing.CC_OperationParameter;

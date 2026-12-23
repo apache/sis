@@ -578,7 +578,7 @@ public abstract class AbstractFeature implements Serializable {
     /**
      * Returns {@code true} if the caller can skip the call to {@link #verifyPropertyValue(String, Object)}.
      * This is a slight optimization for the case when we replaced an attribute value by a new value of
-     * the same class. Since the type check has already been done by the previous assignation, we do not
+     * the same class. Since the type check has already been done by the previous assignment, we do not
      * need to perform it again.
      *
      * @param  previous  the previous value, or {@code null}.

@@ -33,7 +33,7 @@ import javax.xml.transform.stax.StAXSource;
 import org.apache.sis.util.internal.shared.Strings;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.xml.ReferenceResolver;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 
 /**

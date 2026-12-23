@@ -18,7 +18,7 @@ package org.apache.sis.metadata.iso.spatial;
 
 import org.opengis.util.InternationalString;
 import org.apache.sis.util.SimpleInternationalString;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;

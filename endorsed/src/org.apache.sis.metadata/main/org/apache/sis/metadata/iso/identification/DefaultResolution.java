@@ -32,7 +32,7 @@ import org.opengis.metadata.identification.Resolution;
 import org.opengis.referencing.cs.AxisDirection;
 import org.opengis.referencing.cs.CoordinateSystem;
 import org.opengis.referencing.cs.CoordinateSystemAxis;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gco.GO_Distance;
 import org.apache.sis.xml.bind.gco.GO_Real;
 import org.apache.sis.xml.bind.gco.InternationalStringAdapter;

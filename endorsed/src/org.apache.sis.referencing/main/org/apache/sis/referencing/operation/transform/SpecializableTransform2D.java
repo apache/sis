@@ -41,7 +41,7 @@ final class SpecializableTransform2D extends SpecializableTransform implements M
     /**
      * Creates a new transform.
      */
-    SpecializableTransform2D(MathTransform global, Map<Envelope,MathTransform> specializations) {
+    SpecializableTransform2D(MathTransform global, Map<Envelope, MathTransform> specializations) {
         super(global, specializations);
     }
 

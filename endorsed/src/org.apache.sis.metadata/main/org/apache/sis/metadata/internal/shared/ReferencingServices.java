@@ -35,7 +35,7 @@ import org.apache.sis.metadata.iso.extent.DefaultTemporalExtent;
 import org.apache.sis.metadata.iso.extent.DefaultGeographicBoundingBox;
 import org.apache.sis.metadata.iso.extent.DefaultSpatialTemporalExtent;
 import org.apache.sis.system.OptionalDependency;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 // Specific to the main branch:
 import org.opengis.util.TypeName;
@@ -75,7 +75,7 @@ public class ReferencingServices extends OptionalDependency {
      * force a new {@code ReferencingServices} lookup if the module path changes.
      */
     protected ReferencingServices() {
-        super(Modules.REFERENCING);
+        super(Loggers.REFERENCING);
     }
 
     /**
@@ -107,7 +107,7 @@ public class ReferencingServices extends OptionalDependency {
                      * In the particular case of this class, the intent is to ensure that SystemListener.add(…)
                      * is invoked only once.
                      */
-                    c = getInstance(ReferencingServices.class, ServiceLoader.load(ReferencingServices.class), Modules.REFERENCING);
+                    c = getInstance(ReferencingServices.class, ServiceLoader.load(ReferencingServices.class), Loggers.REFERENCING);
                     if (c == null) {
                         c = new ReferencingServices();
                     }

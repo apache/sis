@@ -497,8 +497,8 @@ public class EPSGDataAccess extends GeodeticAuthorityFactory implements CRSAutho
      *   │  ├─ Linkage ………………………………………… https://epsg.org/
      *   │  └─ Function ……………………………………… Browse
      *   └─ Online resource (2 of 2)
-     *      ├─ Linkage ………………………………………… jdbc:derby:/my/path/to/SIS_DATA/Databases/SpatialMetadata
-     *      ├─ Description ……………………………… EPSG dataset version 9.1 on “Apache Derby Embedded JDBC Driver” version 10.14.
+     *      ├─ Linkage ………………………………………… jdbc:hsqldb:file:/my/path/to/SIS_DATA/Databases/SpatialMetadata
+     *      ├─ Description ……………………………… EPSG dataset version 13.111 on “HSQL Database Engine” version 2.7.
      *      └─ Function ……………………………………… Connection</pre>
      */
     @Override
@@ -535,7 +535,7 @@ public class EPSGDataAccess extends GeodeticAuthorityFactory implements CRSAutho
              *
              *    Linkage:      jdbc:derby:/my/path/to/SIS_DATA/Databases/SpatialMetadata
              *    Function:     Connection
-             *    Description:  EPSG dataset version 9.1 on “Apache Derby Embedded JDBC Driver” version 10.14.
+             *    Description:  EPSG dataset version 13.111 on “HSQL Database Engine” version 2.7.
              */
             final DatabaseMetaData metadata  = connection.getMetaData();
             final InternationalString description = Resources.formatInternational(

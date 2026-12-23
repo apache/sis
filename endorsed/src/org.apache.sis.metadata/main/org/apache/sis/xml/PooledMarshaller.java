@@ -36,8 +36,8 @@ import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import jakarta.xml.bind.attachment.AttachmentMarshaller;
 import org.xml.sax.ContentHandler;
 import org.w3c.dom.Node;
-import org.apache.sis.xml.bind.Context;
-import org.apache.sis.xml.bind.UseLegacyMetadata;
+import org.apache.sis.xml.bind.base.Context;
+import org.apache.sis.xml.bind.base.UseLegacyMetadata;
 import org.apache.sis.xml.internal.shared.OutputFactory;
 import org.apache.sis.xml.internal.shared.ExternalLinkHandler;
 

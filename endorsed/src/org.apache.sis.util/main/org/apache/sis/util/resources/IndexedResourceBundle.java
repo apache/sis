@@ -43,7 +43,6 @@ import org.apache.sis.util.Utilities;
 import org.apache.sis.util.Exceptions;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.logging.Logging;
-import org.apache.sis.system.Loggers;
 import org.apache.sis.system.Configuration;
 import org.apache.sis.util.internal.AutoMessageFormat;
 import org.apache.sis.util.internal.shared.MetadataServices;
@@ -83,7 +82,7 @@ public abstract class IndexedResourceBundle extends ResourceBundle implements Lo
     /**
      * The logger for localization events.
      */
-    public static final Logger LOGGER = Logger.getLogger(Loggers.LOCALIZATION);
+    public static final Logger LOGGER = Logger.getLogger("org.apache.sis.util.resources");
 
     /**
      * Key used in properties map for localizing some aspects of the operation being executed.

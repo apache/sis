@@ -48,7 +48,7 @@ import org.apache.sis.util.collection.TreeTableFormat;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.util.internal.shared.X364;
 import org.apache.sis.measure.Range;
-import org.apache.sis.xml.MarshallerPool;
+import org.apache.sis.xml.bind.MarshallerPool;
 import org.apache.sis.xml.XML;
 
 

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.BitSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.awt.geom.AffineTransform;
 import javax.measure.UnitConverter;
 import org.opengis.util.FactoryException;
@@ -61,7 +62,7 @@ import org.opengis.geometry.MismatchedDimensionException;
  * GeoAPI factory interfaces instead.
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see MathTransformFactory
  *
@@ -368,7 +369,7 @@ public final class MathTransforms {
      *
      * @since SIS 1.0
      */
-    public static MathTransform specialize(final MathTransform global, final Map<Envelope,MathTransform> specializations) {
+    public static MathTransform specialize(final MathTransform global, final Map<Envelope, MathTransform> specializations) {
         ArgumentChecks.ensureNonNull("global", global);
         final SpecializableTransform tr;
         if (specializations.isEmpty()) {
@@ -813,6 +814,29 @@ public final class MathTransforms {
             return ((AbstractMathTransform) evaluated).getDomain(new DomainDefinition());
         }
         return Optional.empty();
+    }
+
+    /**
+     * Returns a transform equivalent to the given transform but for a potentially smaller domain.
+     * This method can be invoked when the caller is certain that all points to transform will be
+     * inside the given area of interest.
+     * Some transform implementations can return a more efficient instance when the domain is smaller.
+     * If there is no better transform to offer, then this method returns the given transform.
+     *
+     * @param  transform       the transform to specialize for a smaller domain, or {@code null} if none.
+     * @param  areaOfInterest  the area of interest in units of source coordinates, or {@code null} if none.
+     * @return transform for the given area of interest, or {@code null} if the given transform was {@code null}.
+     * @throws MismatchedDimensionException if the given envelope has an unexpected number of dimensions.
+     *
+     * @see AbstractMathTransform#forDomain(Supplier)
+     *
+     * @since SIS 1.8
+     */
+    public static MathTransform forDomain(MathTransform transform, final Envelope areaOfInterest) {
+        if (areaOfInterest != null && transform instanceof AbstractMathTransform) {
+            transform = ((AbstractMathTransform) transform).forDomain(() -> areaOfInterest);
+        }
+        return transform;
     }
 
     /**

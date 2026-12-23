@@ -16,20 +16,22 @@
  */
 
 /**
- * XML files store.
+ * <abbr>XML</abbr> files store.
+ * Provides also interoperability with <abbr>JAXB</abbr>.
  *
  * @author  Johann Sorel (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.4
+ * @version 1.8
  * @since SIS 0.8
  */
 module org.apache.sis.storage.xml {
-    requires jakarta.xml.bind;
+    requires transitive jakarta.xml.bind;
     requires transitive org.apache.sis.storage;
 
     provides org.apache.sis.storage.DataStoreProvider
         with org.apache.sis.storage.gpx.StoreProvider;
 
+    exports org.apache.sis.xml.bind;
     exports org.apache.sis.storage.gps;
 
     exports org.apache.sis.storage.gpx to

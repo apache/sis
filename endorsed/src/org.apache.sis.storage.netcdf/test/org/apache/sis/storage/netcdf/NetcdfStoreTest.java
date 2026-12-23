@@ -18,7 +18,6 @@ package org.apache.sis.storage.netcdf;
 
 import java.util.Map;
 import java.net.URI;
-import java.net.URL;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -40,7 +39,6 @@ import static org.apache.sis.test.Assertions.assertSingleton;
 
 // Specific to the main branch:
 import static org.apache.sis.coverage.grid.GridGeometryTest.assertExtentEquals;
-import org.apache.sis.storage.ndarray.base.TestData;
 
 
 /**
@@ -56,42 +54,7 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
      * Creates a new test case.
      */
     public NetcdfStoreTest() {
-    }
-
-    /**
-     * Returns a new netCDF store opened on a dataset specified by an enumeration value.
-     *
-     * @param  dataset  the name of the dataset to open.
-     * @return netCDF data store opened for the given dataset.
-     * @throws DataStoreException if an error occurred while reading the netCDF file.
-     */
-    private NetcdfStore create(final TestData dataset) throws DataStoreException {
-        return create(dataset.name(), dataset.location());
-    }
-
-    /**
-     * Returns a new netCDF store opened on a dataset specified by a resource name.
-     *
-     * @param  dataset  the name of a file in the same directory as this test class.
-     * @throws DataStoreException if an error occurred while reading the netCDF file.
-     */
-    private NetcdfStore create(final String dataset) throws DataStoreException {
-        return create(dataset, NetcdfStoreTest.class.getResource(dataset));
-    }
-
-    /**
-     * Returns a new netCDF store to test from the given <abbr>URL</abbr>.
-     *
-     * @param  name     the name of the dataset to open, for assertion message.
-     * @param  dataset  the <abbr>URL</abbr> of the dataset to open.
-     * @return netCDF data store opened for the given dataset.
-     * @throws DataStoreException if an error occurred while reading the netCDF file.
-     */
-    private NetcdfStore create(final String name, final URL dataset) throws DataStoreException {
-        assertNotNull(dataset, name);
-        final var store = new NetcdfStore(null, new StorageConnector(dataset));
-        listenToWarnings(store);
-        return store;
+        super("ucar.nc2.NetcdfFiles");
     }
 
     /**
@@ -138,10 +101,9 @@ public final class NetcdfStoreTest extends DataStoreTestCase {
         } finally {
             Files.deleteIfExists(zip);
         }
-        /*
-         * The UCAR library emits diagnostic messages about the detection of the feature type
-         * (e.g. "CoverageFactory for …"). Those messages are not the purpose of this test.
-         */
-        loggings.clear();
+        loggings.assertNextLogContains("netcdf4-geographic.nc can be accessed");
+        loggings.assertNextLogContains("netcdf4-geographic.nc can be opened");
+        loggings.assertNextLogContains("CoverageFactory for 'netcdf4-geographic.nc'");
+        loggings.clear();   // UCAR emits yet more log messages not really of interest.
     }
 }

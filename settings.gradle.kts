@@ -1,3 +1,5 @@
+import org.gradle.kotlin.dsl.provideDelegate
+
 /*
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -24,7 +26,9 @@ val geoapiVersion = "3.0.2"
 include("parent")
 include("endorsed")
 include("incubator")
-if (System.getenv("PATH_TO_FX") != null) {
+
+val optional: String? by settings
+if (System.getenv("PATH_TO_FX") != null || optional?.matches(Regex("(?i)(^$)|ye?s?|true")) ?: false) {
     include("optional")
 }
 
