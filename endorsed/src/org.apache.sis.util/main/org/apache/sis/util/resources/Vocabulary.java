@@ -149,9 +149,9 @@ public class Vocabulary extends IndexedResourceBundle {
         public static final short BarometricAltitude = 16;
 
         /**
-         * Bilinear
+         * Bilinear interpolation
          */
-        public static final short Bilinear = 230;
+        public static final short BilinearInterpolation = 230;
 
         /**
          * Black
@@ -679,11 +679,6 @@ public class Vocabulary extends IndexedResourceBundle {
         public static final short Information = 247;
 
         /**
-         * Interpolation
-         */
-        public static final short Interpolation = 231;
-
-        /**
          * Interval
          */
         public static final short Interval = 253;
@@ -1099,6 +1094,11 @@ public class Vocabulary extends IndexedResourceBundle {
         public static final short Radiance = 256;
 
         /**
+         * Raster space weighting
+         */
+        public static final short RasterSpaceWeighting = 294;
+
+        /**
          * Read
          */
         public static final short Read = 166;
@@ -1142,6 +1142,11 @@ public class Vocabulary extends IndexedResourceBundle {
          * Representative value
          */
         public static final short RepresentativeValue = 171;
+
+        /**
+         * Resampling
+         */
+        public static final short Resampling = 231;
 
         /**
          * Resolution

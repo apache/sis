@@ -881,6 +881,7 @@ public abstract class AbstractMathTransform extends FormattableObject
      *
      * @return whether the inverse of this transform is probably easier.
      *
+     * @see org.apache.sis.image.ImageProcessor#getPreferAggregation()
      * @since SIS 1.8
      */
     public boolean isInverseEasier() {

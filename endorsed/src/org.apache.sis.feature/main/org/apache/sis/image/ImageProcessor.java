@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.NavigableMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.DoubleUnaryOperator;
 import java.util.logging.LogRecord;
 import java.awt.Color;
@@ -44,21 +45,25 @@ import org.apache.sis.coverage.Category;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.RegionOfInterest;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
+import org.apache.sis.referencing.operation.transform.AbstractMathTransform;
+import org.apache.sis.coverage.grid.PixelInCell;
 import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridCoverageProcessor;
+import org.apache.sis.coverage.grid.PixelTranslation;
 import org.apache.sis.image.internal.shared.ImageUtilities;
-import org.apache.sis.image.internal.shared.TiledImage;
+import org.apache.sis.image.processing.isoline.Isolines;
 import org.apache.sis.math.Statistics;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.util.collection.WeakHashSet;
 import org.apache.sis.system.Reflect;
-import org.apache.sis.image.processing.isoline.Isolines;
 import org.apache.sis.feature.internal.Resources;
+import org.apache.sis.geometry.Envelope2D;
 import org.apache.sis.measure.NumberRange;
 import org.apache.sis.measure.Units;
+import org.apache.sis.util.logging.Logging;
 
 
 /**
@@ -169,7 +174,7 @@ public class ImageProcessor implements Cloneable {
     private ImageLayout layout;
 
     /**
-     * Interpolation method to use during resample operations.
+     * Interpolation method to use during resampling operations.
      *
      * @see #getInterpolation()
      * @see #setInterpolation(Interpolation)
@@ -177,12 +182,30 @@ public class ImageProcessor implements Cloneable {
     private Interpolation interpolation;
 
     /**
-     * Aggregation method to use during resample operations.
+     * Aggregation method to use during resampling operations.
      *
      * @see #getAggregation()
      * @see #setAggregation(Aggregation)
      */
     private Aggregation aggregation;
+
+    /**
+     * A predicate specifying whether aggregations are preferred over interpolations for a given transform.
+     * By default, interpolations are preferred and aggregations are used only as fallbacks if interpolations
+     * are difficult.
+     *
+     * @see #getPreferAggregation()
+     * @see #setPreferAggregation(Predicate)
+     * @see AbstractMathTransform#isInverseEasier()
+     */
+    private Predicate<MathTransform> preferAggregation;
+
+    /**
+     * The default value of {@link #preferAggregation}.
+     */
+    private static final Predicate<MathTransform> DEFAULT_RESAMPLING_METHOD = (transform) -> {
+        return (transform instanceof AbstractMathTransform) && ((AbstractMathTransform) transform).isInverseEasier();
+    };
 
     /**
      * The values to use for pixels that cannot be computed.
@@ -269,11 +292,12 @@ public class ImageProcessor implements Cloneable {
      * and the error handler to {@link ErrorHandler#THROW}.
      */
     public ImageProcessor() {
-        layout        = ImageLayout.DEFAULT;
-        executionMode = Mode.DEFAULT;
-        errorHandler  = ErrorHandler.THROW;
-        interpolation = Interpolation.BILINEAR;
-        aggregation   = Aggregation.RASTER_SPACE_WEIGHTING;
+        layout            = ImageLayout.DEFAULT;
+        executionMode     = Mode.DEFAULT;
+        errorHandler      = ErrorHandler.THROW;
+        interpolation     = Interpolation.BILINEAR;
+        aggregation       = Aggregation.RASTER_SPACE_WEIGHTING;
+        preferAggregation = DEFAULT_RESAMPLING_METHOD;
     }
 
     /**
@@ -299,31 +323,40 @@ public class ImageProcessor implements Cloneable {
     }
 
     /**
-     * Returns the interpolation method to use during resample operations.
+     * Returns the interpolation method to use during resampling operations.
+     * Interpolations are used in image resampling operations where <em>target</em> pixel coordinates
+     * are converted to <em>source</em> pixel coordinates before interpolating the values.
+     * These coordinate conversions are in a direction opposite to {@linkplain #getAggregation aggregations}.
      *
-     * @return interpolation method to use during resample operations.
+     * @return interpolation method to use during resampling operations.
      *
-     * @see #resample(RenderedImage, Rectangle, MathTransform)
+     * @see #interpolate(RenderedImage, Rectangle, MathTransform)
      */
     public synchronized Interpolation getInterpolation() {
         return interpolation;
     }
 
     /**
-     * Sets the interpolation method to use during resample operations.
+     * Sets the interpolation method to use during resampling operations.
+     * Interpolations are used in image resampling operations where <em>target</em> pixel coordinates
+     * are converted to <em>source</em> pixel coordinates before interpolating the values.
+     * These coordinate conversions are in a direction opposite to {@linkplain #setAggregation aggregations}.
      *
-     * @param  method  interpolation method to use during resample operations.
+     * @param  method  interpolation method to use during resampling operations.
      *
-     * @see #resample(RenderedImage, Rectangle, MathTransform)
+     * @see #interpolate(RenderedImage, Rectangle, MathTransform)
      */
     public synchronized void setInterpolation(final Interpolation method) {
         interpolation = Objects.requireNonNull(method);
     }
 
     /**
-     * Returns the aggregation method to use during aggregate operations.
+     * Returns the aggregation method to use during resampling operations.
+     * Aggregations are used in image resampling operations where <em>source</em> pixel footprints
+     * are converted to <em>target</em> footprints before aggregating the values in overlapped target pixels.
+     * These coordinate conversions are in a direction opposite to {@linkplain #getInterpolation interpolations}.
      *
-     * @return aggregation method to use during aggregate operations.
+     * @return aggregation method to use during resampling operations.
      *
      * @see #aggregate(RenderedImage, Rectangle, MathTransform)
      * @since SIS 1.8
@@ -333,7 +366,10 @@ public class ImageProcessor implements Cloneable {
     }
 
     /**
-     * Sets the aggregation method to use during aggregate operations.
+     * Sets the aggregation method to use during resampling operations.
+     * Aggregations are used in image resampling operations where <em>source</em> pixel footprints
+     * are converted to <em>target</em> footprints before aggregating the values in overlapped target pixels.
+     * These coordinate conversions are in a direction opposite to {@linkplain #setInterpolation interpolations}.
      *
      * @param  method  aggregate method to use during aggregate operations.
      *
@@ -342,6 +378,42 @@ public class ImageProcessor implements Cloneable {
      */
     public synchronized void setAggregation(final Aggregation method) {
         aggregation = Objects.requireNonNull(method);
+    }
+
+    /**
+     * Returns a predicate specifying whether aggregations are preferred over interpolations for a given transform.
+     * By default, {@linkplain Interpolation interpolation algorithms} are preferred because they produce smoother
+     * images while being often faster and easier to parallelize. However, rasters referenced by <dfn>localization
+     * grids</dfn> (for example, grids of latitude and longitude values for each pixel) are sometime difficult to
+     * use with interpolation algorithms, causing {@link TransformException} with messages such as "No convergence".
+     * When such risk is detected, this processor can switch to an {@linkplain Aggregation aggregation algorithm}.
+     * The predicate returned by this method specifies whether to do such switch.
+     *
+     * <p>The transform given in argument to the predicate is the transform to use with an interpolation algorithm:
+     * a transform from {@linkplain PixelInCell#CELL_CENTER pixel centers} of the <em>target</em> image to pixel
+     * coordinates of the <em>source</em> image. The default implementation returns {@code true} if performing the
+     * transform {@linkplain AbstractMathTransform#isInverseEasier() in the opposite direction would be easier},
+     * or {@code false} otherwise.</p>
+     *
+     * @return predicate specifying whether aggregations are preferred over interpolations for a given transform.
+     *
+     * @see #resample(RenderedImage, Rectangle, MathTransform)
+     * @see AbstractMathTransform#isInverseEasier()
+     * @since SIS 1.8
+     */
+    public synchronized Predicate<MathTransform> getPreferAggregation() {
+        return preferAggregation;
+    }
+
+    /**
+     * Sets a predicate for specifying whether aggregations are preferred over interpolations for a given transform.
+     * See {@link #getPreferAggregation()} for more information.
+     *
+     * @param  preference  predicate specifying whether aggregations are preferred over interpolations.
+     * @since SIS 1.8
+     */
+    public synchronized void setPreferAggregation(final Predicate<MathTransform> preference) {
+        preferAggregation = Objects.requireNonNull(preference);
     }
 
     /**
@@ -1157,17 +1229,89 @@ public class ImageProcessor implements Cloneable {
     }
 
     /**
-     * Creates a new image which will resample the given image.
+     * Creates a new image which will resample the given image by interpolations or aggregations.
      * The resampling operation is defined by a potentially non-linear transform
      * of pixel coordinates from the <em>new</em> image to the specified <em>source</em> image.
-     * That transform should map {@linkplain org.apache.sis.coverage.grid.PixelInCell#CELL_CENTER pixel centers}.
-     * If that transform produces coordinates that are outside source envelope bounds, then the corresponding pixels
-     * in the new image are set to {@linkplain #getFillValues() fill values}. Otherwise sample values are interpolated
-     * using the method given by {@link #getInterpolation()}.
+     * That transform should map {@linkplain PixelInCell#CELL_CENTER pixel centers}.
+     *
+     * <p>By default, this method prefers {@linkplain Interpolation interpolation algorithms}
+     * because they produce smoother images while being often faster and easier to parallelize.
+     * However, this method can switch to {@linkplain Aggregation aggregation algorithms}
+     * if it seems {@linkplain #getPreferAggregation() preferable for the given transform}.</p>
+     *
+     * <p>This method delegates to the
+     * {@link #interpolate(RenderedImage, Rectangle, MathTransform) interpolate(…)} or
+     * {@link #aggregate(RenderedImage, Rectangle, MathTransform) aggregate(…)} method,
+     * depending on the {@code toSource} argument. See these methods for more information.</p>
+     *
+     * @param  source    the image to be interpolated or aggregated.
+     * @param  bounds    domain of pixel coordinates of resampled image to create. Fields are updated in-place
+     *                   by this method if the {@link ImageLayout#isImageBoundsAdjustmentAllowed} flag is true.
+     * @param  toSource  conversion of pixel center coordinates from resampled image to {@code source} image.
+     * @return resampled image (may be {@code source}).
+     *
+     * @see #interpolate(RenderedImage, Rectangle, MathTransform)
+     * @see #aggregate(RenderedImage, Rectangle, MathTransform)
+     * @see GridCoverageProcessor#resample(GridCoverage, GridGeometry)
+     */
+    @SuppressWarnings("LocalVariableHidesMemberVariable")
+    public RenderedImage resample(final RenderedImage source, final Rectangle bounds, MathTransform toSource) {
+        ArgumentChecks.ensureNonNull("source",   source);
+        ArgumentChecks.ensureNonNull("bounds",   bounds);
+        ArgumentChecks.ensureNonNull("toSource", toSource);
+        ensureNonEmpty(bounds);
+        toSource = forDomain(toSource, bounds);     // Give to `preferAggregation` a chance to do a better analysis.
+        if (getPreferAggregation().test(toSource)) try {
+            return aggregate(source, bounds, fromSource(toSource));
+        } catch (NoninvertibleTransformException e) {
+            Logging.recoverableException(ImageUtilities.LOGGER, ImageProcessor.class, "resample", e);
+        }
+        return interpolate(source, bounds, toSource);
+    }
+
+    /**
+     * Converts a transform expected by {@code interpolate(…)} to a transform expected by {@code aggregate(…)}
+     *
+     * @param tr transform mapping pixel centers from target to source image.
+     * @return   transform mapping pixel corners from source to target image.
+     * @throws NoninvertibleTransformException if the transform cannot be inverted.
+     */
+    static MathTransform fromSource(MathTransform tr) throws NoninvertibleTransformException {
+        tr = PixelTranslation.translate(tr, PixelInCell.CELL_CENTER, PixelInCell.CELL_CORNER);
+        tr = tr.inverse();
+        tr = PixelTranslation.translate(tr, PixelInCell.CELL_CENTER, PixelInCell.CELL_CORNER);
+        return tr;
+    }
+
+    /**
+     * Returns a transform equivalent to this transform but for a potentially smaller domain.
+     * This method returns {@code toSource} unchanged in the vast majority of cases,
+     * but can sometime returns a more direct transform.
+     *
+     * @param  toSource  transform from target to source image.
+     * @param  bounds    bounds of the target image.
+     * @return transform in the domain of target image.
+     */
+    private static MathTransform forDomain(MathTransform toSource, final Rectangle bounds) {
+        if (toSource instanceof AbstractMathTransform) {
+            toSource = ((AbstractMathTransform) toSource).forDomain(() -> new Envelope2D(null, bounds));
+        }
+        return toSource;
+    }
+
+    /**
+     * Creates a new image which will interpolate the sample values of the given image.
+     * The resampling operation is defined by a potentially non-linear transform
+     * of pixel coordinates from the <em>new</em> image to the specified <em>source</em> image.
+     * That transform should map {@linkplain PixelInCell#CELL_CENTER pixel centers}.
+     * If that transform produces coordinates that are outside source envelope bounds,
+     * then the corresponding pixels in the new image are set to {@linkplain #getFillValues() fill values}.
+     * Otherwise, sample values are interpolated using the method given by {@link #getInterpolation()}.
      *
      * <p>If the given source is an instance of {@link ResampledImage},
      * then this method will use {@linkplain PlanarImage#getSources() the source} of the given source.
-     * The intent is to avoid resampling a resampled image; instead this method works on the original data.</p>
+     * The intent is to avoid adding interpolations on top of interpolations.
+     * Instead, this method works on the original data.</p>
      *
      * <p>This operation uses the following properties in addition to method parameters:</p>
      * <ul>
@@ -1183,16 +1327,17 @@ public class ImageProcessor implements Cloneable {
      * Changes in the source image are reflected in the returned images
      * if the source image notifies {@linkplain TileObserver tile observers}.</p>
      *
-     * @param  source    the image to be resampled.
-     * @param  bounds    domain of pixel coordinates of resampled image to create. Fields are updated in-place
+     * @param  source    the image to be interpolated.
+     * @param  bounds    domain of pixel coordinates of interpolated image to create. Fields are updated in-place
      *                   by this method if the {@link ImageLayout#isImageBoundsAdjustmentAllowed} flag is true.
-     * @param  toSource  conversion of pixel center coordinates from resampled image to {@code source} image.
-     * @return resampled image (may be {@code source}).
+     * @param  toSource  conversion of pixel center coordinates from interpolated image to {@code source} image.
+     * @return interpolated image (may be {@code source}).
      *
      * @see GridCoverageProcessor#resample(GridCoverage, GridGeometry)
+     * @since SIS 1.8
      */
     @SuppressWarnings("LocalVariableHidesMemberVariable")
-    public RenderedImage resample(RenderedImage source, final Rectangle bounds, MathTransform toSource) {
+    public RenderedImage interpolate(RenderedImage source, final Rectangle bounds, MathTransform toSource) {
         ArgumentChecks.ensureNonNull("source",   source);
         ArgumentChecks.ensureNonNull("bounds",   bounds);
         ArgumentChecks.ensureNonNull("toSource", toSource);
@@ -1225,6 +1370,7 @@ public class ImageProcessor implements Cloneable {
                     }
                 }
             }
+            toSource = forDomain(toSource, bounds);
             /*
              * All accesses to ImageProcessor fields done by this method should be isolated in this single
              * synchronized block. All arrays are "copy on write", so they do not need to be cloned.
@@ -1262,20 +1408,20 @@ public class ImageProcessor implements Cloneable {
      * Creates a new image which will aggregate the pixel values of the given image.
      * The aggregating operation is defined by a potentially non-linear transform
      * of pixel coordinates from the specified <em>source</em> image to the <em>new</em> image.
-     * That transform should map {@linkplain org.apache.sis.coverage.grid.PixelInCell#CELL_CORNER pixel corners}.
+     * That transform should map {@linkplain PixelInCell#CELL_CORNER pixel corners} in both images.
      *
      * <p>This operation can be used as an alternative to
-     * {@link #resample(RenderedImage, Rectangle, MathTransform) resample(…)}
+     * {@link #interpolate(RenderedImage, Rectangle, MathTransform) interpolate(…)}
      * when an aggregation method is desired instead of an interpolation method.
      * For example, weighted averages are preferred to bilinear interpolations when
      * pixel values are proportional to physical energy and the total energy needs to be preserved.
      * This operation can also be used as a fallback
-     * when {@code resample(…)} fails because of a {@link TransformException}.
-     * Since {@code resample(…)} and {@code aggregate(…)} use {@link MathTransform} in opposite directions,
+     * when {@code interpolate(…)} fails because of a {@link TransformException}.
+     * Since {@code interpolate(…)} and {@code aggregate(…)} use {@link MathTransform} in opposite directions,
      * an exception thrown in one direction may be absent in the opposite direction.</p>
      *
-     * <p>Contrary to {@code resample(…)} , this operation computes all tiles immediately when one tile is requested.
-     * For very large images, {@link #resample(RenderedImage, Rectangle, MathTransform) resample(…)} is preferred
+     * <p>Contrary to {@code interpolate(…)} , this operation computes all tiles immediately when one tile is requested.
+     * For very large images, {@link #interpolate(RenderedImage, Rectangle, MathTransform) interpolate(…)} is preferred
      * because it defers computation on a tile-by-tile basis instead of computing the whole image.</p>
      *
      * <p>This operation uses the following properties in addition to method parameters:</p>
@@ -1310,7 +1456,7 @@ public class ImageProcessor implements Cloneable {
      * The aggregation can be performed by statistic methods such as weighted average.
      * Each source image is associated with a potentially non-linear transform of
      * pixel coordinates from the <em>source</em> image to the <em>new</em> image.
-     * These transforms should map {@linkplain org.apache.sis.coverage.grid.PixelInCell#CELL_CORNER pixel corners}.
+     * These transforms should map {@linkplain PixelInCell#CELL_CORNER pixel corners}.
      *
      * <p>This operation uses the following properties in addition to method parameters:</p>
      * <ul>
@@ -1362,9 +1508,9 @@ public class ImageProcessor implements Cloneable {
      * NaN values are omitted from the average. If all values in a block of 4 pixels are NaN,
      * then the first value (the upper-left corner of the 4 pixels block) is retained.
      *
-     * <p>This overview is equivalent to the {@link #resample(RenderedImage, Rectangle, MathTransform) resample(…)}
+     * <p>This overview is equivalent to the {@link #interpolate(RenderedImage, Rectangle, MathTransform) interpolate(…)}
      * operation with a bilinear interpolation and the following transform, except that an overview can be created
-     * from the value of another overview, thus creating a pyramid. By contrast, the {@code resample(…)} operation
+     * from the value of another overview, thus creating a pyramid. By contrast, the {@code interpolate(…)} operation
      * may optimize with {@link MathTransform} concatenations, which is undesirable when creating a pyramid:</p>
      *
      * {@snippet lang="text" :
@@ -1406,7 +1552,7 @@ public class ImageProcessor implements Cloneable {
      *         This exception wraps the original exception as its {@linkplain ImagingOpException#getCause() cause}.
      */
     public RenderedImage prefetch(RenderedImage source, final Rectangle areaOfInterest) {
-        if (source == null || source instanceof BufferedImage || source instanceof TiledImage) {
+        if (PrefetchedImage.isExcluded(source)) {
             return source;
         }
         if (source instanceof PrefetchedImage) {
@@ -1534,6 +1680,8 @@ public class ImageProcessor implements Cloneable {
      * <p>This operation uses the following properties in addition to method parameters:</p>
      * <ul>
      *   <li>{@linkplain #getInterpolation() Interpolation method} (nearest neighbor, bilinear, <i>etc</i>).</li>
+     *   <li>{@linkplain #getAggregation() Aggregation method} (weighted average, <i>etc</i>).</li>
+     *   <li>{@linkplain #getPreferAggregation() Whether aggregation is preferred} over interpolation.</li>
      *   <li>{@linkplain #getFillValues() Fill values} for pixels outside source image.</li>
      *   <li>{@linkplain ImageLayout#isImageBoundsAdjustmentAllowed Image bounds adjustment flag} for deciding
      *       whether to use a modified image size if {@code bounds} size is not divisible by a tile size.</li>
@@ -1557,7 +1705,7 @@ public class ImageProcessor implements Cloneable {
         ArgumentChecks.ensureNonNull("bounds",   bounds);
         ArgumentChecks.ensureNonNull("toSource", toSource);
         ensureNonEmpty(bounds);
-        return visualize(new Visualization.Builder(bounds, source, toSource));
+        return visualize(new Visualization.Builder(bounds, source, forDomain(toSource, bounds)));
     }
 
     /**
@@ -1567,6 +1715,8 @@ public class ImageProcessor implements Cloneable {
         synchronized (this) {
             builder.layout                  = layout;
             builder.interpolation           = interpolation;
+            builder.aggregation             = aggregation;
+            builder.preferAggregation       = preferAggregation;
             builder.colorizer               = colorizer;
             builder.fillValues              = fillValues;
             builder.positionalAccuracyHints = positionalAccuracyHints;
@@ -1602,7 +1752,7 @@ public class ImageProcessor implements Cloneable {
      *         Map values are the isolines as a Java2D {@link Shape}.
      * @throws ImagingOpException if an error occurred during calculation.
      */
-    public List<NavigableMap<Double,Shape>> isolines(final RenderedImage data, final double[][] levels, final MathTransform gridToCRS) {
+    public List<NavigableMap<Double, Shape>> isolines(final RenderedImage data, final double[][] levels, final MathTransform gridToCRS) {
         ArgumentChecks.ensureNonNull("data", data);
         ArgumentChecks.ensureNonNull("levels", levels);
         final boolean parallel;
@@ -1638,11 +1788,13 @@ public class ImageProcessor implements Cloneable {
             final ImageLayout   layout;
             final Colorizer     colorizer;
             final Quantity<?>[] positionalAccuracyHints;
+            final Predicate<MathTransform> preferAggregation;
             synchronized (this) {
                 executionMode           = this.executionMode;
                 errorHandler            = this.errorHandler;
                 interpolation           = this.interpolation;
                 aggregation             = this.aggregation;
+                preferAggregation       = this.preferAggregation;
                 fillValues              = this.fillValues;
                 layout                  = this.layout;
                 colorizer               = this.colorizer;
@@ -1654,6 +1806,7 @@ public class ImageProcessor implements Cloneable {
                         && executionMode     .equals(other.executionMode)
                         && interpolation     .equals(other.interpolation)
                         && aggregation       .equals(other.aggregation)
+                        && preferAggregation .equals(other.preferAggregation)
                         && Objects.equals(colorizer, other.colorizer)
                         && Arrays.equals(fillValues, other.fillValues)
                         && Arrays.equals(positionalAccuracyHints, other.positionalAccuracyHints);
@@ -1669,7 +1822,7 @@ public class ImageProcessor implements Cloneable {
      */
     @Override
     public synchronized int hashCode() {
-        return Objects.hash(getClass(), errorHandler, executionMode, colorizer, interpolation, aggregation, layout)
+        return Objects.hash(getClass(), errorHandler, executionMode, colorizer, interpolation, aggregation, preferAggregation, layout)
                 + 37 * Arrays.hashCode(fillValues)
                 + 39 * Arrays.hashCode(positionalAccuracyHints);
     }

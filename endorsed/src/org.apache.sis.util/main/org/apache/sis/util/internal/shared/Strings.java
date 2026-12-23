@@ -38,7 +38,7 @@ import org.apache.sis.system.Loggers;
 
 
 /**
- * Miscellaneous utilities which should not be put in public API.
+ * Miscellaneous utilities which should not be put in public <abbr>API</abbr>.
  * Most of those methods are for {@link Object#toString()} implementations.
  *
  * @author  Martin Desruisseaux (Geomatys)

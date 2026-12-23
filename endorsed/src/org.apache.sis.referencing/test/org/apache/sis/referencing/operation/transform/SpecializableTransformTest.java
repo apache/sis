@@ -17,6 +17,7 @@
 package org.apache.sis.referencing.operation.transform;
 
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.function.Supplier;
 import org.opengis.geometry.Envelope;
 import org.opengis.referencing.operation.MathTransform;
@@ -38,6 +39,11 @@ import static org.junit.jupiter.api.Assertions.*;
 @SuppressWarnings("exports")
 public final class SpecializableTransformTest extends MathTransformTestCase {
     /**
+     * Components of {@link #transform} created for the tests.
+     */
+    private MathTransform global, inner, outer;
+
+    /**
      * Creates a new test case.
      */
     public SpecializableTransformTest() {
@@ -54,17 +60,17 @@ public final class SpecializableTransformTest extends MathTransformTestCase {
      * Creates a transform to test.
      *
      * <ul>
-     *   <li>Translation of 0.1 at x=-5…5, y=-4…3</li>
-     *   <li>Translation of 0.2 at x=-3…2, y=-1…1</li>
+     *   <li>{@link #outer}: translation of 0.1 at x=-5…5, y=-4…3</li>
+     *   <li>{@link #inner}: translation of 0.2 at x=-3…2, y=-1…1</li>
      * </ul>
      *
      * @throws IllegalArgumentException if {@link SpecializableTransform} constructor rejects a parameter.
      */
-    private static SpecializableTransform create(final boolean is2D) {
-        final Map<Envelope, MathTransform> specializations = Map.of(
-                new Envelope2D(null, -5, -4, 10, 7), translation(0.1),
-                new Envelope2D(null, -3, -1,  5, 2), translation(0.2));
-        final MathTransform global = translation(0);
+    private SpecializableTransform create(final boolean is2D) {
+        final var specializations = new LinkedHashMap<Envelope, MathTransform>(4);  // Need fixed order.
+        assertNull(specializations.put(new Envelope2D(null, -5, -4, 10, 7), outer = translation(0.1)));
+        assertNull(specializations.put(new Envelope2D(null, -3, -1,  5, 2), inner = translation(0.2)));
+        global = translation(0);
         if (is2D) {
             return new SpecializableTransform2D(global, specializations);
         }
@@ -204,29 +210,32 @@ public final class SpecializableTransformTest extends MathTransformTestCase {
     @Test
     public void testForDomain() {
         /*
-         * Translation of 0.1 at x=-5…5, y=-4…3
-         * Translation of 0.2 at x=-3…2, y=-1…1 (inside 0.1)
+         * outer: translation of 0.1 at x=-5…5, y=-4…3
+         * inner: translation of 0.2 at x=-3…2, y=-1…1 (inside `outer`)
          */
         transform = create(false);
-        assertSame  (transform, assertInstanceOf(SpecializableTransform.class, transform).forDomain(() -> null));
-        assertSame  (transform,        MathTransforms.forDomain(transform, new Envelope2D(null,  6,  4,   1, 1)));  // x= 6…+7, y= 4…+5 (fully outside)
-        assertSame  (transform,        MathTransforms.forDomain(transform, new Envelope2D(null,  4,  2,   2, 2)));  // x= 4…+6, y= 2…+4 (overlaps)
-        assertEquals(transform,        MathTransforms.forDomain(transform, new Envelope2D(null, -4, -3,   3, 3)));  // x=-4…-1, y=-3…+0 (inside 0.1 but overlaps 0.2)
-        assertEquals(translation(0.2), MathTransforms.forDomain(transform, new Envelope2D(null, -2, -0.5, 3, 1)));  // x=-2…+1, y=-½…+½ (inside 0.2)
-        assertEquals(translation(0.1), MathTransforms.forDomain(transform, new Envelope2D(null,  3, -3,   1, 2)));  // x=+3…+4, y=-3…-1 (inside 0.1 and outside 0.2)
+        assertSame(transform, assertInstanceOf(SpecializableTransform.class, transform).forDomain(() -> null));
+        assertSame(transform, MathTransforms.forDomain(transform, new Envelope2D(null,  6,  4,   1, 1)));  // x= 6…+7, y= 4…+5 (fully outside)
+        assertSame(transform, MathTransforms.forDomain(transform, new Envelope2D(null,  4,  2,   2, 2)));  // x= 4…+6, y= 2…+4 (overlaps)
+        assertSame(inner,     MathTransforms.forDomain(transform, new Envelope2D(null, -2, -0.5, 3, 1)));  // x=-2…+1, y=-½…+½ (inside `inner`)
+        assertSame(outer,     MathTransforms.forDomain(transform, new Envelope2D(null,  3, -3,   1, 2)));  // x=+3…+4, y=-3…-1 (inside `outer` and outside `inner`)
+        assertSame(transform, MathTransforms.forDomain(transform, new Envelope2D(null, -4, -3,   3, 3)));  // x=-4…-1, y=-3…+0 (inside `outer` but overlap `inner`)
     }
 
     /**
-     * Tests {@link SpecializableTransform#isInverseEasier()}.
+     * Tests {@link SpecializableTransform.Inverse#isInverseEasier()}.
      *
      * @throws TransformException if the inverse of the interpolated transform cannot be computed.
      */
     @Test
     public void testIsInverseEasier() throws TransformException {
-        transform = MathTransforms.specialize(translation(0),
-                Map.of(new Envelope2D(null, 20, 20, 40, 60),
-                       new InterpolatedTransform(new SinusoidalShiftGrid(0))));
+        transform = create(false);
         assertFalse(AbstractMathTransform.isInverseEasier(transform));
         assertTrue (AbstractMathTransform.isInverseEasier(transform.inverse()));
+
+        transform = new InterpolatedTransform(new SinusoidalShiftGrid(0)).inverse();  // isInverseEasier = true.
+        transform = MathTransforms.specialize(global, Map.of(new Envelope2D(null, 20, 20, 40, 60), transform));
+        assertFalse(AbstractMathTransform.isInverseEasier(transform));
+        assertFalse(AbstractMathTransform.isInverseEasier(transform.inverse()));
     }
 }

@@ -31,7 +31,7 @@ import org.apache.sis.gui.map.style.MapLayer;
 import org.apache.sis.gui.internal.Resources;
 import org.apache.sis.gui.internal.Styles;
 import org.apache.sis.gui.internal.GUIUtilities;
-import org.apache.sis.image.Interpolation;
+import org.apache.sis.image.ResamplingMethod;
 import org.apache.sis.coverage.Category;
 import org.apache.sis.storage.GridCoverageResource;
 import org.apache.sis.storage.tiling.TiledGridCoverageResource;
@@ -71,9 +71,9 @@ final class StyleController extends ItemController {
     private final ChoiceBox<Stretching> stretching;
 
     /**
-     * The control used for selecting the interpolation method.
+     * The control used for selecting the interpolation or aggregation method.
      */
-    private final ChoiceBox<Interpolation> interpolation;
+    private final ChoiceBox<ResamplingMethod> resamplingMethod;
 
     /**
      * Whether to show a visual indication of which tiles are read.
@@ -107,10 +107,10 @@ final class StyleController extends ItemController {
          *   - Interpolation
          *   - Color stretching
          */
-        interpolation = InterpolationConverter.button(canvas);
+        resamplingMethod = InterpolationConverter.button(canvas);
         stretching = Stretching.createButton((p,o,n) -> canvas.setStretching(n));
         final GridPane valuesControl = Styles.createControlGrid(0,
-                CoverageControls.label(vocabulary, Vocabulary.Keys.Interpolation, interpolation),
+                CoverageControls.label(vocabulary, Vocabulary.Keys.Resampling, resamplingMethod),
                 CoverageControls.label(vocabulary, Vocabulary.Keys.Stretching, stretching));
         /*
          * Creates a "Categories" section with the category table.
@@ -143,7 +143,7 @@ final class StyleController extends ItemController {
     final void copyStyling(final StyleController c) {
         styling.copyStyling(c.styling);
         GUIUtilities.copySelection(c.stretching, stretching);
-        GUIUtilities.copySelection(c.interpolation, interpolation);
+        GUIUtilities.copySelection(c.resamplingMethod, resamplingMethod);
     }
 
     /**

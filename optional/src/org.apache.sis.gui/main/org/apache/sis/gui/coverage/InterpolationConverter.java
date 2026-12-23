@@ -20,43 +20,51 @@ import java.util.Locale;
 import java.util.Objects;
 import javafx.scene.control.ChoiceBox;
 import javafx.util.StringConverter;
+import org.apache.sis.image.Aggregation;
 import org.apache.sis.image.Interpolation;
+import org.apache.sis.image.ResamplingMethod;
 import org.apache.sis.util.resources.Vocabulary;
 
 
 /**
- * Gives a localized {@link String} instance for a given {@link Interpolation} and conversely.
+ * Gives a localized {@link String} instance for a given {@link ResamplingMethod} and conversely.
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
-final class InterpolationConverter extends StringConverter<Interpolation> {
+final class InterpolationConverter extends StringConverter<ResamplingMethod> {
     /**
      * Creates the controls for choosing an interpolation method on the given canvas.
      *
      * @param  view  the canvas for which to create a button for selecting the interpolation method.
      * @return a button for applying an interpolation method on the given view.
      */
-    static ChoiceBox<Interpolation> button(final CoverageCanvas view) {
-        final ChoiceBox<Interpolation> b = new ChoiceBox<>();
+    static ChoiceBox<ResamplingMethod> button(final CoverageCanvas view) {
+        final var b = new ChoiceBox<ResamplingMethod>();
         b.setConverter(new InterpolationConverter(view.getLocale()));
-        b.getItems().setAll(INTERPOLATIONS);
-        b.getSelectionModel().select(view.getInterpolation());
-        view.interpolationProperty.bind(b.getSelectionModel().selectedItemProperty());
+        b.getItems().setAll(METHODS);
+        b.getSelectionModel().select(view.getResamplingMethod());
+        view.resamplingMethodProperty.bind(b.getSelectionModel().selectedItemProperty());
         return b;
     }
 
     /**
-     * The interpolation supported by this converter.
+     * The interpolation and aggregation methods supported by this converter.
      */
-    private static final Interpolation[] INTERPOLATIONS = {
-        Interpolation.NEAREST, Interpolation.BILINEAR, Interpolation.LANCZOS
+    private static final ResamplingMethod[] METHODS = {
+        Interpolation.NEAREST,
+        Interpolation.BILINEAR,
+        Interpolation.LANCZOS,
+        Aggregation.RASTER_SPACE_WEIGHTING
     };
 
     /**
-     * Keys of localized names for each {@link #INTERPOLATIONS} element.
+     * Keys of localized names for each {@link #METHODS} element.
      */
     private static final short[] VOCABULARIES = {
-        Vocabulary.Keys.NearestNeighbor, Vocabulary.Keys.Bilinear, 0
+        Vocabulary.Keys.NearestNeighbor,
+        Vocabulary.Keys.BilinearInterpolation,
+        0,
+        Vocabulary.Keys.RasterSpaceWeighting
     };
 
     /**
@@ -75,9 +83,9 @@ final class InterpolationConverter extends StringConverter<Interpolation> {
      * Returns a string representation of the given item.
      */
     @Override
-    public String toString(final Interpolation item) {
-        for (int i=0; i<INTERPOLATIONS.length; i++) {
-            if (INTERPOLATIONS[i].equals(item)) {
+    public String toString(final ResamplingMethod item) {
+        for (int i=0; i<METHODS.length; i++) {
+            if (METHODS[i].equals(item)) {
                 final short key = VOCABULARIES[i];
                 if (key != 0) {
                     return Vocabulary.forLocale(locale).getString(key);
@@ -93,11 +101,11 @@ final class InterpolationConverter extends StringConverter<Interpolation> {
      * Returns the interpolation for the given text.
      */
     @Override
-    public Interpolation fromString(final String text) {
+    public ResamplingMethod fromString(final String text) {
         final Vocabulary vocabulary = Vocabulary.forLocale(locale);
         for (int i=0; i<VOCABULARIES.length; i++) {
             final short key = VOCABULARIES[i];
-            final Interpolation item = INTERPOLATIONS[i];
+            final ResamplingMethod item = METHODS[i];
             if ((key != 0 && vocabulary.getString(key).equalsIgnoreCase(text))
                                     || item.toString().equalsIgnoreCase(text))
             {

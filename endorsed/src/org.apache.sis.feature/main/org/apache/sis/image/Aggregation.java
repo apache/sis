@@ -31,11 +31,22 @@ package org.apache.sis.image;
  *
  * @since SIS 1.8
  */
-public class Aggregation {
+public class Aggregation extends ResamplingMethod {
     /**
      * Creates a new aggregation method.
+     * Not public yet because we have not decided what should be the API.
      */
     Aggregation() {
+    }
+
+    /**
+     * @hidden
+     *
+     * @return a string representation for debugging purposes.
+     */
+    @Override
+    public String toString() {
+        return "RASTER_SPACE_WEIGHTING";
     }
 
     /**

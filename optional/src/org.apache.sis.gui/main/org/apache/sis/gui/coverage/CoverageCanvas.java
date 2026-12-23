@@ -61,22 +61,25 @@ import org.apache.sis.coverage.grid.GridCoverage;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.PixelInCell;
+import org.apache.sis.feature.internal.shared.Predicates;
 import org.apache.sis.geometry.GeneralEnvelope;
 import org.apache.sis.geometry.Envelope2D;
 import org.apache.sis.geometry.Shapes2D;
 import org.apache.sis.image.Colorizer;
 import org.apache.sis.image.PlanarImage;
+import org.apache.sis.image.Aggregation;
 import org.apache.sis.image.Interpolation;
+import org.apache.sis.image.ResamplingMethod;
 import org.apache.sis.image.processing.isoline.Isolines;
 import org.apache.sis.image.internal.shared.TileErrorHandler;
 import org.apache.sis.storage.DataStoreException;
 import org.apache.sis.storage.GridCoverageResource;
 import org.apache.sis.storage.base.StoreUtilities;
 import org.apache.sis.storage.tiling.TileReadEvent;
-import org.apache.sis.gui.map.MapCanvas;
-import org.apache.sis.gui.map.MapCanvasAWT;
 import org.apache.sis.portrayal.RenderException;
 import org.apache.sis.map.coverage.RenderingWorkaround;
+import org.apache.sis.gui.map.MapCanvas;
+import org.apache.sis.gui.map.MapCanvasAWT;
 import org.apache.sis.gui.internal.BackgroundThreads;
 import org.apache.sis.gui.internal.ExceptionReporter;
 import org.apache.sis.gui.internal.GUIUtilities;
@@ -98,7 +101,7 @@ import static org.apache.sis.gui.internal.LogHandler.LOGGER;
  * instance (given by {@link #coverageProperty}) will change automatically according the zoom level.
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see CoverageExplorer
  *
@@ -218,12 +221,14 @@ public class CoverageCanvas extends MapCanvasAWT {
     public final ObjectProperty<GridExtent> sliceExtentProperty;
 
     /**
-     * The interpolation method to use for resampling the image.
+     * The interpolation or aggregation method to use for resampling the image.
      *
-     * @see #getInterpolation()
-     * @see #setInterpolation(Interpolation)
+     * @see #getResamplingMethod()
+     * @see #setResamplingMethod(ResamplingMethod)
+     *
+     * @since SIS 1.8
      */
-    public final ObjectProperty<Interpolation> interpolationProperty;
+    public final ObjectProperty<ResamplingMethod> resamplingMethodProperty;
 
     /**
      * The {@code RenderedImage} to draw together with transform from pixel coordinates to display coordinates.
@@ -305,17 +310,17 @@ public class CoverageCanvas extends MapCanvasAWT {
     @SuppressWarnings("this-escape")
     CoverageCanvas(final CoverageControls controls, final Locale locale) {
         super(locale);
-        this.controls         = controls;
-        data                  = new StyledRenderingData((report) -> errorReport = report.getDescription());
-        derivedImages         = new EnumMap<>(Stretching.class);
-        resourceProperty      = new SimpleObjectProperty<>(this, "resource");
-        coverageProperty      = new SimpleObjectProperty<>(this, "coverage");
-        sliceExtentProperty   = new SimpleObjectProperty<>(this, "sliceExtent");
-        interpolationProperty = new SimpleObjectProperty<>(this, "interpolation", data.processor.getInterpolation());
-        resourceProperty     .addListener((p,o,n) -> onPropertySpecified(o, n, null, coverageProperty, null));
-        coverageProperty     .addListener((p,o,n) -> onPropertySpecified(getResource(), null, n, resourceProperty, null));
-        sliceExtentProperty  .addListener((p,o,n) -> onPropertySpecified(getResource(), getResource(), getCoverage(), null, null));
-        interpolationProperty.addListener((p,o,n) -> onInterpolationSpecified(n));
+        this.controls            = controls;
+        data                     = new StyledRenderingData((report) -> errorReport = report.getDescription());
+        derivedImages            = new EnumMap<>(Stretching.class);
+        resourceProperty         = new SimpleObjectProperty<>(this, "resource");
+        coverageProperty         = new SimpleObjectProperty<>(this, "coverage");
+        sliceExtentProperty      = new SimpleObjectProperty<>(this, "sliceExtent");
+        resamplingMethodProperty = new SimpleObjectProperty<>(this, "interpolation", data.processor.getInterpolation());
+        resourceProperty        .addListener((p,o,n) -> onPropertySpecified(o, n, null, coverageProperty, null));
+        coverageProperty        .addListener((p,o,n) -> onPropertySpecified(getResource(), null, n, resourceProperty, null));
+        sliceExtentProperty     .addListener((p,o,n) -> onPropertySpecified(getResource(), getResource(), getCoverage(), null, null));
+        resamplingMethodProperty.addListener((p,o,n) -> onResamplingMethodSpecified(n));
         fixedPane.setBackground(BACKGROUND);
     }
 
@@ -452,25 +457,49 @@ public class CoverageCanvas extends MapCanvasAWT {
     }
 
     /**
+     * Gets the interpolation or aggregation method used during resampling operations.
+     *
+     * @return the current interpolation or aggregatopn method.
+     *
+     * @see #resamplingMethodProperty
+     * @since SIS 1.8
+     */
+    public final ResamplingMethod getResamplingMethod() {
+        return resamplingMethodProperty.get();
+    }
+
+    /**
+     * Sets the interpolation or aggregation method to use during resampling operations.
+     *
+     * @param  method  the new interpolation or aggregation method.
+     *
+     * @see #resamplingMethodProperty
+     * @since SIS 1.8
+     */
+    public final void setResamplingMethod(final ResamplingMethod method) {
+        resamplingMethodProperty.set(method);
+    }
+
+    /**
      * Gets the interpolation method used during resample operations.
      *
      * @return the current interpolation method.
-     *
-     * @see #interpolationProperty
+     * @deprecated Generalized to {@link #getResamplingMethod()}.
      */
+    @Deprecated(since="1.8", forRemoval=true)
     public final Interpolation getInterpolation() {
-        return interpolationProperty.get();
+        return (Interpolation) getResamplingMethod();
     }
 
     /**
      * Sets the interpolation method to use during resample operations.
      *
      * @param  interpolation  the new interpolation method.
-     *
-     * @see #interpolationProperty
+     * @deprecated Generalized to {@link #setResamplingMethod(ResamplingMethod)}.
      */
+    @Deprecated(since="1.8", forRemoval=true)
     public final void setInterpolation(final Interpolation interpolation) {
-        interpolationProperty.set(interpolation);
+        setResamplingMethod(interpolation);
     }
 
     /**
@@ -912,15 +941,25 @@ public class CoverageCanvas extends MapCanvasAWT {
     }
 
     /**
-     * Invoked when a new interpolation has been specified.
+     * Invoked when a new interpolation or aggregation method has been specified.
      *
-     * @see #setInterpolation(Interpolation)
+     * @see #setResamplingMethod(ResamplingMethod)
      */
-    private void onInterpolationSpecified(final Interpolation newValue) {
+    private void onResamplingMethodSpecified(final ResamplingMethod newValue) {
         if (TRACE) {
-            trace("onInterpolationSpecified(%s)", newValue);
+            trace("onResamplingMethodSpecified(%s)", newValue);
         }
-        data.processor.setInterpolation(newValue);
+        final boolean aggregation;
+        if (newValue instanceof Interpolation) {
+            data.processor.setInterpolation((Interpolation) newValue);
+            aggregation = false;
+        } else if (newValue instanceof Aggregation) {
+            data.processor.setAggregation((Aggregation) newValue);
+            aggregation = true;
+        } else {
+            return;
+        }
+        data.processor.setPreferAggregation(Predicates.of(aggregation));
         stylingChanged();
     }
 

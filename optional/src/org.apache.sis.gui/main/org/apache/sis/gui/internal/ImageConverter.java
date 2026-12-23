@@ -153,7 +153,7 @@ final class ImageConverter extends Task<Statistics[]> {
     }
 
     /**
-     * Prepares the ARGB values to be written in the JavaFX image.
+     * Prepares the <abbr>ARGB</abbr> values to be written in the JavaFX image.
      * The task opportunistically returns statistics on all bands of the source image.
      * They are the statistics used for stretching the color ramp before to paint the JavaFX image.
      *
