@@ -26,7 +26,6 @@ import java.io.Serializable;
 import org.opengis.util.NameFactory;
 import org.opengis.util.GenericName;
 import org.opengis.util.InternationalString;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.Deprecable;
 import org.apache.sis.util.collection.Containers;
 import org.apache.sis.util.iso.DefaultNameFactory;
@@ -53,7 +52,7 @@ public class AbstractIdentifiedType implements IdentifiedType, Deprecable, Seria
     /**
      * The logger used by feature implementations.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.FEATURE);
+    static final Logger LOGGER = Logger.getLogger("org.apache.sis.feature");
 
     /**
      * Key for the <code>{@value}</code> property to be given to the constructor.

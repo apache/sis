@@ -26,7 +26,7 @@ import org.opengis.metadata.spatial.GCP;
 import org.opengis.metadata.spatial.Georectified;
 import org.opengis.metadata.spatial.PixelOrientation;
 import org.opengis.util.InternationalString;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.util.resources.Messages;
 
 // Specific to the main and geoapi-3.1 branches:

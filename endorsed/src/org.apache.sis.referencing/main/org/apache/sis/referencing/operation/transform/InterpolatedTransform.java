@@ -500,6 +500,16 @@ public class InterpolatedTransform extends DatumShiftTransform {
         }
 
         /**
+         * Notifies that the enclosing transform is easier (stabler, more reliable) than this transform.
+         *
+         * @return {@code true}.
+         */
+        @Override
+        public final boolean isInverseEasier() {
+            return true;
+        }
+
+        /**
          * Transforms a single position in a sequence of coordinate tuples,
          * and optionally returns the derivative at that location.
          *

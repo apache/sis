@@ -21,7 +21,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import javax.xml.stream.XMLStreamException;
 import jakarta.xml.bind.JAXBException;
-import org.apache.sis.xml.MarshallerPool;
+import org.apache.sis.xml.bind.MarshallerPool;
 import org.apache.sis.util.resources.Errors;
 
 

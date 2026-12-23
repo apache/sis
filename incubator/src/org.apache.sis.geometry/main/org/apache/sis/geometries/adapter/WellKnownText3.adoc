@@ -549,7 +549,7 @@ Every reader supports the core; the other classes are optional.
 |Curves |`GEODESIC`, `RHUMB`, `RAY`, `ARC`, `CIRCLE`, `ARCBYCENTERPOINT`, `ARCBYBULGE`, `CONIC`, `ELLIPTICARC`, `CLOTHOID`, `SPIRAL`, `OFFSETCURVE`, `PRODUCTCURVE`
 |Splines |`BEZIER`, `BSPLINECURVE`, `CUBICSPLINE`, `POLYNOMIALSPLINE`, `BILINEARGRID`, `BSPLINESURFACE`, `BSPLINESOLID`
 |Shapes |`SPHERE`, `ELLIPSOID`, `CYLINDER`, `CAPSULE`, `PLANE`, `HYPERPLANE`, `OBBOX`, `FRUSTUM`, `PRISM`
-|Mesh |`POINTS`, `LINES`, `LINE_LOOP`, `LINE_STRIP`, `TRIANGLES`, `TRIANGLE_FAN`, `TRIANGLE_STRIP`
+|Mesh |`POINTS`, `LINES`, `LINE_LOOP`, `LINE_STRIP`, `TRIANGLES`, `TRIANGLE_FAN`, `TRIANGLE_STRIP`, `QUADS`
 |===
 
 * A *reader* conforms to the core and to the classes it declares.
@@ -596,7 +596,7 @@ GEOMETRY*
 ├── SOLID
 │   └── POLYHEDRON, BSPLINESOLID, FRUSTUM
 ├── MESH*
-│   └── POINTS, LINES, LINE_LOOP, LINE_STRIP, TRIANGLES, TRIANGLE_FAN, TRIANGLE_STRIP
+│   └── POINTS, LINES, LINE_LOOP, LINE_STRIP, TRIANGLES, TRIANGLE_FAN, TRIANGLE_STRIP, QUADS
 ├── BBOX, OBBOX, PRISM
 └── COLLECTION
 
@@ -1171,6 +1171,7 @@ Every index is in the range 0 to N − 1 (_format_).
 |`G_TRIANGLES` |one triangle per triple of elements |the length is a multiple of 3
 |`G_TRIANGLE_FAN` |triangles (s₀, sᵢ, sᵢ₊₁): every triangle shares the first element |
 |`G_TRIANGLE_STRIP` |triangles (sᵢ, sᵢ₊₁, sᵢ₊₂), with the winding of every second triangle reversed |
+|`G_QUADS` |one quadrilateral per four elements, in the order of its ring |the length is a multiple of 4
 |===
 
 ----
@@ -1182,6 +1183,7 @@ G_TRIANGLES <P:3, NORMAL:3f32, TEXCOORD_0:2f32 ; INDEX:1u32>
   [0 0 0, 1 0 0, 1 1 0, 0 1 0] [0 0 1] [0 0, 1 0, 1 1, 0 1] [0, 1, 2, 0, 2, 3]
 G_TRIANGLE_FAN [0 0, 1 0, 1 1, 0 1]
 G_TRIANGLE_STRIP [0 0, 1 0, 0 1, 1 1]
+G_QUADS [0 0, 1 0, 1 1, 0 1]
 G_COLLECTION MESH (G_TRIANGLES [0 0, 1 0, 0 1], G_LINES [0 0, 1 1])
 ----
 

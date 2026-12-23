@@ -24,7 +24,7 @@ import org.opengis.metadata.Identifier;
 import org.apache.sis.util.LenientComparable;
 import org.apache.sis.xml.IdentifiedObject;
 import org.apache.sis.xml.IdentifierMap;
-import org.apache.sis.xml.bind.ModifiableIdentifierMap;
+import org.apache.sis.xml.bind.base.ModifiableIdentifierMap;
 
 
 /**

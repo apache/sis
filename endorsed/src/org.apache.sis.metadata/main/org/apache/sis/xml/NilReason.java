@@ -30,7 +30,7 @@ import org.apache.sis.util.LenientComparable;
 import org.apache.sis.util.resources.Errors;
 import org.apache.sis.util.collection.WeakHashSet;
 import org.apache.sis.util.collection.WeakValueHashMap;
-import org.apache.sis.xml.bind.FinalClassExtensions;
+import org.apache.sis.xml.bind.base.FinalClassExtensions;
 import org.apache.sis.math.MathFunctions;
 
 

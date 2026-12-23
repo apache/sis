@@ -105,18 +105,7 @@
  *
  * <h2>How Metadata are marshalled</h2>
  * The ISO 19115-3 standard defines how ISO 19115-1 metadata shall be represented in XML.
- * The SIS library supports XML marshalling and unmarshalling with JAXB annotations.
- *
- * <p>Only the implementation classes defined in the {@link org.apache.sis.metadata.iso} packages and sub-packages
- * are annotated for JAXB marshalling. If a metadata is implemented by another package (for example
- * {@link org.apache.sis.metadata.sql}), then it shall be converted to an annotated class before to be marshalled.
- * All SIS annotated classes provide a copy constructor for this purpose. A shallow copy is sufficient;
- * JAXB adapters will convert the elements on-the-fly when needed.</p>
- *
- * <p>The annotated classes can be given to a JAXB {@code Marshaller}. For best results, it shall be a marshaller
- * obtained from the {@link org.apache.sis.xml.MarshallerPool}, otherwise some XML outputs may be incomplete
- * (missing namespaces for instance). The {@link org.apache.sis.xml.XML} class provides convenience methods
- * for this purpose.</p>
+ * The SIS library supports XML marshalling and unmarshalling in the {@link org.apache.sis.xml} package.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  * @author  Adrian Custer (Geomatys)

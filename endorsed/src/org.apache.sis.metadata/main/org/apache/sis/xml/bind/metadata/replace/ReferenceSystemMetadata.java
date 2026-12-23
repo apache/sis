@@ -24,7 +24,7 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 import org.opengis.referencing.ReferenceSystem;
 import org.apache.sis.metadata.simple.SimpleIdentifiedObject;
 import org.apache.sis.xml.Namespaces;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.Utilities;
 

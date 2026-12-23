@@ -52,7 +52,7 @@ public final class ModifiableMetadataTest extends TestCase {
         md = new DefaultMedium();
         md.setMediumNote(new SimpleInternationalString("The original note."));
         md.setIdentifier(new DefaultIdentifier("A medium identifier"));
-        assertInstanceOf(CodeListSet.class, md.getMediumFormats());    // Force assignation of a Set in private field.
+        assertInstanceOf(CodeListSet.class, md.getMediumFormats());    // Force assignment of a Set in private field.
     }
 
     /**

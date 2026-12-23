@@ -30,11 +30,14 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.logging.LogRecord;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.logging.Logging;
 import org.apache.sis.system.Loggers;
-import org.apache.sis.system.DataDirectory;
 import org.apache.sis.system.Reflect;
+import org.apache.sis.system.DataDirectory;
+import org.apache.sis.system.DelayedExecutor;
+import org.apache.sis.system.DelayedRunnable;
 import org.apache.sis.util.internal.shared.Strings;
 
 
@@ -70,14 +73,21 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
     private String dbFile;
 
     /**
-     * The database-provided data source.
+     * The database-provided data source. Assignment is deferred after construction because
+     * the <abbr>JDBC</abbr> driver needs to be searched by reflection when first needed.
      */
     private DataSource source;
 
     /**
-     * Whether the database needs to be created.
+     * Whether the database does not exist. If {@code true}, then the database will need
+     * to be created when {@link #createDatabaseIfNew()} is invoked, then compacted when
+     * {@link #shutdown()} is invoked.
+     *
+     * <p>In theory, database engines should decide themselves when to compact their data.
+     * However, insertion of <abbr>EPSG</abbr> geodetic dataset in HSQL without compaction
+     * leaves a database much bigger than it should be (e.g., 119 Mb instead of 32 Mb).</p>
      */
-    final boolean create;
+    private boolean isNewDatabase;
 
     /**
      * Prepares a new data source for the given database file. This construction is incomplete:
@@ -89,13 +99,13 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
      * @param  create   whether the database needs to be created.
      */
     private LocalDataSource(final Dialect dialect, final String dbFile, final boolean create) {
-        this.dialect = dialect;
-        this.dbFile  = dbFile;
-        this.create  = create;
+        this.dialect  = dialect;
+        this.dbFile   = dbFile;
+        isNewDatabase = create;
     }
 
     /**
-     * Prepares potential data source for the spatial metadata database. This constructor prepares
+     * Prepares potential data sources for the spatial metadata database. This constructor prepares
      * the path to local file(s), but actual {@link DataSource} construction must be done by a call
      * to {@link #initialize()} after construction.
      *
@@ -163,6 +173,19 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
         sources = ArraysExt.resize(sources, count);
         Arrays.sort(sources);
         return sources;
+    }
+
+    /**
+     * Returns whether the given data sources will create a new database.
+     * The argument should be the {@link #create create(…)} return value.
+     *
+     * @param  sources  data source candidates, or {@code null} if none.
+     * @return whether a new database will be created if using those data sources.
+     */
+    static boolean isNewDatabase(final LocalDataSource[] sources) {
+        // Assuming the array is sorted according `compareTo(…)`,
+        // true on the first entry implies true for all entries.
+        return sources == null || sources[0].isNewDatabase;
     }
 
     /**
@@ -247,12 +270,12 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
     }
 
     /**
-     * Creates the database if needed.
+     * Creates the database if it does not already exists.
      * For Derby we need to explicitly allow creation.
      * For HSQLDB the creation is enabled by default.
      */
-    final void createDatabase() throws Exception {
-        if (create) {
+    final void createDatabaseIfNew() throws Exception {
+        if (isNewDatabase) {
             Callable<?> finisher = null;
             switch (dialect) {
                 // More cases may be added in future versions.
@@ -283,18 +306,79 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
     }
 
     /**
+     * Schedules a task for compacting the database if the database engine has such operation.
+     * This method can be invoked after insertion of a relatively large amount of data.
+     * This method should be invoked outside transaction block.
+     *
+     * <p>In theory, the database engines should decide themselves when to compact their data.
+     * However, the insertion of <abbr>EPSG</abbr> geodetic dataset in HSQL without compaction
+     * leaves a database much bigger than it should be (e.g., 119 Mb instead of 32 Mb). It was
+     * supposed to be compacted at {@link #shutdown()} time, but this strategy doesn't work if
+     * the {@code SpatialMetadata} database is created by {@code org.apache.sis.metadata.sql},
+     * then is reopened by {@code org.apache.sis.referencing.factory.sql} in another execution
+     * of the <abbr>JVM</abbr>. Furthermore, it is desirable to not wait until shutdown before
+     * to compact the database in order to avoid delaying the shutdown. In application running
+     * for a relatively long time, ideally we would take advantage of some idle time.</p>
+     *
+     * <p>We could have provided this service as a {@code compact()} method in {@link ScriptRunner},
+     * which would be invoked immediately after <abbr>EPSG</abbr> installation for all data sources.
+     * We don't do that because, at least in Apache <abbr>SIS</abbr> code base, callers who create a
+     * {@link DataSource} explicitly also manage themselves their {@code SHUTDOWN COMPACT} execution.
+     * They may also have other data to insert before compaction. Therefore, we compact only in the
+     * case of {@code LocalDataSource} created under the hood by Apache <abbr>SIS</abbr>.</p>
+     *
+     * <p>The task is executed in a background thread instead of immediately because the database
+     * is ready for use now. We let the current thread answer quickly to user's request, let the
+     * background thread wait for the specified {@code delay} and hope that the database will not
+     * be too busy by that time. Note: it would be better to use some notification mechanism such
+     * as {@code CountDownLatch}, but it is not sure that it is worth the complication.</p>
+     *
+     * @param  delay  number of seconds to wait in the background thread before to compact.
+     */
+    public void compactInBackground(final int delay) {
+        final String sql;
+        switch (dialect) {
+            case HSQL: sql = "CHECKPOINT DEFRAG"; break;
+            case SQLITE:
+            case POSTGRESQL: sql = "VACUUM"; break;   // Not used with `LocalDataSource`, defined by principle.
+            default: return;
+        }
+        /*
+         * The synchronization is mostly between the background task and `shutdown()`.
+         * Other methods are not synchronized because they are invoked only during an
+         * initialization phase in a single thread.
+         */
+        synchronized (this) {
+            isNewDatabase = true;
+        }
+        DelayedExecutor.schedule(new DelayedRunnable(delay, TimeUnit.SECONDS) {
+            @Override public void run() {
+                try {
+                    synchronized (LocalDataSource.this) {
+                        if (isNewDatabase) {
+                            execute(sql);
+                            isNewDatabase = false;  // Database will be like an old one: considered already compacted.
+                        }
+                    }
+                } catch (SQLException e) {
+                    Logging.unexpectedException(LOGGER, LocalDataSource.class, "compactInBackground", e);
+                }
+            }
+        });
+    }
+
+    /**
      * Shutdowns the database used by this data source.
+     * This method is invoked only once at shutdown time.
      *
      * @throws ReflectiveOperationException if an error occurred while
      *         setting the shutdown property on the Derby data source.
      */
-    final void shutdown() throws ReflectiveOperationException {
+    final synchronized void shutdown() throws ReflectiveOperationException {
         try {
             switch (dialect) {
                 case HSQL: {
-                    try (Connection c = source.getConnection(); Statement stmt = c.createStatement()) {
-                        stmt.execute(create ? "SHUTDOWN COMPACT" : "SHUTDOWN");
-                    }
+                    execute(isNewDatabase ? "SHUTDOWN COMPACT" : "SHUTDOWN");
                     break;
                 }
                 case DERBY: {
@@ -310,6 +394,20 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
                 record.setThrown(e);
             }
             Logging.completeAndLog(LOGGER, LocalDataSource.class, "shutdown", record);
+        }
+        isNewDatabase = false;
+    }
+
+    /**
+     * Executes a single <abbr>SQL</abbr> statement.
+     * A connection is created and immediately discarded.
+     *
+     * @param  sql  the statement to execute.
+     * @throws SQLException if an error occurred while getting a connection or executing the statement.
+     */
+    private void execute(final String sql) throws SQLException {
+        try (Connection c = source.getConnection(); Statement stmt = c.createStatement()) {
+            stmt.executeUpdate(sql);
         }
     }
 
@@ -340,7 +438,7 @@ public final class LocalDataSource implements DataSource, Comparable<LocalDataSo
      */
     @Override
     public int compareTo(final LocalDataSource other) {
-        return Boolean.compare(create, other.create);
+        return Boolean.compare(isNewDatabase, other.isNewDatabase);
     }
 
     /**

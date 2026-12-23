@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apache.sis.xml.bind;
+package org.apache.sis.xml.bind.base;
 
 import java.util.Map;
 import java.util.HashMap;
@@ -78,7 +78,7 @@ public abstract class TypeRegistration {
      *
      * @see #services()
      */
-    private static ServiceLoader<TypeRegistration> services;
+    private static Iterable<TypeRegistration> services;
 
     /**
      * Forces reloading of JAXB context and converters if the module path changes.
@@ -167,8 +167,8 @@ public abstract class TypeRegistration {
      * Returns the {@code TypeRegistration} instances.
      * Must be invoked in a synchronized block.
      */
-    private static ServiceLoader<TypeRegistration> services() {
-        ServiceLoader<TypeRegistration> s = services;
+    private static Iterable<TypeRegistration> services() {
+        Iterable<TypeRegistration> s = services;
         if (s == null) {
             try {
                 s = ServiceLoader.load(TypeRegistration.class, Reflect.getContextClassLoader());

@@ -65,7 +65,7 @@ import org.apache.sis.referencing.operation.transform.LinearTransform;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
 import org.apache.sis.referencing.operation.matrix.AffineTransforms2D;
 import org.apache.sis.referencing.internal.shared.WraparoundApplicator;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Debug;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.internal.shared.CloneAccess;
@@ -116,7 +116,7 @@ public class RenderingData implements CloneAccess {
     /**
      * The logger for portrayal.
      */
-    private static final Logger LOGGER = Logger.getLogger(Modules.PORTRAYAL);
+    private static final Logger LOGGER = Logger.getLogger(Loggers.PORTRAYAL);
 
     /**
      * The {@value} value, for identifying code that assume two-dimensional objects.

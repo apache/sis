@@ -230,7 +230,7 @@ public final class WellKnownText3 {
             }
             case "SPHERE", "CYLINDER", "CAPSULE" -> roundShape(g);
             case "PRISM"             -> prism(g);
-            case "POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_FAN", "TRIANGLE_STRIP" -> mesh(g);
+            case "POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_FAN", "TRIANGLE_STRIP", "QUADS" -> mesh(g);
             case "BSPLINECURVE"      -> bsplineCurve(g);
             case "BSPLINESURFACE"    -> bsplineSurface(g);
             default -> throw new IllegalArgumentException("Unsupported geometry type: G_" + g.type + '.');
@@ -364,7 +364,9 @@ public final class WellKnownText3 {
         final MeshPrimitive mesh = MeshPrimitive.create(MeshPrimitive.Type.valueOf(g.type), (ArrayDataPoints) points);
         final Array index = geometryArray(g, "INDEX");
         final long count = (index != null) ? index.getLength() : points.size();
-        if ((g.type.equals("LINES") && count % 2 != 0) || (g.type.equals("TRIANGLES") && count % 3 != 0)) {
+        if ((g.type.equals("LINES") && count % 2 != 0) || (g.type.equals("TRIANGLES") && count % 3 != 0)
+                || (g.type.equals("QUADS") && count % 4 != 0))
+        {
             throw new IllegalArgumentException("Invalid number of vertices for G_" + g.type + '.');
         }
         if (index != null) {
@@ -640,7 +642,7 @@ public final class WellKnownText3 {
             return GeometryType.GEOMETRY;
         }
         return switch (qualifier) {
-            case "MESH", "POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_FAN", "TRIANGLE_STRIP" -> GeometryType.GEOMETRY;
+            case "MESH", "POINTS", "LINES", "LINE_LOOP", "LINE_STRIP", "TRIANGLES", "TRIANGLE_FAN", "TRIANGLE_STRIP", "QUADS" -> GeometryType.GEOMETRY;
             case "FRUSTUM" -> GeometryType.FRUSTRUM;
             default -> GeometryType.valueOf(qualifier);
         };

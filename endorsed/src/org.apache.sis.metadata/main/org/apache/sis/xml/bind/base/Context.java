@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apache.sis.xml.bind;
+package org.apache.sis.xml.bind.base;
 
 import java.net.URI;
 import java.time.ZoneId;

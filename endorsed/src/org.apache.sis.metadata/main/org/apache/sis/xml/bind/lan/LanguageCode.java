@@ -19,7 +19,7 @@ package org.apache.sis.xml.bind.lan;
 import java.util.Locale;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.XmlElement;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.cat.CodeListUID;
 import org.apache.sis.xml.bind.gco.GO_CharacterString;
 import org.apache.sis.xml.bind.gco.CharSequenceAdapter;

@@ -182,6 +182,7 @@ final class EPSGInstaller extends ScriptRunner {
                 numRows += run(script, in);
             }
         }
+        keepCreatedSchema();
         time = System.nanoTime() - time;
         log(Messages.forLocale(locale).createLogRecord(
                 PerformanceLevel.forDuration(time, TimeUnit.NANOSECONDS),
@@ -189,7 +190,6 @@ final class EPSGInstaller extends ScriptRunner {
                 numRows,
                 time / (float) Constants.NANOS_PER_SECOND));
 
-        keepCreatedSchema();
         return true;
     }
 

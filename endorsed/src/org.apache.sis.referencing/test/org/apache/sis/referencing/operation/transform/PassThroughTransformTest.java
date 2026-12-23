@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Random;
+import java.util.function.Supplier;
+import org.opengis.geometry.Envelope;
 import org.opengis.util.FactoryException;
 import org.opengis.referencing.operation.Matrix;
 import org.opengis.referencing.operation.MathTransform;
@@ -28,6 +30,9 @@ import org.opengis.referencing.operation.MathTransformFactory;
 import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.referencing.operation.matrix.Matrices;
 import org.apache.sis.referencing.operation.matrix.Matrix3;
+import org.apache.sis.referencing.internal.shared.AffineTransform2D;
+import org.apache.sis.geometry.GeneralEnvelope;
+import org.apache.sis.geometry.Envelope2D;
 import org.apache.sis.util.ArraysExt;
 
 // Test dependencies
@@ -82,7 +87,7 @@ public final class PassThroughTransformTest extends MathTransformTestCase {
      */
     @Test
     public void testIdentity() throws TransformException {
-        final Matrix matrix = new Matrix3();
+        final var matrix = new Matrix3();
         runTest(MathTransforms.linear(matrix), IdentityTransform.class);
     }
 
@@ -290,7 +295,7 @@ public final class PassThroughTransformTest extends MathTransformTestCase {
         /*
          * The number of pass-through dimensions have decreased from 2 to 1 on both sides of the sub-transform.
          */
-        final PassThroughTransform reduced = (PassThroughTransform) steps.get(1);
+        final PassThroughTransform reduced = assertInstanceOf(PassThroughTransform.class, steps.get(1));
         assertEquals(1, reduced.firstAffectedCoordinate);
         assertEquals(1, reduced.numTrailingCoordinates);
         assertSame(ps.subTransform, reduced.subTransform);
@@ -329,8 +334,8 @@ public final class PassThroughTransformTest extends MathTransformTestCase {
         transform = PassThroughTransform.create(bitset, subTransform, 5, null);
         assertEquals(5, transform.getSourceDimensions());
         assertEquals(5, transform.getTargetDimensions());
-        assertEquals(1, ((PassThroughTransform) transform).firstAffectedCoordinate);
-        assertEquals(2, ((PassThroughTransform) transform).numTrailingCoordinates);
+        assertEquals(1, assertInstanceOf(PassThroughTransform.class, transform).firstAffectedCoordinate);
+        assertEquals(2, assertInstanceOf(PassThroughTransform.class, transform).numTrailingCoordinates);
         isInverseTransformSupported = false;
         verifyTransform(subTransform, 1);
         /*
@@ -380,5 +385,60 @@ public final class PassThroughTransformTest extends MathTransformTestCase {
         assertNotNull(m);
         assertSame(passThrough, c.transform2);
         assertMatrixEquals(expected, m, null, null);
+    }
+
+    /**
+     * Tests {@link PassThroughTransform#isInverseEasier()}.
+     * The answer shall be the same as the answer of the sub-transform.
+     *
+     * @throws TransformException if the inverse of the interpolated transform cannot be computed.
+     */
+    @Test
+    public void testIsInverseEasier() throws TransformException {
+        transform = PassThroughTransform.create(1, new InterpolatedTransform(new SinusoidalShiftGrid(0)), 1);
+        assertFalse(AbstractMathTransform.isInverseEasier(transform));
+        assertTrue (AbstractMathTransform.isInverseEasier(transform.inverse()));
+    }
+
+    /**
+     * Tests {@link PassThroughTransform#getDomain(DomainDefinition)}.
+     * The domain of the sub-transform shall be copied in the affected dimensions,
+     * and the other dimensions shall be unbounded.
+     *
+     * @throws TransformException if the domain cannot be estimated.
+     */
+    @Test
+    public void testGetDomain() throws TransformException {
+        transform = PassThroughTransform.create(1, new PseudoTransform(2, 2), 1);
+        final Envelope domain = MathTransforms.getDomain(transform).orElseThrow();
+        assertEquals(4, domain.getDimension());
+        assertArrayEquals(new double[] {Double.NEGATIVE_INFINITY, 0, 0, Double.NEGATIVE_INFINITY}, domain.getLowerCorner().getCoordinates());
+        assertArrayEquals(new double[] {Double.POSITIVE_INFINITY, 1, 1, Double.POSITIVE_INFINITY}, domain.getUpperCorner().getCoordinates());
+    }
+
+    /**
+     * Tests {@link PassThroughTransform#forDomain(Supplier)} with a specializable sub-transform.
+     * Only the dimensions on which the sub-transform operates shall be used for selecting the specialization.
+     *
+     * @throws TransformException if the domain cannot be estimated.
+     */
+    @Test
+    public void testForDomain() throws TransformException {
+        final var sub = new Envelope2D(null, -3, -1, 5, 2);  // x=-3…2, y=-1…1.
+        final var aoi = new GeneralEnvelope(new double[] {100, -2, -0.5, 1000},
+                                            new double[] {200,  1,  5.0, 2000});
+
+        final var global  = new AffineTransform2D(10, 0, 0, 10, 0, 0);
+        final var special = new AffineTransform2D(10, 0, 0, 10, 5, 5);
+        transform = MathTransforms.specialize(global, Map.of(sub, special));
+        transform = MathTransforms.passThrough(1, transform, 1);
+        assertSame(transform, assertInstanceOf(PassThroughTransform.class, transform).forDomain(() -> null));
+        assertSame(transform, MathTransforms.forDomain(transform, aoi));
+
+        // Make the area of interest inside the sub-transform domain.
+        aoi.setRange(2, -0.5, 0.5);
+        MathTransform result = MathTransforms.forDomain(transform, aoi);
+        assertNotSame(transform, result);
+        assertSame(special, assertInstanceOf(PassThroughTransform.class, result).getSubTransform());
     }
 }

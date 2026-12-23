@@ -14,34 +14,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.apache.sis.system;
-
-// Test dependencies
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
-import org.apache.sis.test.TestCase;
 
 
 /**
- * Verifies some constants declared in {@link Loggers} class.
+ * Bridge to Java Architecture for <abbr>XML</abbr> Binding (<abbr>JAXB</abbr>).
+ * This package allows the reading and writing of metadata objects using Jakarta
+ * {@code Marshaller} and {@code Unmarshaller} interfaces.
+ *
+ * <p>In order to parse and format <abbr>ISO</abbr> 19115-3 compliant documents,
+ * Apache <abbr>SIS</abbr> needs its own {@link jakarta.xml.bind.Marshaller}
+ * and {@link jakarta.xml.bind.Unmarshaller} instances
+ * (which are actually wrappers around standard instances).
+ * Those instances are created and cached by {@link org.apache.sis.xml.bind.MarshallerPool}.
+ * Developers can instantiate their own {@code MarshallerPool} if they need to configure,
+ * properties such as the namespace <abbr>URL</abbr>s and the errors handling.</p>
  *
  * @author  Martin Desruisseaux (Geomatys)
+ * @version 1.8
+ * @since SIS 1.8
  */
-public final class LoggersTest extends TestCase {
-    /**
-     * Creates a new test case.
-     */
-    public LoggersTest() {
-    }
-
-    /**
-     * Verifies some logger names.
-     */
-    @Test
-    public void verifyLoggerNames() {
-        assertTrue(Loggers.ISO_19115           .startsWith(Modules.METADATA    + '.'));
-        assertTrue(Loggers.CRS_FACTORY         .startsWith(Modules.REFERENCING + '.'));
-        assertTrue(Loggers.COORDINATE_OPERATION.startsWith(Modules.REFERENCING + '.'));
-        assertTrue(Loggers.LOCALIZATION        .startsWith(Modules.UTILITIES   + '.'));
-    }
-}
+package org.apache.sis.xml.bind;

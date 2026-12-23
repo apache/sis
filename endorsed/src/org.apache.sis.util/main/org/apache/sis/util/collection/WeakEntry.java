@@ -24,7 +24,7 @@ import java.lang.reflect.Array;
 import org.apache.sis.util.Disposable;
 import org.apache.sis.util.resources.Messages;
 import org.apache.sis.system.ReferenceQueueConsumer;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.math.MathFunctions;
 
 
@@ -60,7 +60,7 @@ abstract class WeakEntry<E> extends WeakReference<E> implements Disposable {
     /**
      * The logger where to logs collection events, if logging at the finest level is enabled.
      */
-    private static final Logger LOGGER = Logger.getLogger(Modules.UTILITIES);
+    private static final Logger LOGGER = Logger.getLogger(Loggers.UTILITIES);
 
     /**
      * The next entry, or {@code null} if there is none.

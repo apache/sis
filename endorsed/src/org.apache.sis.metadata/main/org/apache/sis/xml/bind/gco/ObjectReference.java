@@ -24,8 +24,8 @@ import org.apache.sis.xml.IdentifiedObject;
 import org.apache.sis.xml.ReferenceResolver;
 import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.resources.Errors;
-import org.apache.sis.xml.bind.Context;
-import org.apache.sis.xml.bind.SpecializedIdentifier;
+import org.apache.sis.xml.bind.base.Context;
+import org.apache.sis.xml.bind.base.SpecializedIdentifier;
 
 
 /**

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.io.Serializable;
 import org.opengis.geometry.Envelope;
 import org.opengis.geometry.DirectPosition;
@@ -103,6 +104,51 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
         }
 
         /**
+         * Returns whether the inverse of a transform is likely to be easier than the forward operation.
+         *
+         * @return whether the inverse of the transform is likely to be easier.
+         */
+        final boolean isInverseEasier() {
+            if (AbstractMathTransform.isInverseEasier(transform)) {
+                return true;
+            }
+            for (final RTreeNode node : getChildren()) {
+                if (((SubArea) node).isInverseEasier()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Returns the most specific transform for the given domain, or {@code null} if none.
+         *
+         * @param  areaOfInterest  the area of interest in units of source coordinates.
+         * @return most specific transform for coordinates inside the specified area of interest, or {@code null}.
+         */
+        final MathTransform forDomain(final Envelope areaOfInterest) {
+            if (contains(areaOfInterest)) {
+                MathTransform tr = null;
+                for (final RTreeNode node : getChildren()) {
+                    final var c = (SubArea) node;
+                    if (tr == null) {
+                        tr = c.forDomain(areaOfInterest);
+                        if (tr != null) continue;
+                    }
+                    /*
+                     * If two nodes contain on intersect the AOI, we need to keep the parent which
+                     * iterates over all children. Even if one of the node contains fully the AOI.
+                     */
+                    if (c.intersects(areaOfInterest)) {
+                        return null;
+                    }
+                }
+                return (tr != null) ? tr : transform;
+            }
+            return null;
+        }
+
+        /**
          * Formats this area and its transform as a pseudo-WKT.
          * For {@link SpecializableTransform#formatTo(Formatter)} implementation only.
          */
@@ -149,7 +195,7 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
      * @param  global  the transform to use globally where there is no suitable specialization.
      * @param  specializations  more accurate transforms available in sub-areas.
      */
-    SpecializableTransform(final MathTransform global, final Map<Envelope,MathTransform> specializations) {
+    SpecializableTransform(final MathTransform global, final Map<Envelope, MathTransform> specializations) {
         this.global = global;
         SubArea root = null;
         final int sourceDim = global.getSourceDimensions();
@@ -234,6 +280,27 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
     }
 
     /**
+     * Returns a specialized transform for the given domain.
+     *
+     * @param  areaOfInterest  supplier of the area of interest in units of source coordinates.
+     * @return a potentially more efficient transform for coordinates inside the specified area of interest.
+     */
+    @Override
+    public MathTransform forDomain(final Supplier<Envelope> areaOfInterest) {
+        if (domains instanceof SubArea) {
+            final var root = (SubArea) domains;
+            final Envelope aoi = areaOfInterest.get();
+            if (aoi != null) {
+                final MathTransform tr = root.forDomain(aoi);
+                if (tr != null) {
+                    return tr;
+                }
+            }
+        }
+        return this;
+    }
+
+    /**
      * Returns the node that contains the given position, or {@code null} if none.
      * This method searches from the root of the tree. It should be invoked only when
      * we do not know what was the last search result.
@@ -285,7 +352,7 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
                                   final double[] dstPts, final int dstOff,
                                   boolean derivate) throws TransformException
     {
-        final DirectPositionView pos = new DirectPositionView.Double(srcPts, srcOff, global.getSourceDimensions());
+        final var pos = new DirectPositionView.Double(srcPts, srcOff, global.getSourceDimensions());
         final MathTransform tr = forDomain(pos);
         if (tr instanceof AbstractMathTransform) {
             return ((AbstractMathTransform) tr).transform(srcPts, srcOff, dstPts, dstOff, derivate);
@@ -469,7 +536,7 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
     @Override
     public final boolean equals(final Object object, final ComparisonMode mode) {
         if (super.equals(object, mode)) {
-            final SpecializableTransform other = (SpecializableTransform) object;
+            final var other = (SpecializableTransform) object;
             return Utilities.deepEquals(global, other.global, mode) &&
                    Objects.equals(domains, other.domains);
         }
@@ -557,6 +624,19 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
         }
 
         /**
+         * Queries whether the inverse of this transform is likely to be easier to perform than this transform.
+         * In case of doubt, returns {@code false}.
+         */
+        @Override
+        public final boolean isInverseEasier() {
+            if (forward.domains instanceof SubArea) {
+                final var root = (SubArea) forward.domains;
+                return !root.isInverseEasier();
+            }
+            return false;
+        }
+
+        /**
          * Inverse transforms the specified {@code ptSrc} and stores the result in {@code ptDst}.
          */
         @Override
@@ -600,9 +680,9 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
                 }
             }
             /*
-             * Above 'srcPts' dhould keep the source coordinates unchanged even if the source and destination
+             * Above `srcPts` should keep the source coordinates unchanged even if the source and destination
              * given in arguments overlap.  We need this stability because the source coordinates may be used
-             * twice, if 'secondTry' become true.
+             * twice, if `secondTry` become true.
              */
             MathTransform tr = global;
             boolean secondTry = false;
@@ -633,7 +713,7 @@ class SpecializableTransform extends AbstractMathTransform implements Serializab
                 int srcOff, int dstOff, int srcInc, int dstInc, int numPts) throws TransformException
         {
             transform.apply(global, srcOff, dstOff, numPts);
-            final DirectPositionView dst = new DirectPositionView.Double(dstPts, dstOff, dstInc);
+            final var dst = new DirectPositionView.Double(dstPts, dstOff, dstInc);
             while (numPts > 0) {
                 SubArea domain = forward.locate(dst);
                 if (domain == null) {

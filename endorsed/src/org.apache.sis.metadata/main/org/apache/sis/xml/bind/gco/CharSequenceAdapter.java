@@ -22,8 +22,8 @@ import org.apache.sis.util.CharSequences;
 import org.apache.sis.xml.XLink;
 import org.apache.sis.xml.ReferenceResolver;
 import org.apache.sis.util.internal.shared.Strings;
-import org.apache.sis.xml.bind.Context;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.Context;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.xml.bind.gcx.Anchor;
 import org.apache.sis.xml.bind.lan.PT_FreeText;
 

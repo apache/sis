@@ -33,10 +33,10 @@ import org.apache.sis.referencing.factory.sql.InstallationScriptProvider;
  * Provides also a copy of the <a href="https://epsg.org/terms-of-use.html"><abbr>EPSG</abbr> Terms of Use</a>,
  * which should be accepted by users before the <abbr>EPSG</abbr> dataset can be installed.
  *
- * <h2>Notice</h2>
+ * <p><b>Notice:</b>
  * <abbr>EPSG</abbr> is maintained by the <a href="http://www.iogp.org/">International Association of Oil and Gas Producers</a>
  * (<abbr>IOGP</abbr>) Surveying &amp; Positioning Committee. The <abbr>SQL</abbr> scripts given by this class are derived from
- * the <abbr>EPSG</abbr> scripts, but in a more compact format and with some <abbr>EPSG</abbr> lineage metadata omitted.
+ * the <abbr>EPSG</abbr> scripts, but in a more compact format and with some <abbr>EPSG</abbr> lineage metadata omitted.</p>
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @version 1.5

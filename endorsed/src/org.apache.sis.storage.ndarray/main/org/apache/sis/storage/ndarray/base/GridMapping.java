@@ -70,7 +70,6 @@ import org.apache.sis.storage.ndarray.internal.Resources;
 import org.apache.sis.coverage.grid.GridGeometry;
 import org.apache.sis.coverage.grid.GridExtent;
 import org.apache.sis.coverage.grid.PixelInCell;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.CharSequences;
 import org.apache.sis.util.ArraysExt;
@@ -833,7 +832,7 @@ final class GridMapping {
      * @param  record  the warning to log.
      */
     private void warning(final LogRecord record) {
-        record.setLoggerName(Modules.NETCDF);
+        record.setLoggerName(Decoder.LOGGER_NAME);
         record.setSourceClassName(Variable.class.getName());
         record.setSourceMethodName("getGridGeometry");
         mapping.decoder.listeners.warning(record);

@@ -16,7 +16,7 @@
  */
 package org.apache.sis.xml.bind.gcx;
 
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gco.StringAdapter;
 import org.apache.sis.xml.bind.gco.CharSequenceAdapter;
 import org.apache.sis.xml.bind.gco.GO_CharacterString;

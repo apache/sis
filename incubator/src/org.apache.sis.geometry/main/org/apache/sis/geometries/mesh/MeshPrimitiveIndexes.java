@@ -52,13 +52,23 @@ public final class MeshPrimitiveIndexes {
      * A solution is to add a degenerated triangle, but this might not create the best solution.
      *
      * @param index triangle strip index
-     * @param type index type, only triangle type index supported
+     * @param type index type, only triangle and quadrilateral type index supported
      * @return reverse winding triangle index, returned type is the same as input
      */
     public static Array reverseTriangles(Array index, MeshPrimitive.Type type) {
         switch (type) {
             case TRIANGLE_FAN :
                 throw new UnsupportedOperationException("Triangle fan type not supported yet");
+            case QUADS : {
+                // (v0, v1, v2, v3) becomes (v0, v3, v2, v1): the first vertex is kept, like for triangles.
+                final int[] array = index.toArrayInt();
+                for (int i = 0; i + 3 < array.length; i += 4) {
+                    final int t = array[i+1];
+                    array[i+1] = array[i+3];
+                    array[i+3] = t;
+                }
+                return NDArrays.packIntegerDataType(NDArrays.of(index.getSampleSystem(), array));
+            }
             case TRIANGLE_STRIP :
                 return toTriangleStrip(
                         reverseTriangles(
@@ -68,7 +78,7 @@ public final class MeshPrimitiveIndexes {
             case TRIANGLES :
                 break;
             default :
-                throw new IllegalArgumentException("Only triangle index type supported, but was " + type.name());
+                throw new IllegalArgumentException("Only triangle or quadrilateral index types supported, but was " + type.name());
         }
 
         int[] array = index.toArrayInt();
@@ -84,14 +94,31 @@ public final class MeshPrimitiveIndexes {
      * Build triangles from primitive triangles.
      * This method generate a new index of type TRIANGLES.
      *
+     * <ul>
+     *   <li>A quadrilateral (v₀, v₁, v₂, v₃) becomes the triangles (v₀, v₁, v₂) and (v₀, v₂, v₃).</li>
+     * </ul>
+     *
      * @param index triangle strip index.
-     * @param type index type, only triangle type index supported
+     * @param type index type, only triangle and quadrilateral type index supported
      * @return triangles index, can be the original index if it is already triangle.
      */
     public static Array toTriangles(Array index, MeshPrimitive.Type type) {
         switch (type) {
             case TRIANGLE_FAN :
                 throw new UnsupportedOperationException("Triangle fan type not supported yet");
+            case QUADS : {
+                final int[] quads = index.toArrayInt();
+                final int[] triangles = new int[quads.length / 4 * 6];
+                for (int i = 0, k = 0; i + 3 < quads.length; i += 4, k += 6) {
+                    triangles[k  ] = quads[i];
+                    triangles[k+1] = quads[i+1];
+                    triangles[k+2] = quads[i+2];
+                    triangles[k+3] = quads[i];
+                    triangles[k+4] = quads[i+2];
+                    triangles[k+5] = quads[i+3];
+                }
+                return NDArrays.packIntegerDataType(NDArrays.of(1, triangles));
+            }
             case TRIANGLE_STRIP :
                 //continues below
                 break;
@@ -99,7 +126,7 @@ public final class MeshPrimitiveIndexes {
                 //return unchanged
                 return index;
             default :
-                throw new IllegalArgumentException("Only triangle index type supported, but was " + type.name());
+                throw new IllegalArgumentException("Only triangle or quadrilateral index types supported, but was " + type.name());
         }
         final Array tidx = toTrianglesNoPack(index);
         return NDArrays.packIntegerDataType(tidx);
@@ -167,7 +194,7 @@ public final class MeshPrimitiveIndexes {
      * This method generate a new index of type TRIANGLE_STRIP.
      *
      * @param index triangles index.
-     * @param type index type, only triangle type index supported
+     * @param type index type, only triangle and quadrilateral type index supported
      * @return triangle strip index, can be the original index if it is already a strip
      */
     public static Array toTriangleStrip(Array index, MeshPrimitive.Type type) {
@@ -175,6 +202,8 @@ public final class MeshPrimitiveIndexes {
         switch (type) {
             case TRIANGLE_FAN :
                 throw new UnsupportedOperationException("Triangle fan type not supported yet");
+            case QUADS :
+                return toTriangleStrip(toTriangles(index, type), MeshPrimitive.Type.TRIANGLES);
             case TRIANGLE_STRIP :
                 //return unchanged
                 return index;
@@ -182,7 +211,7 @@ public final class MeshPrimitiveIndexes {
                 //continues below
                 break;
             default :
-                throw new IllegalArgumentException("Only triangle index type supported, but was " + type.name());
+                throw new IllegalArgumentException("Only triangle or quadrilateral index types supported, but was " + type.name());
         }
 
         final Map<Long,Edge> map = new HashMap<>();

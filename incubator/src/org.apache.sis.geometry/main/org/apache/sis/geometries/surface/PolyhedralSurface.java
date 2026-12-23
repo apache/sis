@@ -32,6 +32,7 @@ import org.apache.sis.geometries.Representation;
 import org.apache.sis.geometries.internal.shared.Centroids;
 import org.apache.sis.geometries.internal.shared.ConcatenatedDataPoints;
 import org.apache.sis.geometries.internal.shared.DefaultPolyhedralSurface;
+import org.apache.sis.geometries.mesh.MeshPrimitive;
 import org.apache.sis.measure.Quantities;
 import org.apache.sis.measure.Units;
 
@@ -72,7 +73,8 @@ import org.apache.sis.measure.Units;
 @UML(identifier="PolyhedralSurface", specification=ISO_19107) // TODO extends geometry collection is ISO 19107
 public sealed interface PolyhedralSurface<T extends Polygon> extends /*GeometryCollection<org.apache.sis.geometries.Polygon>,*/ Surface
         permits TriangulatedSurface,
-                DefaultPolyhedralSurface
+                DefaultPolyhedralSurface,
+                MeshPrimitive.Quads
 {
 
     /**

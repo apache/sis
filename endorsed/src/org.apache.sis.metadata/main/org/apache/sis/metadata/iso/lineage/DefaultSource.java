@@ -37,7 +37,7 @@ import org.apache.sis.metadata.TitleProperty;
 import org.apache.sis.metadata.iso.ISOMetadata;
 import org.apache.sis.metadata.iso.maintenance.DefaultScope;
 import org.apache.sis.metadata.iso.identification.DefaultResolution;
-import org.apache.sis.xml.bind.FilterByVersion;
+import org.apache.sis.xml.bind.base.FilterByVersion;
 import org.apache.sis.xml.bind.metadata.RS_ReferenceSystem;
 import org.apache.sis.xml.bind.metadata.MD_Resolution;
 import org.apache.sis.xml.bind.metadata.MD_Scope;

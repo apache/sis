@@ -37,7 +37,6 @@ import org.apache.sis.storage.base.StoreMetadata;
 import org.apache.sis.storage.base.Capability;
 import org.apache.sis.storage.base.URIDataStoreOption;
 import org.apache.sis.io.stream.IOUtilities;
-import org.apache.sis.system.Modules;
 import org.apache.sis.util.logging.Logging;
 import org.apache.sis.util.internal.shared.Constants;
 
@@ -76,7 +75,7 @@ public class NetcdfStoreProvider extends DataStoreProvider {
      * The logger to use for messages other than warnings specific to the file being read.
      * This is rarely used directly because {@code listeners.getLogger()} should be preferred.
      */
-    private static final Logger LOGGER = Logger.getLogger(Modules.NETCDF);
+    private static final Logger LOGGER = Logger.getLogger("org.apache.sis.storage.netcdf");
 
     /**
      * The parameter descriptor to be returned by {@link #getOpenParameters()}.

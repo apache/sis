@@ -45,7 +45,7 @@ import org.apache.sis.io.wkt.FormattableObject;
 import org.apache.sis.io.wkt.Formatter;
 import org.apache.sis.io.wkt.Convention;
 import org.apache.sis.io.wkt.ElementKind;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 import org.apache.sis.xml.bind.gml.Measure;
 import org.apache.sis.xml.bind.gml.MeasureList;
 import org.apache.sis.xml.internal.shared.ExternalLinkHandler;
@@ -57,7 +57,6 @@ import org.apache.sis.referencing.operation.transform.MathTransformBuilder;
 import org.apache.sis.math.DecimalFunctions;
 import org.apache.sis.math.NumberType;
 import org.apache.sis.measure.Units;
-import org.apache.sis.system.Loggers;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.ComparisonMode;
@@ -168,7 +167,7 @@ public class DefaultParameterValue<T> extends FormattableObject implements Param
     /**
      * The logger for parameters.
      */
-    static final Logger LOGGER = Logger.getLogger(Loggers.PARAMETER);
+    static final Logger LOGGER = Logger.getLogger("org.apache.sis.parameter");
 
     /**
      * The definition of this parameter.

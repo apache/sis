@@ -33,7 +33,7 @@ import org.apache.sis.system.SystemListener;
 import org.apache.sis.metadata.sql.internal.shared.Initializer;
 import org.apache.sis.metadata.internal.shared.Identifiers;
 import org.apache.sis.metadata.internal.shared.ReferencingServices;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.util.ControlledVocabulary;

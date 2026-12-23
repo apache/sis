@@ -143,7 +143,10 @@ final class ClientFileSystem extends FileSystem {
         if (trustAllCertificates) {
             /*
              * Use the same HTTP client implementation as the one that AWS SDK would select by default,
-             * but with the option for disabling certificate validation. If the service is not found, do nothing.
+             * but with the option for disabling certificate validation. Ignore if service is not found.
+             * Note: this code causes the following message to be logged at the warning level by AWS SDK:
+             * "SSL Certificate verification is disabled. This is not a safe setting and should only be
+             * used for testing."
              */
             for (SdkHttpService s : ServiceLoader.load(SdkHttpService.class)) {
                 SdkHttpClient.Builder<?> http = s.createHttpClientBuilder();

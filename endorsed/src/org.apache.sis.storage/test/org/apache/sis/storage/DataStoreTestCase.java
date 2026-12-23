@@ -45,6 +45,15 @@ public abstract class DataStoreTestCase extends TestCaseWithLogs implements Stor
     }
 
     /**
+     * Creates a new test case which will listen to logs emitted by the logger of the given name.
+     *
+     * @param logger  name of the logger to listen.
+     */
+    protected DataStoreTestCase(final String logger) {
+        super(logger);
+    }
+
+    /**
      * Performs an unconditional redirection of the warnings emitted by the given store to the JUnit extension.
      * The {@link #eventOccurred(WarningEvent)} method will be invoked for each warning.
      *

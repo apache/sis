@@ -20,6 +20,8 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Optional;
+import java.util.function.Supplier;
 import java.io.Serializable;
 import java.lang.reflect.Array;
 import org.opengis.util.FactoryException;
@@ -37,10 +39,12 @@ import org.apache.sis.util.ArgumentChecks;
 import org.apache.sis.util.ComparisonMode;
 import org.apache.sis.util.Utilities;
 import org.apache.sis.util.ArraysExt;
-import org.apache.sis.util.internal.shared.Numerics;
-import org.apache.sis.geometry.GeneralDirectPosition;
-import org.apache.sis.io.wkt.Formatter;
 import org.apache.sis.util.resources.Errors;
+import org.apache.sis.util.internal.shared.Numerics;
+import org.opengis.geometry.Envelope;
+import org.apache.sis.geometry.GeneralDirectPosition;
+import org.apache.sis.geometry.GeneralEnvelope;
+import org.apache.sis.io.wkt.Formatter;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.coordinate.MismatchedDimensionException;
@@ -70,7 +74,7 @@ import org.opengis.coordinate.MismatchedDimensionException;
  * Serialization should be used only for short term storage or RMI between applications running the same SIS version.
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.7
+ * @version 1.8
  *
  * @see MathTransforms#passThrough(int, MathTransform, int)
  * @see MathTransforms#compound(MathTransform...)
@@ -352,6 +356,61 @@ public class PassThroughTransform extends AbstractMathTransform implements Seria
      */
     public final MathTransform getSubTransform() {
         return subTransform;
+    }
+
+    /**
+     * Returns a sub-envelope with only the dimensions on which the sub-transform operates.
+     */
+    private GeneralEnvelope getSubDomain(final Envelope domain) {
+        GeneralEnvelope e = GeneralEnvelope.castOrCopy(domain);
+        if (e != null) {
+            e = e.subEnvelope(firstAffectedCoordinate, firstAffectedCoordinate + subTransform.getSourceDimensions());
+        }
+        return e;
+    }
+
+    /**
+     * Returns a transform equivalent to this transform but for a potentially smaller domain.
+     * This method delegates to the {@linkplain #getSubTransform() sub-transform} and, if the result
+     * is different than the existing sub-transform, wraps the result in a new pass-through transform.
+     *
+     * @param  areaOfInterest  supplier of the area of interest in units of source coordinates.
+     * @return a potentially more efficient transform for coordinates inside the specified area of interest.
+     * @throws MismatchedDimensionException if the given envelope has an unexpected number of dimensions.
+     *
+     * @since SIS 1.8
+     */
+    @Override
+    public MathTransform forDomain(final Supplier<Envelope> areaOfInterest) {
+        final MathTransform other = forDomain(subTransform, () -> getSubDomain(areaOfInterest.get()));
+        if (other == subTransform) {
+            return this;
+        }
+        return new PassThroughTransform(firstAffectedCoordinate, other, numTrailingCoordinates);
+    }
+
+    /**
+     * Returns the ranges of source coordinate values where this transform is considered well-behaved.
+     * This method delegates to the {@linkplain #getSubTransform() sub-transform} and, if the result is
+     * non-empty, adjusts the number of dimensions.
+     *
+     * @param  criteria  controls the definition of transform domain.
+     * @return estimation of ranges of source coordinate values where the transform is numerically applicable.
+     * @throws TransformException if the domain cannot be estimated.
+     *
+     * @since SIS 1.8
+     */
+    @Override
+    public Optional<Envelope> getDomain(final DomainDefinition criteria) throws TransformException {
+        if (subTransform instanceof AbstractMathTransform) {
+            return ((AbstractMathTransform) subTransform).getDomain(criteria).map((envelope) -> {
+                final var domain = new GeneralEnvelope(getSourceDimensions());
+                domain.setToInfinite();
+                getSubDomain(domain).setEnvelope(envelope);
+                return domain;
+            });
+        }
+        return super.getDomain(criteria);
     }
 
     /**
@@ -697,6 +756,20 @@ public class PassThroughTransform extends AbstractMathTransform implements Seria
             inverse.inverse = this;
         }
         return inverse;
+    }
+
+    /**
+     * Returns whether the inverse of this transform is likely to be easier to perform than this transform.
+     * This method delegates the question to the {@linkplain #getSubTransform() sub-transform}.
+     * In case of doubt, returns {@code false}.
+     *
+     * @return whether the inverse sub-transform is probably easier than the forward sub-transform.
+     *
+     * @since SIS 1.8
+     */
+    @Override
+    public boolean isInverseEasier() {
+        return isInverseEasier(subTransform);
     }
 
     /**

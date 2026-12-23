@@ -61,10 +61,9 @@ import org.opengis.metadata.extent.GeographicBoundingBox;
 import org.apache.sis.measure.Units;
 import org.apache.sis.geometry.Envelopes;
 import org.apache.sis.geometry.GeneralEnvelope;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.Loggers;
-import org.apache.sis.xml.bind.Context;
-import org.apache.sis.xml.bind.ScopedIdentifier;
+import org.apache.sis.xml.bind.base.Context;
+import org.apache.sis.xml.bind.base.ScopedIdentifier;
 import org.apache.sis.referencing.internal.Resources;
 import org.apache.sis.referencing.internal.PositionalAccuracyConstant;
 import org.apache.sis.referencing.internal.ParameterizedTransformBuilder;
@@ -157,7 +156,7 @@ public final class CRS {
     /**
      * The logger for referencing operations.
      */
-    static final Logger LOGGER = Logger.getLogger(Modules.REFERENCING);
+    static final Logger LOGGER = Logger.getLogger(Loggers.REFERENCING);
 
     /**
      * The {@value} value, for identifying code that assume two-dimensional objects.
@@ -480,7 +479,7 @@ public final class CRS {
                 if (warningFilter != null) {
                     final LogRecord record = verification.warning(false);
                     if (record != null) {
-                        record.setLoggerName(Modules.REFERENCING);
+                        record.setLoggerName(Loggers.REFERENCING);
                         record.setSourceClassName(CRS.class.getName());
                         record.setSourceMethodName("fromAuthority");
                         if (warningFilter.isLoggable(record)) {

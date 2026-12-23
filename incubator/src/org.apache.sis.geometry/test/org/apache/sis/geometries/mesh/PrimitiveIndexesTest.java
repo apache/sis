@@ -363,6 +363,41 @@ public class PrimitiveIndexesTest {
         matchAny(ts, new int[]{0,2,1,3});
     }
 
+    /**
+     * Two quadrilaterals sharing an edge, each split along the diagonal from its first vertex.
+     *
+     *   3  2  5
+     *   +--+--+
+     *   | /| /|
+     *   |/ |/ |
+     *   +--+--+
+     *   0  1  4
+     */
+    @Test
+    public void testQuadsToTriangles() {
+
+        final Array index = NDArrays.of(1,
+                0, 1, 2, 3,
+                1, 4, 5, 2);
+
+        final int[] ts = MeshPrimitiveIndexes.toTriangles(index, MeshPrimitive.Type.QUADS).toArrayInt();
+        assertArrayEquals(new int[]{0,1,2, 0,2,3, 1,4,5, 1,5,2}, ts);
+    }
+
+    /**
+     * Reversing the winding of quadrilaterals keeps their first vertex.
+     */
+    @Test
+    public void testReverseQuads() {
+
+        final Array index = NDArrays.of(1,
+                0, 1, 2, 3,
+                1, 4, 5, 2);
+
+        final int[] ts = MeshPrimitiveIndexes.reverseTriangles(index, MeshPrimitive.Type.QUADS).toArrayInt();
+        assertArrayEquals(new int[]{0,3,2,1, 1,2,5,4}, ts);
+    }
+
     private static boolean matchAny(int[] result, int[] ... solutions) {
         return matchAny(result, Arrays.asList(solutions));
     }

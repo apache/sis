@@ -492,7 +492,8 @@ public final class Geometries {
                     } break;
                 case POINTS :
                 case LINES :
-                case TRIANGLES : {
+                case TRIANGLES :
+                case QUADS : {
                     System.arraycopy(primIndex, 0, resultIndex, idOffset, primIndex.length);
                     for (int i = idOffset, end = idOffset + primIndex.length; i < end; i++) {
                         resultIndex[i] += attOffset;
@@ -586,9 +587,11 @@ public final class Geometries {
 
         final List<MeshPrimitive> primitives = new ArrayList<>(2);
         switch (type) {
-            case TRIANGLES : {
-                //split by packs of 3
-                final int batchSize = (maxSize / 3) * 3;
+            case TRIANGLES :
+            case QUADS : {
+                //split by packs of 3 or 4
+                final int vertices = (type == MeshPrimitive.Type.QUADS) ? 4 : 3;
+                final int batchSize = (maxSize / vertices) * vertices;
                 final int[] array = index.toArrayInt();
                 for (int i = 0; i < array.length; i+= batchSize) {
                     int end = i + batchSize;

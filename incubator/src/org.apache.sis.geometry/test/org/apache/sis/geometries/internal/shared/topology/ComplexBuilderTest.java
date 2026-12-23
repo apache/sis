@@ -230,6 +230,34 @@ public class ComplexBuilderTest {
     }
 
     /**
+     * Quadrilaterals become faces of four edges. A quadrilateral with twice the same node becomes a triangle.
+     *
+     *      6
+     *     /|
+     *    / |
+     *   3--2--5
+     *   |  |  |
+     *   0--1--4
+     */
+    @Test
+    public void testQuads() {
+        final MeshPrimitive mesh = MeshPrimitive.create(MeshPrimitive.Type.QUADS);
+        mesh.setPositions(NDArrays.of(CRS3D, new double[] {
+            0, 0, 0,   1, 0, 0,   1, 1, 0,   0, 1, 0,
+            2, 0, 0,   2, 1, 0,
+            1, 2, 0                 // apex of the degenerated quadrilateral
+        }));
+        mesh.setIndex(NDArrays.ofUnsigned(1, new int[] {0,1,2,3,  1,4,5,2,  3,2,6,6}));
+        final IndexedComplex complex = build(mesh);
+        assertEquals(7, complex.getNodeCount());
+        assertEquals(9, complex.getEdgeCount());
+        assertEquals(3, complex.getFaceCount());
+        assertEquals(5, ((Polygon) complex.getFace(0).getGeometry()).getExteriorRing().getDataPoints().size());
+        assertEquals(5, ((Polygon) complex.getFace(1).getGeometry()).getExteriorRing().getDataPoints().size());
+        assertEquals(4, ((Polygon) complex.getFace(2).getGeometry()).getExteriorRing().getDataPoints().size());
+    }
+
+    /**
      * Four triangles around an edge, two by two in the same plane on opposite sides of the edge.
      */
     @Test

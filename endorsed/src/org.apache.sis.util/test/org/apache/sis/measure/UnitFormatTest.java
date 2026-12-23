@@ -209,7 +209,7 @@ public final class UnitFormatTest extends TestCase {
     }
 
     /**
-     * Tests the assignation of two labels on the same unit.
+     * Tests the assignment of two labels on the same unit.
      */
     @Test
     public void testDuplicatedLabels() {

@@ -89,7 +89,7 @@ class PseudoTransform extends AbstractMathTransform {
      */
     @Override
     public final Optional<Envelope> getDomain(DomainDefinition criteria) {
-        final GeneralEnvelope domain = new GeneralEnvelope(sourceDimensions);
+        final var domain = new GeneralEnvelope(sourceDimensions);
         for (int i=0; i<sourceDimensions; i++) {
             domain.setRange(i, 0, 1);
         }

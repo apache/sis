@@ -16,7 +16,7 @@
  */
 
 /**
- * Provides methods for marshalling and unmarshalling SIS objects in <abbr>XML</abbr>.
+ * Provides methods for marshalling and unmarshalling metadata and referencing objects in <abbr>XML</abbr>.
  * The <abbr>XML</abbr> format is compliant with <abbr>ISO</abbr> 19115-3 specification for metadata,
  * and compliant with <abbr>GML</abbr> for referencing objects.
  *
@@ -41,19 +41,11 @@
  *   </cit:CI_Citation>
  *   }
  *
- * <h2>Customizing the <abbr>XML</abbr></h2>
- * In order to parse and format <abbr>ISO</abbr> 19115-3 compliant documents,
- * Apache <abbr>SIS</abbr> needs its own {@link jakarta.xml.bind.Marshaller}
- * and {@link jakarta.xml.bind.Unmarshaller} instances
- * (which are actually wrappers around standard instances).
- * Those instances are created and cached by {@link org.apache.sis.xml.MarshallerPool}.
- * Developers can instantiate their own {@code MarshallerPool} if they need to configure,
- * properties such as the namespace <abbr>URL</abbr>s and the errors handling.
- *
- * <p>The most common namespace <abbr>URL</abbr>s are defined in the {@link org.apache.sis.xml.Namespaces} class.
+ * <h2>Customizing the <abbr>XML</abbr> of metadata and referencing objects</h2>
+ * The most common namespace <abbr>URL</abbr>s are defined in the {@link org.apache.sis.xml.Namespaces} class.
  * The parsing of some objects like {@link java.net.URL} and {@link java.util.UUID},
  * together with the behavior in case of parsing error, can be specified by the
- * {@link org.apache.sis.xml.ValueConverter} class.</p>
+ * {@link org.apache.sis.xml.ValueConverter} class.
  *
  * @author  Cédric Briançon (Geomatys)
  * @author  Guilhem Legal (Geomatys)

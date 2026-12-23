@@ -35,6 +35,11 @@ import org.apache.sis.util.ArgumentChecks;
 /**
  * Loop on all geometry primitive and vertex informations.
  *
+ * <ul>
+ *   <li>The quadrilaterals of {@link MeshPrimitive.Type#QUADS} primitives are visited as two triangles
+ *       (v₀, v₁, v₂) and (v₀, v₂, v₃).</li>
+ * </ul>
+ *
  * @author Johann Sorel (Geomatys)
  */
 public abstract class MeshPrimitiveVisitor {
@@ -184,6 +189,23 @@ public abstract class MeshPrimitiveVisitor {
                     visited.add(idx2);
                     idx0 = idx1;
                     idx1 = idx2;
+                }   break;
+            case QUADS:
+                for (i = 0; i + 3 < cnt; i += 4) {
+                    cursor.moveTo(i);
+                    idx0 = (int) cursor.getSamples().get(0);
+                    cursor.moveTo(i + 1);
+                    idx1 = (int) cursor.getSamples().get(0);
+                    cursor.moveTo(i + 2);
+                    idx2 = (int) cursor.getSamples().get(0);
+                    cursor.moveTo(i + 3);
+                    final int idx3 = (int) cursor.getSamples().get(0);
+                    visit(readTriangle(idx0, idx1, idx2));
+                    visit(readTriangle(idx0, idx2, idx3));
+                    visited.add(idx0);
+                    visited.add(idx1);
+                    visited.add(idx2);
+                    visited.add(idx3);
                 }   break;
             default:
                 throw new UnsupportedOperationException("TODO");

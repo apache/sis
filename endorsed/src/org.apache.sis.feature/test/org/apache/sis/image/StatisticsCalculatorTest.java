@@ -23,7 +23,7 @@ import java.awt.image.DataBuffer;
 import java.awt.image.RenderedImage;
 import java.awt.image.ImagingOpException;
 import java.util.function.DoubleUnaryOperator;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 import org.apache.sis.math.Statistics;
 
 // Test dependencies
@@ -62,7 +62,7 @@ public final class StatisticsCalculatorTest extends TestCaseWithLogs.Isolated {
      * Creates a new test case.
      */
     public StatisticsCalculatorTest() {
-        super(Modules.RASTER);
+        super(Loggers.RASTER);
     }
 
     /**

@@ -53,8 +53,8 @@ final class MaskImage extends SourceAlignedImage {
 
         @SuppressWarnings("LocalVariableHidesMemberVariable")
         MathTransform converter = null;
-        if (image.interpolation instanceof Visualization.InterpConvert) try {
-            converter = ((Visualization.InterpConvert) image.interpolation).converter.inverse();
+        if (image.interpolation instanceof InterpolationAndPack) try {
+            converter = ((InterpolationAndPack) image.interpolation).converter.inverse();
         } catch (NoninvertibleTransformException e) {
             // ResampledImage.getProperty("org.apache.sis.Mask") is the public caller of this constructor.
             Logging.unexpectedException(LOGGER, ResampledImage.class, "getProperty", e);

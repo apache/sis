@@ -28,7 +28,7 @@ import org.apache.sis.metadata.TitleProperty;
 import org.apache.sis.metadata.iso.ISOMetadata;
 import org.apache.sis.util.iso.Types;
 import org.apache.sis.xml.IdentifierSpace;
-import org.apache.sis.xml.bind.NonMarshalledAuthority;
+import org.apache.sis.xml.bind.base.NonMarshalledAuthority;
 
 // Specific to the geoapi-3.1 and geoapi-4.0 branches:
 import org.opengis.metadata.citation.Individual;

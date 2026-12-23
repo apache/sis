@@ -755,7 +755,7 @@ abstract class TemporalOperation<T> implements Serializable {
         /** Condition defined by ISO 19108:2006 (corrigendum) §5.2.3.5. */
         @Override public boolean evaluate(final Period self, final Period other) {
             final Instant otherBegin = other.getBeginning();
-            final Instant selfEnd;  // Assignation inlined for invoking method only if needed.
+            final Instant selfEnd;  // Assignment inlined for invoking method only if needed.
             return compare(TimeMethods.Test.BEFORE, self.getBeginning(),        otherBegin) &&
                    compare(TimeMethods.Test.AFTER,  selfEnd = self.getEnding(), otherBegin) &&
                    compare(TimeMethods.Test.BEFORE, selfEnd, other.getEnding());
@@ -788,7 +788,7 @@ abstract class TemporalOperation<T> implements Serializable {
         /** Condition defined by ISO 19108:2006 (corrigendum) §5.2.3.5. */
         @Override public boolean evaluate(final Period self, final Period other) {
             final Instant selfBegin = self.getBeginning();
-            final Instant otherEnd;  // Assignation inlined for invoking method only if needed.
+            final Instant otherEnd;  // Assignment inlined for invoking method only if needed.
             return compare(TimeMethods.Test.AFTER,  selfBegin,        other.getBeginning()) &&
                    compare(TimeMethods.Test.BEFORE, selfBegin,        otherEnd = other.getEnding()) &&
                    compare(TimeMethods.Test.AFTER,  self.getEnding(), otherEnd);

@@ -1489,7 +1489,7 @@ search:     for (;;) {
     /**
      * Logs a warning about an exception that can be safely ignored.
      */
-    final void warning(final String method, final RuntimeException e) {
+    static void warning(final String method, final RuntimeException e) {
         Logging.recoverableException(getLogger(Loggers.MATH), Vector.class, method, e);
     }
 

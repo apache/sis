@@ -161,7 +161,7 @@ public final class CommonDomainFinder {
             final GridExtent actual   = item.getExtent();
             final GridExtent expected = extent.translate(entry.getValue());
             if (actual.equals(expected)) {
-                setGridToCRS(items, item);      // Must be before `reference` assignation.
+                setGridToCRS(items, item);      // Must be before `reference` assignment.
                 reference = item;
                 return;
             }

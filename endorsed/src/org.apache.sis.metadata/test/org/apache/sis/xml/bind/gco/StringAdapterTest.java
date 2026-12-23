@@ -19,7 +19,7 @@ package org.apache.sis.xml.bind.gco;
 import java.util.Locale;
 import org.apache.sis.util.SimpleInternationalString;
 import org.apache.sis.util.DefaultInternationalString;
-import org.apache.sis.xml.bind.Context;
+import org.apache.sis.xml.bind.base.Context;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;

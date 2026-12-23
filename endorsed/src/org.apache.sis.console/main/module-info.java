@@ -45,7 +45,7 @@ module org.apache.sis.console {
     requires            org.apache.sis.referencing;
     requires            org.apache.sis.feature;
     requires            org.apache.sis.storage;
-    requires            org.apache.sis.storage.xml;     // Because of GPX in `OutputFormat`.
+    requires            org.apache.sis.storage.xml;
 
     provides org.apache.sis.setup.InstallationResources
         with org.apache.sis.console.ResourcesDownloader;

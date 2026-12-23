@@ -33,6 +33,11 @@ import org.apache.sis.util.logging.Logging;
  */
 public final class Reflect implements Consumer<StackWalker.StackFrame> {
     /**
+     * The prefix of all classnames in Apache <abbr>SIS</abbr>, including a trailing dot.
+     */
+    public static final String CLASSNAME_PREFIX = "org.apache.sis.";
+
+    /**
      * Returns the context class loader, but makes sure that it has Apache SIS on its module path.
      * First, this method invokes {@link Thread#getContextClassLoader()} for the current thread.
      * Then this method scans over all Apache SIS classes on the stack trace. For each SIS class,
@@ -96,7 +101,7 @@ public final class Reflect implements Consumer<StackWalker.StackFrame> {
      */
     @Override
     public void accept(final StackWalker.StackFrame frame) {
-        if (frame.getClassName().startsWith(Modules.CLASSNAME_PREFIX)) {
+        if (frame.getClassName().startsWith(CLASSNAME_PREFIX)) {
             ClassLoader c = frame.getDeclaringClass().getClassLoader();
             if (!parents.contains(c)) {
                 parents.clear();

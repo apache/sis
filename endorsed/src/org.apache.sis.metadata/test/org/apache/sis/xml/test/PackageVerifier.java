@@ -42,7 +42,7 @@ import org.opengis.geoapi.schema.SchemaInformation;
 import static org.opengis.geoapi.schema.SchemaInformation.ROOT_NAMESPACE;
 import static org.opengis.geoapi.schema.SchemaInformation.SCHEMA_ROOT_URL;
 import org.apache.sis.util.Classes;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Reflect;
 import org.apache.sis.xml.Namespaces;
 import org.apache.sis.xml.internal.shared.LegacyNamespaces;
 
@@ -410,7 +410,7 @@ final class PackageVerifier {
              * Internal classes in Apache SIS "jaxb" subpackages can be marshalled directly.
              * Apache SIS classes defined in other packages may be code lists, which still need adapters.
              */
-            if (!valueType.getName().startsWith(Modules.CLASSNAME_PREFIX) || CodeList.class.isAssignableFrom(valueType)) {
+            if (!valueType.getName().startsWith(Reflect.CLASSNAME_PREFIX) || CodeList.class.isAssignableFrom(valueType)) {
                 Class<?> c = valueType;
                 while (adapterIsUsed.replace(c, Boolean.TRUE) == null) {
                     final Class<?> parent = c.getSuperclass();

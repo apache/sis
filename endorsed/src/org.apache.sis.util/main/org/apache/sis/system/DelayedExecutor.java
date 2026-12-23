@@ -24,7 +24,7 @@ import org.apache.sis.util.logging.Logging;
 
 /**
  * A thread executing short tasks after some (potentially zero nanosecond) delay.
- * This class should be reserved to internal SIS usage without user's code.
+ * This class should be reserved to internal <abbr>SIS</abbr> usage without user's code.
  * In practice some user code may be indirectly executed through SIS tasks invoking overrideable methods.
  * But all submitted tasks shall be very quick, because there is only one thread shared by everyone.
  *
@@ -148,6 +148,7 @@ public final class DelayedExecutor extends DaemonThread {
      * @return {@inheritDoc}
      */
     @Override
+    @SuppressWarnings("SleepWhileInLoop")
     protected boolean isStalled() {
         final DelayedRunnable waiting = QUEUE.peek();
         if (waiting != null && waiting.getDelay(TimeUnit.NANOSECONDS) <= 0) try {

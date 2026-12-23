@@ -54,7 +54,6 @@ import org.apache.sis.util.collection.DefaultTreeTable;
 import org.apache.sis.util.internal.shared.MetadataServices;
 import org.apache.sis.util.internal.shared.Constants;
 import org.apache.sis.system.Loggers;
-import org.apache.sis.system.Modules;
 import org.apache.sis.system.Shutdown;
 import org.apache.sis.system.DataDirectory;
 import static org.apache.sis.util.collection.TableColumn.NAME;
@@ -334,7 +333,7 @@ fill:   for (int i=0; ; i++) {
                         value = resources.getString(Vocabulary.Keys.EntryCount_1, children.length / 2);
                     } catch (ClassNotFoundException e) {
                         // org.apache.sis.storage module not on the module path.
-                        Logging.recoverableException(getLogger(Modules.STORAGE), About.class, "configuration", e);
+                        Logging.recoverableException(getLogger(Loggers.STORAGE), About.class, "configuration", e);
                     } catch (ReflectiveOperationException e) {
                         value = Exceptions.unwrap(e).toString();
                     }
@@ -643,7 +642,7 @@ pathTree:   for (int j=0; ; j++) {
             }
         }
         if (error != null) {
-            Logging.unexpectedException(getLogger(Modules.UTILITIES), About.class, "configuration", error);
+            Logging.unexpectedException(getLogger(Loggers.UTILITIES), About.class, "configuration", error);
         }
         return true;
     }

@@ -23,7 +23,7 @@ import org.apache.sis.metadata.sql.MetadataSource;
 import org.apache.sis.metadata.sql.MetadataStoreException;
 import org.apache.sis.storage.event.StoreListeners;
 import org.apache.sis.storage.internal.Resources;
-import org.apache.sis.system.Modules;
+import org.apache.sis.system.Loggers;
 
 
 /**
@@ -94,7 +94,7 @@ public abstract class DocumentedStoreProvider extends URIDataStoreProvider {
                         Resources.Keys.CanNotGetCommonMetadata_2, getShortName(), e.getLocalizedMessage());
                 record.setSourceClassName(getClass().getCanonicalName());
                 record.setSourceMethodName("getFormat");
-                record.setLoggerName(Modules.STORAGE);
+                record.setLoggerName(Loggers.STORAGE);
                 if (listeners != null) {
                     listeners.warning(record);
                 } else {
