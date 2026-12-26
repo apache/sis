@@ -85,7 +85,7 @@ public abstract class TestCase {
      *
      * @see #assumeExtensiveTestsEnabled()
      */
-    private static final boolean RUN_EXTENSIVE_TESTS;
+    protected static final boolean RUN_EXTENSIVE_TESTS;
 
     /**
      * Whether the tests shall use the <abbr>EPSG</abbr> geodetic dataset.
