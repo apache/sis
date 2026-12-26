@@ -51,7 +51,7 @@ public final class BandedIteratorTest extends PixelIteratorTest {
     void createPixelIterator(final WritableRaster raster, final Rectangle subArea) {
         final int scanlineStride = PixelIterator.Builder.getScanlineStride(raster.getSampleModel());
         assertTrue(scanlineStride >= raster.getWidth());
-        iterator = new BandedIterator(raster, isWritable ? raster : null, subArea, null, null, scanlineStride);
+        iterator = new BandedIterator(raster, isWritable ? raster : null, subArea, null, scanlineStride);
         assertEquals(SequenceType.LINEAR, iterator.getIterationOrder().get());
         assertEquals(isWritable, iterator.isWritable());
     }
@@ -63,7 +63,7 @@ public final class BandedIteratorTest extends PixelIteratorTest {
     void createPixelIterator(final WritableRenderedImage image, final Rectangle subArea) {
         final int scanlineStride = PixelIterator.Builder.getScanlineStride(image.getSampleModel());
         assertTrue(scanlineStride >= image.getTileWidth());
-        iterator = new BandedIterator(image, isWritable ? image : null, subArea, null, null, scanlineStride);
+        iterator = new BandedIterator(image, isWritable ? image : null, subArea, null, requestedOrder, scanlineStride);
         assertEquals(isWritable, iterator.isWritable());
     }
 
@@ -75,7 +75,7 @@ public final class BandedIteratorTest extends PixelIteratorTest {
     void createWindowIterator(final WritableRenderedImage image, final Dimension window) {
         final int scanlineStride = PixelIterator.Builder.getScanlineStride(image.getSampleModel());
         assertTrue(scanlineStride >= image.getTileWidth());
-        iterator = new BandedIterator(image, isWritable ? image : null, null, window, null, scanlineStride);
+        iterator = new BandedIterator(image, isWritable ? image : null, null, window, requestedOrder, scanlineStride);
         assertEquals(isWritable, iterator.isWritable());
     }
 }
