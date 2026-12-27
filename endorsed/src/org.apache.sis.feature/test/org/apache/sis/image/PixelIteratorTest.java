@@ -343,7 +343,7 @@ public class PixelIteratorTest extends TestCase {
      * @param  subArea  the boundary of the raster sub-area where to perform iteration.
      */
     void createPixelIterator(WritableRaster raster, Rectangle subArea) {
-        iterator = new WritablePixelIterator(raster, isWritable ? raster : null, subArea, null, requestedOrder);
+        iterator = new WritablePixelIterator(raster, isWritable ? raster : null, subArea, null);
         assertEquals(SequenceType.LINEAR, iterator.getIterationOrder().get());
         assertEquals(isWritable, iterator.isWritable());
     }

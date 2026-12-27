@@ -60,14 +60,15 @@ public final class CommonExecutor extends AtomicInteger implements ThreadFactory
     public static final int PARALLELISM = Math.max(Runtime.getRuntime().availableProcessors() - 1, 1);
 
     /**
-     * The executor for background tasks. The core number of threads is the number of processors minus 1.
+     * The executor for background tasks.
      * Each background thread has a priority lower than the normal priority for giving a chance to the
      * application thread to run smoothly. The maximum number of threads is large because we often have
      * threads blocked on I/O operations or waiting for a lock.
      */
     private static final ThreadPoolExecutor INSTANCE;
     static {
-        final var executor = new ThreadPoolExecutor(PARALLELISM, Math.max(PARALLELISM*2, 64), 2, TimeUnit.MINUTES,
+        final int n = Math.min(Math.max(PARALLELISM - 1, 1), 4);
+        final var executor = new ThreadPoolExecutor(n, Math.max(n, PARALLELISM)*2, 2, TimeUnit.MINUTES,
                 new LinkedBlockingQueue<>(1000000),         // Arbitrary limit against excessive queue expansion.
                 new CommonExecutor());
         executor.allowCoreThreadTimeOut(true);

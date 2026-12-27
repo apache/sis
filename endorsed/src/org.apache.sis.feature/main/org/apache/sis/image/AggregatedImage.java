@@ -23,6 +23,7 @@ import java.util.Vector;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Objects;
+import java.util.ConcurrentModificationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
@@ -41,11 +42,15 @@ import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.geometry.Shapes2D;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
 import org.apache.sis.image.internal.shared.WritableTiledImage;
+import org.apache.sis.image.internal.shared.TilePlaceholder;
 import org.apache.sis.image.internal.shared.ImageUtilities;
 import org.apache.sis.image.internal.shared.FillValues;
+import org.apache.sis.image.curve.RadialFromCorner;
+import org.apache.sis.image.curve.SpaceFilling;
 import org.apache.sis.coverage.grid.PixelInCell;
 import org.apache.sis.pending.jdk.JDK18;
 import org.apache.sis.system.CommonExecutor;
+import org.apache.sis.util.ArraysExt;
 import org.apache.sis.util.Disposable;
 import org.apache.sis.util.Exceptions;
 import org.apache.sis.util.ArgumentChecks;
@@ -101,6 +106,13 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         public final MathTransform fromSource;
 
         /**
+         * The two-dimensional variant of {@link #fromSource}.
+         * This two-dimensional restriction may be relaxed in a future version.
+         * The target image could be an array of target images forming a three-dimensional cube.
+         */
+        final MathTransform2D fromSource2D;
+
+        /**
          * Creates a new (source, transform) pair.
          *
          * @param source     a source image providing values for the aggregated image to create.
@@ -109,7 +121,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         public Source(final RenderedImage source, final MathTransform fromSource) {
             this.source     = Objects.requireNonNull(source);
             this.fromSource = Objects.requireNonNull(fromSource);
-            ArgumentChecks.ensureDimensionsMatch("fromSource", BIDIMENSIONAL, BIDIMENSIONAL, fromSource);
+            fromSource2D    = MathTransforms.bidimensional(fromSource);
         }
 
         /*
@@ -154,6 +166,11 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
     private final FillValues filler;
 
     /**
+     * Provider of empty tiles. Used when no source intersect a tile of this aggregated image.
+     */
+    private final TilePlaceholder emptyTiles;
+
+    /**
      * Number of bands in which some values will be aggregated.
      * This is usually the number of bands given by {@link SampleModel#getNumBands()},
      * but may be smaller if all source images have a smaller number of bands.
@@ -187,6 +204,11 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
      * @see #getTile(int, int)
      */
     private final WritableRaster[] tiles;
+
+    /**
+     * Whether the content of {@link #tiles} has been computed.
+     */
+    private boolean computedTiles;
 
     /**
      * Indexes of updated tiles for each source, or {@code null} if there are no change in the sources.
@@ -243,7 +265,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             }
             if (computeBounds) {
                 final Rectangle boundsOfSource = ImageUtilities.getBounds(entry.source);
-                Shapes2D.transform(MathTransforms.bidimensional(entry.fromSource), boundsOfSource, boundsOfSource);
+                Shapes2D.transform(entry.fromSource2D, boundsOfSource, boundsOfSource);
                 if (bounds == null) {
                     bounds = boundsOfSource;
                 } else {
@@ -271,6 +293,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             throw new RasterFormatException(Errors.format(Errors.Keys.IllegalPropertyValue_2, "numBands", effectiveNumBands));
         }
         filler = new FillValues(sampleModel, fillValues, true);
+        emptyTiles = TilePlaceholder.filled(sampleModel, filler);
     }
 
     /**
@@ -423,23 +446,23 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         checkTileIndex("tileY", minTileY, numYTiles, tileY);
         final int tileIndex = (tileY - minTileY) * numXTiles + (tileX - minTileX);
         Raster tile = tiles[tileIndex];
-        BitSet[] sourcesToScan;
+        BitSet[] tileFilters;
         synchronized (sources) {
-            sourcesToScan = updatedSourceTiles;
+            tileFilters = updatedSourceTiles;
             updatedSourceTiles = null;
         }
-        if (tile == null || sourcesToScan != null) {
+        if (tileFilters != null || !computedTiles) {
             registerSourceListeners();      // Does nothing if already registered.
             BitSet dirtyTiles = null;
-            if (sourcesToScan != null) try {
-                dirtyTiles = findDirtyTiles(sourcesToScan);
+            if (tileFilters != null) try {
+                dirtyTiles = findDirtyTiles(tileFilters);
             } catch (TransformException e) {
-                sourcesToScan = null;   // Mean to recompute everything.
+                tileFilters = null;   // Mean to recompute everything.
                 Logging.unexpectedException(ImageUtilities.LOGGER, AggregatedImage.class, "getTile", e);
             }
             try {
                 // Execute the aggregation now, possibly using many threads.
-                createTiles(new SourceScanner(sourcesToScan).call(), dirtyTiles);
+                createTiles(new SourceScanner(Planner.split(sources, tileFilters), 0).run(), dirtyTiles);
             } catch (ImagingOpException e) {
                 throw e;
             } catch (Exception cause) {
@@ -447,7 +470,13 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                 e.initCause(Exceptions.unwrap(cause));
                 throw e;
             }
+            computedTiles = true;
             tile = tiles[tileIndex];
+        }
+        if (tile == null) {
+            tile = emptyTiles.create(new Point(
+                    ImageUtilities.tileToPixelX(this, tileX),
+                    ImageUtilities.tileToPixelY(this, tileY)));
         }
         return tile;
     }
@@ -490,7 +519,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                         if (it.isBeginningOfNewRow()) {
                             valueIndex += toNextRow;
                         }
-                        if (writable.dirtyTile) {
+                        if (writable.isCurrentTileDirty) {
                             for (int j=0; j < effectiveNumBands; j++) {
                                 // The two values counted by `NUM_ACCUMULATORS`.
                                 final double sum = dataChunk[valueIndex++];
@@ -502,11 +531,14 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                             valueIndex += chunkCellStride;      // Skip the pixel without writing it.
                         }
                     }
-                } finally {
-                    writable.fireTilesUpdated();
                 }
             }
         }
+        /*
+         * Notify the listeners only after all chunks have been written, because the same tile may be
+         * overlapped by many chunks. Notifying after each chunk would report the same tile many times.
+         */
+        writable.fireTilesUpdated();
     }
 
     /**
@@ -523,7 +555,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * of incomplete aggregated data when only a subset of the sources have been scanned.
          * This flag is updated when the pixel iterator moves from one tile to another.
          */
-        boolean dirtyTile;
+        boolean isCurrentTileDirty;
 
         /**
          * Row-major indexes of dirty tiles, or {@code null} if all tiles need to be computed.
@@ -563,14 +595,14 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
 
         /**
          * Gets a writable tile and set the flag saying whether this tile should be updated.
-         * If {@link #dirtyTile} is {@code false} after the invocation of this method, then
-         * the caller shall not update the current tile.
+         * If {@link #isCurrentTileDirty} is {@code false} after the invocation of this method,
+         * then the caller shall not update the current tile.
          */
         @Override
         public WritableRaster getWritableTile(final int tileX, final int tileY) {
             final int tileIndex = (tileY - minTileY) * numXTiles + (tileX - minTileX);
-            dirtyTile = (dirtyTiles == null) || dirtyTiles.get(tileIndex);
-            if (dirtyTile) {
+            isCurrentTileDirty = (dirtyTiles == null) || dirtyTiles.get(tileIndex);
+            if (isCurrentTileDirty) {
                 final boolean tileExists = (tiles[tileIndex] != null);
                 if (updatedTiles.putIfAbsent(new Point(tileX, tileY), tileExists) == null && tileExists) {
                     AggregatedImage.this.fireTileUpdate(tileX, tileY, true);
@@ -596,6 +628,161 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
     }
 
     /**
+     * Prepares a plan of which source tiles will be taken by each background task.
+     * For keeping memory consumption relatively low, it is important that each task
+     * is specialized to one geographic area. We cannot avoid overlaps, but we need
+     * to reduce them as much as possible.
+     */
+    private static final class Planner {
+        /**
+         * Number of divisions on each axis used for grouping tiles in the same region.
+         * Must be a power of 2 because we use the bounding box divisions as a QuadTree.
+         */
+        static final int NUM_DIVS = 8;
+
+        /**
+         * One of the source images together with its "grid to <abbr>CRS</abbr>" transform.
+         */
+        final Source source;
+
+        /**
+         * Total number of tiles, regardless if they will be scanned or ignored.
+         */
+        private final int numTiles;
+
+        /**
+         * The row-major indexes of the {@linkplain #source} tiles to scan.
+         * The length of each row is {@link RenderedImage#getNumXTiles()}.
+         * If {@code null}, all tiles are scanned (no filtering).
+         */
+        private final BitSet tileFilter;
+
+        /**
+         * Center of source tiles in coordinates of the target image (the enclosing aggregated image).
+         * Contains (<var>x</var>, <var>y</var>) tuples only for the tiles enumerated by {@link #tileFilter}.
+         * This is computed at construction time and reset to {@code null} when no longer needed.
+         */
+        private double[] tileCenters;
+
+        /**
+         * Row-major indexes of the tiles to read in each sub-region of the bounding boxes.
+         * The array length is {@value #NUM_DIVS} × {@value #NUM_DIVS}.
+         * A null element means that there is no tile in that quadrant.
+         */
+        final BitSet[] tilesPerRegion;
+
+        /**
+         * Creates a new instance for planning which task will read which tiles of the given source.
+         * This constructor computes the coordinates of the tiles enumerated in {@code tileFilter}.
+         *
+         * @param  source      the image for which to plan how to dispatch the computation on its tiles.
+         * @param  tileFilter  row-major indexes of the tiles to scan, or {@code null} for all tiles.
+         * @throws TransformException if an error occurred while computing tile coordinates in target space.
+         */
+        private Planner(final Source source, final BitSet tileFilter) throws TransformException {
+            this.source = source;
+            this.tileFilter = tileFilter;
+            final RenderedImage image = source.source;
+            final int srcNumTileX = image.getNumXTiles();
+            final int tileWidth   = image.getTileWidth();
+            final int tileHeight  = image.getTileHeight();
+            final double offsetX  = image.getTileGridXOffset() + (image.getMinTileX() + 0.5) * tileWidth;
+            final double offsetY  = image.getTileGridYOffset() + (image.getMinTileY() + 0.5) * tileHeight;
+            numTiles = Math.multiplyExact(image.getNumYTiles(), srcNumTileX);
+            int i = (tileFilter != null ? tileFilter.cardinality() : numTiles) * BIDIMENSIONAL;
+            tileCenters = new double[i];
+            int srcTileIndex = numTiles;    // We will iterate in reverse order (this is more convenient).
+            while ((srcTileIndex = previousTile(srcTileIndex)) >= 0) {
+                tileCenters[--i] = offsetY + Math.multiplyFull(srcTileIndex / srcNumTileX, tileHeight);
+                tileCenters[--i] = offsetX + Math.multiplyFull(srcTileIndex % srcNumTileX, tileWidth);
+            }
+            if (i != 0) {
+                throw new ConcurrentModificationException();
+            }
+            source.fromSource.transform(tileCenters, 0, tileCenters, 0, tileCenters.length / BIDIMENSIONAL);
+            tilesPerRegion = new BitSet[NUM_DIVS * NUM_DIVS];
+        }
+
+        /**
+         * Returns the previous tile index.
+         *
+         * @param  srcTileIndex index after the first tile to search.
+         * @return first (when searching backward) selected tile before {@code srcTileIndex}, or -1 if none.
+         */
+        private int previousTile(int srcTileIndex) {
+            srcTileIndex--;
+            if (tileFilter != null) {
+                srcTileIndex = tileFilter.previousSetBit(srcTileIndex);
+            }
+            return srcTileIndex;
+        }
+
+        /**
+         * Computes how to split the work for all source images.
+         * First, this method computes the bounding box of all tiles of all sources.
+         * The extent depends on which tiles are enumerated in {@link #tileFilter}.
+         * Then, the box is divided in {@value #NUM_DIVS} segments along each axis.
+         *
+         * @param  sources      value of the {@link AggregatedImage#sources} field.
+         * @param  tileFilters  row-major indexes of tiles to scan in each image, or {@code null} for all.
+         *                      If non-null, {@code null} element means that the source should be skipped.
+         * @return tile coordinates in target space for each source image.
+         * @throws TransformException if an error occurred while computing tile coordinates in target space.
+         */
+        private static Planner[] split(final Source[] sources, final BitSet[] tileFilters) throws TransformException {
+            int count = 0;
+            var plans = new Planner[sources.length];
+            double xmin = Double.POSITIVE_INFINITY;
+            double ymin = Double.POSITIVE_INFINITY;
+            double xmax = Double.NEGATIVE_INFINITY;
+            double ymax = Double.NEGATIVE_INFINITY;
+            for (int k=0; k<sources.length; k++) {
+                BitSet tileFilter = null;
+                if (tileFilters != null) {
+                    tileFilter = tileFilters[k];
+                    if (tileFilter == null) continue;
+                }
+                final var plan = new Planner(sources[k], tileFilter);
+                final double[] tileCenters = plan.tileCenters;
+                for (int i = 0; i < tileCenters.length;) {
+                    final double x = tileCenters[i++];
+                    final double y = tileCenters[i++];
+                    if (x < xmin) xmin = x;
+                    if (x > xmax) xmax = x;
+                    if (y < ymin) ymin = y;
+                    if (y > ymax) ymax = y;
+                }
+                plans[count++] = plan;
+            }
+            plans = ArraysExt.resize(plans, count);
+            // Divise the bounding box as a QuadTree.
+            final double scaleX  = NUM_DIVS / (xmax - xmin);
+            final double scaleY  = NUM_DIVS / (ymax - ymin);
+            for (final Planner plan : plans) {
+                final double[] tileCenters = plan.tileCenters;
+                int i = tileCenters.length;
+                int srcTileIndex = plan.numTiles;
+                while ((srcTileIndex = plan.previousTile(srcTileIndex)) >= 0) {
+                    final int y = Math.max(0, Math.min(NUM_DIVS-1, (int) ((tileCenters[--i] - ymin) * scaleY)));
+                    final int x = Math.max(0, Math.min(NUM_DIVS-1, (int) ((tileCenters[--i] - xmin) * scaleX)));
+                    final int k = NUM_DIVS * y + x;
+                    BitSet select = plan.tilesPerRegion[k];
+                    if (select == null) {
+                        // Doing the iteration in reverse order is a trick for getting the right capacity.
+                        plan.tilesPerRegion[k] = select = new BitSet(srcTileIndex + 1);
+                    }
+                    select.set(srcTileIndex);
+                }
+                if (i != 0) {
+                    throw new ConcurrentModificationException();
+                }
+                plan.tileCenters = null;    // Let the garbage collector do its work.
+            }
+            return plans;
+        }
+    }
+
+    /**
      * A task for aggregating the values of source images. This class is not thread safe.
      * However, each {@code SourceScanner} instance can be subdivided into other instances
      * working on a subset of the images and tiles. Each sub-task can be executed
@@ -606,76 +793,84 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
      * for a lot of small tasks, while we use a few large and potentially I/O bounded tasks.
      * Each task may create a lot of temporary arrays which need to be merged afterward,
      * so actually we cannot afford to create a lot of tasks (consume too much memory).</p>
-     *
-     * @todo Deadlock if all threads in {@link CommonExecutor} are waiting on {@link #getTile(int, int)}.
-     *       It can happen indirectly if someone does something equivalent to {@link PrefetchedImage}.
-     *       We should use {@code RecursiveTask} after all.
      */
     private final class SourceScanner implements Callable<double[][]> {
         /**
-         * Index of the next source image to aggregate.
-         * This is initially 0, unless the work has been divided between many threads.
+         * The sources to scan, together with a plan for scanning them in order of sub-region.
+         * It is important that each {@code SourceScanner} scans source tiles in the same area
+         * of the target image as much as possible in order to reduce memory consumption.
+         * Used as a lock for reading and writing in {@link Planner#tilesPerRegion} arrays.
          */
-        private int imageIndex;
+        private final Planner[] plans;
 
         /**
-         * Index after the last source image to aggregate.
-         * This is {@code sources.length}, unless the work has been divided between many threads.
+         * For each plan, the row-major indexes of the tiles to scan by this task.
+         * Different {@code SourceScanner} will scan different tiles of the same plan.
+         * If an array element is {@code null}, the plan is skipped.
          */
-        private final int upperImageIndex;
+        private final BitSet[] plannedTiles;
 
         /**
-         * Index of the next tile to read in the current image.
-         * This is initially 0, unless the work has been divided between many threads.
+         * Iterator over a square region of size {@value Planner#NUM_DIVS}.
+         * Used for selecting in which region to scan source tiles.
          */
-        private int srcTileIndex;
+        private final SpaceFilling curve;
 
         /**
-         * Index after the last source image tile to aggregate, or -1 for aggregating all remaining tiles.
-         * This is {@code numXTiles} × {@code numYTiles}, unless the work has been divided between many threads.
-         * This value is updated every time that {@link #call()} iterates over a new image.
+         * 0 for iterating from left to right, or {@code Planner.NUM_DIVS - 1} for iterating from right to left.
          */
-        private int upperTileIndex;
+        private final int xmask;
 
         /**
-         * For each source image, the row-major indexes of the tiles to scan.
-         * If the array is {@code null}, there is no filtering to apply (all tiles are scanned).
-         * If the array is non-null but an array element is {@code null}, the source is skipped.
+         * 0 for iterating from top to bottom, or {@code Planner.NUM_DIVS - 1} for iterating from bottom to top.
          */
-        private final BitSet[] sourcesToScan;
+        private final int ymask;
 
         /**
-         * Number of forks that are allowed. This is 0 if parallel execution is not enabled.
-         * The number of tasks will be 2ⁿ. Therefore, a value of 2 will create a maximum of 4 tasks.
-         * We avoid creating too much tasks because each of them brings an additional cost in arrays
-         * creation and merges, and experience shows that we get easily an {@link OutOfMemoryError}.
+         * Whether the iteration over tiles is finished.
          */
-        private byte numAllowedForks;
+        private boolean finished;
 
         /**
-         * Creates a new task initialized for aggregating all tiles of all images.
+         * Creates a new task initialized for aggregating tiles.
+         * The actual calculation is performed by {@link #run()}.
          *
-         * @param  updatedSourceTiles  row-major indexes of tiles to scan in each image, or {@code null} for all.
+         * @param  plans  plan of the order in which to aggregate tiles for reducing memory consumption in parallel calculations.
+         * @param  order  iteration order as a number from 0 to 3 inclusive.
          */
-        SourceScanner(final BitSet[] updatedSourceTiles) {
-            upperImageIndex = sources.length;
-            upperTileIndex  = -1;
-            numAllowedForks = parallel ? (byte) 2 : 0;
-            sourcesToScan   = updatedSourceTiles;
+        SourceScanner(final Planner[] plans, final int order) {
+            this.plans = plans;
+            this.xmask = (order & 1) == 0 ? 0 : Planner.NUM_DIVS - 1;
+            this.ymask = (order & 2) == 0 ? 0 : Planner.NUM_DIVS - 1;
+            this.curve = new RadialFromCorner(Planner.NUM_DIVS);
+            plannedTiles = new BitSet[plans.length];
         }
 
         /**
-         * Creates a new task for aggregating half of the tiles handled by the given task.
-         * This new task will work on a prefix of the tile collection while the given task
-         * will work on the suffix.
+         * Fetches the next set of tiles to scan for each plan.
+         * The result is written in the {@link #plannedTiles} array.
+         *
+         * @return whether {@link #plannedTiles} contains at least one non-null element after this method call.
          */
-        private SourceScanner(final SourceScanner suffix, final int upperImageIndex, final int upperTileIndex) {
-            this.imageIndex      = suffix.imageIndex;
-            this.upperImageIndex = upperImageIndex;
-            this.srcTileIndex    = suffix.srcTileIndex;
-            this.upperTileIndex  = upperTileIndex;
-            this.numAllowedForks = --suffix.numAllowedForks;
-            this.sourcesToScan   = suffix.sourcesToScan;
+        private boolean nextPlannedTiles() {
+            boolean foundAny = false;
+            if (!finished) {
+                synchronized (plans) {
+                    do {
+                        final int k = (curve.x() ^ xmask) + Planner.NUM_DIVS * (curve.y() ^ ymask);
+                        for (int i = 0; i < plans.length; i++) {
+                            final Planner plan = plans[i];
+                            foundAny |= (plannedTiles[i] = plan.tilesPerRegion[k]) != null;
+                            plan.tilesPerRegion[k] = null;
+                        }
+                        if (!curve.next()) {
+                            finished = true;
+                            break;
+                        }
+                    } while (!foundAny);
+                }
+            }
+            return foundAny;
         }
 
         /**
@@ -694,167 +889,147 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * value index with <var>y</var> pixel coordinate varying slowest, then <var>x</var> pixel coordinate,
          * then band index, then accumulator index for a total length of {@link #accumulatorValuesPerChunk()}.
          *
+         * <p>This method is invoked by executor and should not be invoked directly.
+         * For starting the calculation, invoke {@link #run()} instead.</p>
+         *
          * @return row-major results of the aggregation of source images, separated in chunks.
          * @throws TransformException if an error occurred while transforming coordinates.
-         * @throws InterruptedException if the current thread was interrupted while waiting for other threads.
          */
         @Override
-        public double[][] call() throws TransformException, InterruptedException, ExecutionException {
-            /*
-             * If there are many images and we are allowed to fork,
-             * delegates half of the images to a background thread.
-             */
-            final var parallelTasks = new ArrayList<Future<double[][]>>();
-            while (numAllowedForks > 0) {
-                final int half = (upperImageIndex - imageIndex) / 2 + imageIndex;
-                if (half <= imageIndex) break;
-                parallelTasks.add(CommonExecutor.instance().submit(new SourceScanner(this, half, -1)));
-                imageIndex = half;
-            }
-            /*
-             * Prepare pixel aggregation on the remaining suffix of the tile collection.
-             * The code may decide again, inside the loop, to delegate half of the tiles
-             * to a background thread.
-             */
+        public double[][] call() throws TransformException {
             final double[] imageOffset = {minX, minY};
             final double[][] data = new double[numChunks][];
             final double[] sourcePixelCorners = new double[BIDIMENSIONAL * 2];  // Bounds of a single source pixel in target coordinates.
             final int chunkValueStride = effectiveNumBands * NUM_ACCUMULATORS;
             final int chunksPerImageRow = numChunks(width);
-images:     while (imageIndex < upperImageIndex) {
-                BitSet tilesToScan = null;
-                if (sourcesToScan != null) {
-                    // Will compute only a subset of the sources and the tiles.
-                    while ((tilesToScan = sourcesToScan[imageIndex]) == null) {
-                        if (++imageIndex >= upperImageIndex) {
-                            break images;
-                        }
+            do {
+                for (int planIndex = 0; planIndex < plans.length; planIndex++) {
+                    final BitSet tilesToScan = plannedTiles[planIndex];
+                    if (tilesToScan == null) {
+                        continue;
                     }
-                }
-                final MathTransform fromSource = sources[imageIndex].fromSource;
-                final RenderedImage source = sources[imageIndex].source;
-                final var coordinates = new double[2][(source.getTileWidth() + 1) * BIDIMENSIONAL];
-                final int srcMinX     = source.getMinX();
-                final int srcMinY     = source.getMinY();
-                final int srcMaxX     = Math.addExact(srcMinX, source.getWidth());
-                final int srcMaxY     = Math.addExact(srcMinY, source.getHeight());
-                final int srcMinTileX = source.getMinTileX();
-                final int srcMinTileY = source.getMinTileY();
-                final int srcNumTileX = source.getNumXTiles();
-                if (upperTileIndex < 0) {
-                    upperTileIndex = Math.multiplyExact(srcNumTileX, source.getNumYTiles());
-                }
-                while (numAllowedForks > 0) {
-                    // Try to delegate half of the tiles to a background thread.
-                    final int half = (upperTileIndex - srcTileIndex) / 2 + srcTileIndex;
-                    if (half <= srcTileIndex) break;
-                    if (tilesToScan != null && tilesToScan.previousSetBit(half - 1) < 0) break;  // No tile before.
-                    parallelTasks.add(CommonExecutor.instance().submit(new SourceScanner(this, imageIndex + 1, half)));
-                    srcTileIndex = half;
-                }
-                /*
-                 * About to iterate over the tiles of a single image, or a subset of those tiles.
-                 * Subset can be applied twice: we may be iterating over half, or a quarter, etc.
-                 * of the tiles because of task division for parallelism (done in above block).
-                 * In addition, we may have only a subset of the tiles which have been modified.
-                 */
-                while (srcTileIndex < upperTileIndex) {
-                    if (tilesToScan != null) {
-                        srcTileIndex = tilesToScan.nextSetBit(srcTileIndex);
-                        if (srcTileIndex < 0 || srcTileIndex >= upperTileIndex) {
-                            break;  // No other source tiles flagged as updated.
-                        }
-                    }
+                    final Source entry = plans[planIndex].source;
+                    final MathTransform fromSource = entry.fromSource2D;
+                    final RenderedImage source = entry.source;
+                    final var coordinates = new double[2][(source.getTileWidth() + 1) * BIDIMENSIONAL];
+                    final int srcMinX     = source.getMinX();
+                    final int srcMinY     = source.getMinY();
+                    final int srcMaxX     = Math.addExact(srcMinX, source.getWidth());
+                    final int srcMaxY     = Math.addExact(srcMinY, source.getHeight());
+                    final int srcMinTileX = source.getMinTileX();
+                    final int srcMinTileY = source.getMinTileY();
+                    final int srcNumTileX = source.getNumXTiles();
                     /*
-                     * We will iterate over all pixels of a single tile of a source image,
-                     * clipped to the image bounds because tiles in the last row and column
-                     * may extend beyond the image. For each pixel, coordinates of 4 corners
-                     * will be transformed to coordinates of a bounding box in target image
-                     * (conceptually, actual implementation tries to be more efficient).
+                     * About to iterate over the tiles of a single image, or a subset of those tiles.
+                     * It may be a subset because of division of tasks to compute in parallel,
+                     * or because only some source tiles have changed.
                      */
-                    final Raster tile = source.getTile(srcMinTileX + (srcTileIndex % srcNumTileX),
-                                                       srcMinTileY + (srcTileIndex / srcNumTileX));
-                    final int numBands = Math.min(tile.getNumBands(), effectiveNumBands);
-                    final int xmin     = Math.max(srcMinX, tile.getMinX());
-                    final int ymin     = Math.max(srcMinY, tile.getMinY());
-                    final int xmax     = Math.min(srcMaxX, Math.addExact(tile.getMinX(), tile.getWidth()));
-                    final int ymax     = Math.min(srcMaxY, Math.addExact(tile.getMinY(), tile.getHeight()));
-                    final int scanline = xmax - xmin + 1;       // +1 because xmax will be inclusive.
-                    double[]  xyBottom = coordinates[ymax & 1];
-                    for (int i=0, x=xmin; x <= xmax; x++) {     // Really the <= comparator.
-                        xyBottom[i++] = x;
-                        xyBottom[i++] = ymax;       // Bottom side of the last row of pixels.
-                    }
-                    fromSource.transform(xyBottom, 0, xyBottom, 0, scanline);
-                    double[] sampleValues = null;
-                    for (int y = ymax; --y >= ymin;) {
-                        final double[] xyTop = coordinates[y & 1];
+                    int srcTileIndex = Math.multiplyExact(srcNumTileX, source.getNumYTiles());
+                    while ((srcTileIndex = tilesToScan.previousSetBit(srcTileIndex - 1)) >= 0) {
+                        /*
+                         * We will iterate over all pixels of a single tile of a source image,
+                         * clipped to the image bounds because tiles in the last row and column
+                         * may extend beyond the image. For each pixel, coordinates of 4 corners
+                         * will be transformed to coordinates of a bounding box in target image
+                         * (conceptually, actual implementation tries to be more efficient).
+                         */
+                        final Raster tile = source.getTile(srcMinTileX + (srcTileIndex % srcNumTileX),
+                                                           srcMinTileY + (srcTileIndex / srcNumTileX));
+                        final int numBands = Math.min(tile.getNumBands(), effectiveNumBands);
+                        final int xmin     = Math.max(srcMinX, tile.getMinX());
+                        final int ymin     = Math.max(srcMinY, tile.getMinY());
+                        final int xmax     = Math.min(srcMaxX, Math.addExact(tile.getMinX(), tile.getWidth()));
+                        final int ymax     = Math.min(srcMaxY, Math.addExact(tile.getMinY(), tile.getHeight()));
+                        final int scanline = xmax - xmin + 1;       // +1 because xmax will be inclusive.
+                        double[]  xyBottom = coordinates[ymax & 1];
                         for (int i=0, x=xmin; x <= xmax; x++) {     // Really the <= comparator.
-                            xyTop[i++] = x;
-                            xyTop[i++] = y;
+                            xyBottom[i++] = x;
+                            xyBottom[i++] = ymax;       // Bottom side of the last row of pixels.
                         }
-                        fromSource.transform(xyTop, 0, xyTop, 0, scanline);
-                        for (int i=0, x=xmin; x<xmax; x++) {        // Now the < comparator (exclusive bound).
-                            /*
-                             * At this point, we can have values in all bands of one pixel of the source image.
-                             * Find which pixels of that target image are overlapped by the source image pixel.
-                             * There are potentially many pixels.
-                             */
-                            for (int j = 0; j < sourcePixelCorners.length;) {
-                                final double v00 = xyTop   [i];
-                                final double v10 = xyTop   [i + BIDIMENSIONAL];
-                                final double v11 = xyBottom[i + BIDIMENSIONAL];
-                                final double v01 = xyBottom[i];
-                                final double off = imageOffset[i & 1];  // Even indexes are x, odd indexes are y.
-                                sourcePixelCorners[j++] = Math.min(Math.min(v00, v10), Math.min(v01, v11)) - off;
-                                sourcePixelCorners[j++] = Math.max(Math.max(v00, v10), Math.max(v01, v11)) - off;
-                                i++;    // After we have done x, move to y.
+                        fromSource.transform(xyBottom, 0, xyBottom, 0, scanline);
+                        double[] sampleValues = null;
+                        for (int y = ymax; --y >= ymin;) {
+                            final double[] xyTop = coordinates[y & 1];
+                            for (int i=0, x=xmin; x <= xmax; x++) {     // Really the <= comparator.
+                                xyTop[i++] = x;
+                                xyTop[i++] = y;
                             }
-                            final int lowerX = Math.max(0,      (int) (Math.floor(sourcePixelCorners[0])));
-                            final int lowerY = Math.max(0,      (int) (Math.floor(sourcePixelCorners[2])));
-                            final int upperX = Math.min(width,  (int) (Math.ceil (sourcePixelCorners[1])));
-                            final int upperY = Math.min(height, (int) (Math.ceil (sourcePixelCorners[3])));
-                            if (lowerX < upperX && lowerY < upperY) {
-                                sampleValues = tile.getPixel(x, y, sampleValues);
-                                for (int py=lowerY; py<upperY; py++) {
-                                    final double weightY = Math.min(sourcePixelCorners[3], py + 1)
-                                                         - Math.max(sourcePixelCorners[2], py);
-                                    assert weightY > 0 && weightY <= 1: weightY;
-                                    final int chunkIndexBase = (py / CHUNK_SIZE) * chunksPerImageRow;
-                                    final int cellIndexBase  = (py % CHUNK_SIZE) * CHUNK_SIZE;
-                                    for (int px=lowerX; px<upperX; px++) {
-                                        final double weightX = Math.min(sourcePixelCorners[1], px + 1)
-                                                             - Math.max(sourcePixelCorners[0], px);
-                                        assert weightX > 0 && weightX <= 1: weightX;
-                                        final double weight = weightX * weightY;
-                                        final int cellIndex  = (px % CHUNK_SIZE) + cellIndexBase;
-                                        final int chunkIndex = (px / CHUNK_SIZE) + chunkIndexBase;
-                                        double[] dataChunk = data[chunkIndex];
-                                        if (dataChunk == null) {
-                                            data[chunkIndex] = dataChunk = new double[accumulatorValuesPerChunk()];
-                                        }
-                                        int valueIndex = cellIndex * chunkValueStride;
-                                        for (int j=0; j<numBands; j++) {
-                                            final double value = sampleValues[j];
-                                            if (!Double.isNaN(value)) {
-                                                dataChunk[valueIndex++] += weight * value;
-                                                dataChunk[valueIndex++] += weight;
+                            fromSource.transform(xyTop, 0, xyTop, 0, scanline);
+                            for (int i=0, x=xmin; x<xmax; x++) {        // Now the < comparator (exclusive bound).
+                                /*
+                                 * At this point, we can have values in all bands of one pixel of the source image.
+                                 * Find which pixels of that target image are overlapped by the source image pixel.
+                                 * There are potentially many pixels.
+                                 */
+                                for (int j = 0; j < sourcePixelCorners.length;) {
+                                    final double v00 = xyTop   [i];
+                                    final double v10 = xyTop   [i + BIDIMENSIONAL];
+                                    final double v11 = xyBottom[i + BIDIMENSIONAL];
+                                    final double v01 = xyBottom[i];
+                                    final double off = imageOffset[i & 1];  // Even indexes are x, odd indexes are y.
+                                    sourcePixelCorners[j++] = Math.min(Math.min(v00, v10), Math.min(v01, v11)) - off;
+                                    sourcePixelCorners[j++] = Math.max(Math.max(v00, v10), Math.max(v01, v11)) - off;
+                                    i++;    // After we have done x, move to y.
+                                }
+                                final int lowerX = Math.max(0,      (int) (Math.floor(sourcePixelCorners[0])));
+                                final int lowerY = Math.max(0,      (int) (Math.floor(sourcePixelCorners[2])));
+                                final int upperX = Math.min(width,  (int) (Math.ceil (sourcePixelCorners[1])));
+                                final int upperY = Math.min(height, (int) (Math.ceil (sourcePixelCorners[3])));
+                                if (lowerX < upperX && lowerY < upperY) {
+                                    sampleValues = tile.getPixel(x, y, sampleValues);
+                                    for (int py=lowerY; py<upperY; py++) {
+                                        final double weightY = Math.min(sourcePixelCorners[3], py + 1)
+                                                             - Math.max(sourcePixelCorners[2], py);
+                                        assert weightY > 0 && weightY <= 1: weightY;
+                                        final int chunkIndexBase = (py / CHUNK_SIZE) * chunksPerImageRow;
+                                        final int cellIndexBase  = (py % CHUNK_SIZE) * CHUNK_SIZE;
+                                        for (int px=lowerX; px<upperX; px++) {
+                                            final double weightX = Math.min(sourcePixelCorners[1], px + 1)
+                                                                 - Math.max(sourcePixelCorners[0], px);
+                                            assert weightX > 0 && weightX <= 1: weightX;
+                                            final double weight = weightX * weightY;
+                                            final int cellIndex  = (px % CHUNK_SIZE) + cellIndexBase;
+                                            final int chunkIndex = (px / CHUNK_SIZE) + chunkIndexBase;
+                                            double[] dataChunk = data[chunkIndex];
+                                            if (dataChunk == null) {
+                                                data[chunkIndex] = dataChunk = new double[accumulatorValuesPerChunk()];
+                                            }
+                                            int valueIndex = cellIndex * chunkValueStride;
+                                            for (int j=0; j<numBands; j++) {
+                                                final double value = sampleValues[j];
+                                                if (!Double.isNaN(value)) {
+                                                    dataChunk[valueIndex++] += weight * value;
+                                                    dataChunk[valueIndex++] += weight;
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
+                            xyBottom = xyTop;
                         }
-                        xyBottom = xyTop;
                     }
-                    // Finished pixel aggregation of one tile of source image. Move to next tile.
-                    srcTileIndex++;
                 }
-                // Finished pixel aggregation of all tiles of one source image. Move to next image.
-                srcTileIndex = 0;
-                upperTileIndex = -1;
-                imageIndex++;
+            } while (nextPlannedTiles());
+            return data;
+        }
+
+        /**
+         * Runs the aggregation.
+         *
+         * @return row-major results of the aggregation of source images, separated in chunks.
+         * @throws TransformException if an error occurred while transforming coordinates.
+         * @throws ExecutionException if an error occurred in one of the background tasks launched by this method.
+         * @throws InterruptedException if the current thread was interrupted while waiting for other threads.
+         */
+        final double[][] run() throws TransformException, InterruptedException, ExecutionException {
+            final var parallelTasks = new ArrayList<Future<double[][]>>(3);
+            if (parallel) {
+                for (int order = 1; order <= 3; order++) {
+                    parallelTasks.add(CommonExecutor.instance().submit(new SourceScanner(plans, order)));
+                }
             }
+            final double[][] data = call();
             /*
              * At this point, we finished to compute aggregations for all source images and tiles assigned
              * to this thread. More aggregations may have been computed in parallel by background threads.
@@ -910,6 +1085,7 @@ images:     while (imageIndex < upperImageIndex) {
                             sourcesToScan[imageIndex] = tilesToScan = new BitSet();
                         }
                         tilesToScan.set(tileY * source.getNumXTiles() + tileX);
+                        computedTiles = false;
                     }
                     break;
                 }
@@ -937,7 +1113,7 @@ images:     while (imageIndex < upperImageIndex) {
         for (int imageIndex = 0; imageIndex < sourcesToScan.length; imageIndex++) {
             final BitSet tilesToScan = sourcesToScan[imageIndex];
             if (tilesToScan != null) {
-                final MathTransform2D fromSource = MathTransforms.bidimensional(sources[imageIndex].fromSource);
+                final MathTransform2D fromSource = sources[imageIndex].fromSource2D;
                 final RenderedImage source = sources[imageIndex].source;
                 final int srcMinTileX = source.getMinTileX();
                 final int srcMinTileY = source.getMinTileY();
@@ -960,7 +1136,7 @@ images:     while (imageIndex < upperImageIndex) {
          * flags all source tiles that overlap with the dirty tiles.
          */
         for (int imageIndex = 0; imageIndex < sourcesToScan.length; imageIndex++) {
-            final MathTransform2D toSource = MathTransforms.bidimensional(sources[imageIndex].fromSource.inverse());
+            final MathTransform2D toSource = sources[imageIndex].fromSource2D.inverse();
             final RenderedImage source = sources[imageIndex].source;
             final int srcMinTileX = source.getMinTileX();
             final int srcMinTileY = source.getMinTileY();
@@ -1011,6 +1187,7 @@ images:     while (imageIndex < upperImageIndex) {
     public synchronized void dispose() {
         Arrays.fill(tiles, null);
         updatedSourceTiles = null;
+        computedTiles = false;
         unregisterSourceListeners();
     }
 }

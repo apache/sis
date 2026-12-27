@@ -82,12 +82,11 @@ public class WritablePixelIterator extends PixelIterator implements Closeable {
      * @param  subArea  the raster region where to perform the iteration, or {@code null}
      *                  for iterating over all the raster domain.
      * @param  window   size of the window to use in {@link #createWindow(TransferType)} method, or {@code null} if none.
-     * @param  order    {@code null} or {@link SequenceType#LINEAR}. Other values may be added in future versions.
      */
     WritablePixelIterator(final Raster input, final WritableRaster output,
-                          final Rectangle subArea, final Dimension window, final SequenceType order)
+                          final Rectangle subArea, final Dimension window)
     {
-        super(input, subArea, window, order);
+        super(input, subArea, window);
         destRaster  = output;
         destination = null;
         if (output != null) {

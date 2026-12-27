@@ -26,12 +26,19 @@ package org.apache.sis.image;
  * the {@code org.apache.sis.image} package name would become {@code org.opengis.coverage}.</div>
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.1
- * @since SIS 1.1
+ * @version 1.8
+ * @since SIS 1.8
  */
 public enum SequenceType {
     /**
-     * Iterate consecutive grid points along complete grid lines.
+     * Iterate consecutive grid points along complete grid lines in a row-major fashion.
      */
-    LINEAR
+    LINEAR,
+
+    /**
+     * Iterate consecutive grid points along a Hilbert space-filling curve.
+     * Note: in current Apache <abbr>SIS</abbr> implementation, this is supported
+     * only for square regions with a size which is a power of 2.
+     */
+    HILBERT
 }
