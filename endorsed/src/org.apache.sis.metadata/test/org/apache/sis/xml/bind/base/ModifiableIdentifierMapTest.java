@@ -16,8 +16,6 @@
  */
 package org.apache.sis.xml.bind.base;
 
-import org.apache.sis.xml.bind.base.ModifiableIdentifierMap;
-import org.apache.sis.xml.bind.base.IdentifierMapEntry;
 import java.net.URI;
 import java.util.Map;
 import java.util.List;
@@ -29,6 +27,8 @@ import org.opengis.metadata.Identifier;
 import org.opengis.metadata.citation.Citation;
 import org.apache.sis.xml.IdentifierMap;
 import org.apache.sis.xml.XLink;
+import org.apache.sis.xml.bind.base.ModifiableIdentifierMap;
+import org.apache.sis.xml.bind.base.IdentifierMapEntry;
 import static org.apache.sis.xml.IdentifierSpace.*;
 
 // Test dependencies
