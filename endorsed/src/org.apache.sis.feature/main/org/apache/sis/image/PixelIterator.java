@@ -61,7 +61,7 @@ import org.opengis.coverage.grid.SequenceType;
  * left to right). Iteration can be performed on a complete image or only a sub-region of it. Some optimized iterator
  * implementations exist for a few commonly used {@linkplain java.awt.image.SampleModel sample models}.
  *
- * <h2>Example</h2>
+ * <p><b>Example</b></p>
  * {@snippet lang="java" :
  *     PixelIterator it = PixelIterator.create(image);
  *     double[] samples = null;
@@ -71,8 +71,7 @@ import org.opengis.coverage.grid.SequenceType;
  *     }
  *     }
  *
- * <h2>Default implementation</h2>
- * This base class uses the {@link Raster} API for traversing the pixels in each tile.
+ * This base class uses the {@link Raster} <abbr>API</abbr> for traversing the pixels in each tile.
  * Calls to {@link #next()} move the current position by increasing the following values, in order:
  *
  * <ol>
@@ -85,7 +84,7 @@ import org.opengis.coverage.grid.SequenceType;
  * @author  Rémi Maréchal (Geomatys)
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Johann Sorel (Geomatys)
- * @version 1.2
+ * @version 1.8
  * @since SIS 1.0
  */
 public class PixelIterator {
@@ -186,9 +185,8 @@ public class PixelIterator {
      * @param  subArea  the raster region where to perform the iteration, or {@code null}
      *                  for iterating over all the raster domain.
      * @param  window   size of the window to use in {@link #createWindow(TransferType)} method, or {@code null} if none.
-     * @param  order    {@code null} or {@link SequenceType#LINEAR}. Other values may be added in future versions.
      */
-    PixelIterator(final Raster data, final Rectangle subArea, final Dimension window, final SequenceType order) {
+    PixelIterator(final Raster data, final Rectangle subArea, final Dimension window) {
         final Rectangle bounds;
         image           = null;
         currentRaster   = data;
@@ -293,12 +291,15 @@ public class PixelIterator {
      * with unspecified iteration order. Users can invoke setter methods for specifying
      * desired behavior for the iterators to create.
      *
-     * <h2>Example</h2>
+     * <p><b>Example</b></p>
      * {@snippet lang="java" :
      *     PixelIterator iterator = new PixelIterator.Builder()
      *             .setRegionOfInterest(new Rectangle(10, 10, 5, 5)
      *             .create(image);
      *     }
+     *
+     * @version 1.8
+     * @since SIS 1.0
      */
     public static class Builder {
         /**
@@ -362,21 +363,42 @@ public class PixelIterator {
          *   <tr><th>Value</th>                         <th>Iteration order</th></tr>
          *   <tr><td>{@code null}</td>                  <td>Most efficient iteration order.</td></tr>
          *   <tr><td>{@link SequenceType#LINEAR}</td>   <td>From left to right, then from top to bottom.</td></tr>
+         *   <tr><td>{@link SequenceType#HILBERT}</td>  <td>Hilbert space-filling curve (see limitation below).</td></tr>
          * </table>
          *
-         * Any other {@code order} value will cause an {@link IllegalArgumentException} to be thrown.
-         * More iteration orders may be supported in future Apache SIS versions.
+         * The {@code HILBERT} order is currently supported only for square regions (same width as height) with
+         * a size which is a power of 2 (i.e., regions of 1×1 or 2×2 or 4×4 or 8×8 or 16×16 <i>etc.</i> pixels).
+         * Any {@code order} value other than the ones listed in above table
+         * will cause an {@link IllegalArgumentException} to be thrown.
+         * More iteration orders may be supported in future Apache <abbr>SIS</abbr> versions.
          *
          * @param  order  the desired iteration order, or {@code null} for a default order.
          * @return {@code this} for method call chaining.
          */
         public Builder setIteratorOrder(final SequenceType order) {
-            if (order == null || order.equals(SequenceType.LINEAR)) {
+            if (order == null || order == SequenceType.LINEAR || isSpaceFillingCurve(order)) {
                 this.order = order;
             } else {
                 throw new IllegalArgumentException(Errors.format(Errors.Keys.UnsupportedType_1, order));
             }
             return this;
+        }
+
+        /**
+         * Returns whether the current iteration order is one of the supported space-filling curves.
+         */
+        private static boolean isSpaceFillingCurve(final SequenceType order) {
+            return order == SequenceType.HILBERT;
+        }
+
+        /**
+         * Returns whether to use space-filling curve for an iteration over the domain of interest.
+         * This method performs only a quick check. A more complete check would compute intersection
+         * between {@link #subArea} and the image or raster, but we leave that check to the iterator
+         * constructor instead.
+         */
+        private boolean useSpaceFillingCurve() {
+            return isSpaceFillingCurve(order) && (subArea == null || (subArea.width > 1 && subArea.height > 1));
         }
 
         /**
@@ -428,11 +450,14 @@ public class PixelIterator {
          * @return a new iterator traversing pixels in the given raster.
          */
         public PixelIterator create(final Raster data) {
+            if (useSpaceFillingCurve()) {
+                return new SpaceFillingCurveIterator(data, null, subArea, window, order);
+            }
             final int scanlineStride = getScanlineStride(data.getSampleModel());
             if (scanlineStride > 0) {
-                return new BandedIterator(data, null, subArea, window, order, scanlineStride);
+                return new BandedIterator(data, null, subArea, window, scanlineStride);
             } else {
-                return new PixelIterator(data, subArea, window, order);
+                return new PixelIterator(data, subArea, window);
             }
         }
 
@@ -455,6 +480,9 @@ public class PixelIterator {
              */
             if (data instanceof BufferedImage) {
                 return create(((BufferedImage) data).getRaster());
+            }
+            if (useSpaceFillingCurve()) {
+                return new SpaceFillingCurveIterator(data, null, subArea, window, order);
             }
             final int scanlineStride = getScanlineStride(data.getSampleModel());
             if (scanlineStride > 0) {
@@ -498,11 +526,14 @@ public class PixelIterator {
         public WritablePixelIterator createWritable(final Raster input, final WritableRaster output) {
             ArgumentChecks.ensureNonNull("input",  input);
             ArgumentChecks.ensureNonNull("output", output);
+            if (useSpaceFillingCurve()) {
+                return new SpaceFillingCurveIterator(input, output, subArea, window, order);
+            }
             final int scanlineStride = getScanlineStride(input.getSampleModel());
             if (scanlineStride > 0) {
-                return new BandedIterator(input, output, subArea, window, order, scanlineStride);
+                return new BandedIterator(input, output, subArea, window, scanlineStride);
             } else {
-                return new WritablePixelIterator(input, output, subArea, window, order);
+                return new WritablePixelIterator(input, output, subArea, window);
             }
         }
 
@@ -518,6 +549,9 @@ public class PixelIterator {
             ArgumentChecks.ensureNonNull("input",  input);
             ArgumentChecks.ensureNonNull("output", output);
             input = unwrap(input);
+            if (useSpaceFillingCurve()) {
+                return new SpaceFillingCurveIterator(input, output, subArea, window, order);
+            }
             final int scanlineStride = getScanlineStride(input.getSampleModel());
             if (scanlineStride > 0) {
                 return new BandedIterator(input, output, subArea, window, order, scanlineStride);
@@ -609,7 +643,7 @@ public class PixelIterator {
          * to current iterator position.
          */
         final SampleModel model = getSampleModel();
-        final NumberRange<?>[] ranges = new NumberRange<?>[model.getNumBands()];
+        final var ranges = new NumberRange<?>[model.getNumBands()];
         if (ranges.length != 0) {
             final int dataType = model.getDataType();
             if (ImageUtilities.isIntegerType(dataType)) {
@@ -683,6 +717,7 @@ public class PixelIterator {
      * @return pixel coordinates of the iteration region.
      */
     public Rectangle getDomain() {
+        // No need to use `Math.subtractExact(…)` because validity was checked in the constructor.
         return new Rectangle(lowerX, lowerY, upperX - lowerX, upperY - lowerY);
     }
 
@@ -712,7 +747,7 @@ public class PixelIterator {
      * the iterator state is as if the {@link #next()} method has been invoked just before to reach the
      * specified position.
      *
-     * <h4>Usage example</h4>
+     * <p><b>Usage example</b></p>
      * {@snippet lang="java" :
      *     iterator.moveTo(x, y);
      *     do {
@@ -842,6 +877,7 @@ public class PixelIterator {
     /**
      * Returns whether the iterator is at the beginning of a row other than the first row.
      * This method can be used for detecting when the iterator changed the traversed row.
+     * Shall be used only when the iteration order is {@link SequenceType#LINEAR} or unspecified.
      */
     final boolean isBeginningOfNewRow() {
         return x == lowerX && y != lowerY;
@@ -901,12 +937,12 @@ public class PixelIterator {
         {
             throw incompatibleTile();
         }
-        windowLimitX   = Math.addExact(bounds.x, bounds.width);
-        windowLimitY   = Math.addExact(bounds.y, bounds.height);
-        currentUpperX  = Math.min(upperX, windowLimitX);
-        currentUpperY  = Math.min(upperY, windowLimitY);
-        currentLowerX  = Math.max(lowerX, bounds.x);
-        currentRaster  = tile;
+        windowLimitX  = Math.addExact(bounds.x, bounds.width);
+        windowLimitY  = Math.addExact(bounds.y, bounds.height);
+        currentUpperX = Math.min(upperX, windowLimitX);
+        currentUpperY = Math.min(upperY, windowLimitY);
+        currentLowerX = Math.max(lowerX, bounds.x);
+        currentRaster = tile;
         acquiredTile(tile);
         return Math.max(lowerY, bounds.y);
     }
@@ -946,12 +982,13 @@ public class PixelIterator {
 
     /**
      * Invoked when a call to {@link #next()} moved to the end of iteration. This method sets fields to values
-     * that will allow {@link #moveTo(int,int)} and {@link #next()} to detect that we already finished iteration.
+     * which will allow {@link #moveTo(int,int)}, {@link #next()} and {@link #getPosition()} to detect that we
+     * already finished iteration.
      *
-     * <p>Note: {@link #releaseTile()} is always invoked before this method.
-     * Consequently, {@link #currentRaster} is already {@code null}.</p>
+     * <p>Note: {@link #releaseTile()} shall always be invoked before this method.
+     * Therefore, {@link #currentRaster} is already {@code null}.</p>
      */
-    private void endOfIteration() {
+    final void endOfIteration() {
         /*
          * The `tileY` value is used for checking if next() is invoked again, in order to avoid a
          * common misuse pattern. In principle `tileY` needs to be compared only to `tileUpperY`,
@@ -1076,11 +1113,11 @@ public class PixelIterator {
      * <p>Data elements are useful for copying values in another image using the same sample model,
      * or for getting colors with a call to {@link java.awt.image.ColorModel#getRGB(Object)}.</p>
      *
-     * <h4>Example</h4>
+     * <p><b>Example:</b>
      * If an image has Red, Green, Blue and Alpha bands, then the {@link #getPixel(int[])} methods will return
      * arrays of length 4 containing the individual values for each band, no matter how those bands are stored
      * in the image. By contrast this {@code getDataElements(…)} method may return an array of length 1 with
-     * all sample values packed as a single ARGB value.
+     * all sample values packed as a single <abbr>ARGB</abbr> value.</p>
      *
      * @param  dest  a pre-allocated array where to store the data elements, or {@code null} if none.
      * @return the data elements for current pixel.
@@ -1120,10 +1157,10 @@ public class PixelIterator {
      * those write operations may change the content of windows at {@linkplain #next() next positions}
      * unless the iteration order of this iterator is {@link SequenceType#LINEAR}.</p>
      *
-     * <h4>Usage example</h4>
+     * <p><b>Usage example:</b>
      * following code creates an iterator over the full area of given image, then a window of 5×5 pixels.
      * The window is moved over all the image area in iteration order. Inside the window, data are copied
-     * in {@linkplain SequenceType#LINEAR linear order} regardless the iteration order.
+     * in {@linkplain SequenceType#LINEAR linear order} regardless the iteration order.</p>
      *
      * {@snippet lang="java" :
      *     PixelIterator it = create(image, null, new Dimension(5, 5), null);     // Windows size will be 5×5 pixels.

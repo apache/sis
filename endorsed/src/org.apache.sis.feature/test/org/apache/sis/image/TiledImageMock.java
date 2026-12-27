@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Arrays;
 import java.util.Random;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.awt.Image;
@@ -466,6 +467,15 @@ public final class TiledImageMock extends PlanarImage implements WritableRendere
                 }
             }
         }
+    }
+
+    /**
+     * Returns all tiles in this image in no specific order.
+     *
+     * @return all tiles in this image.
+     */
+    public synchronized Stream<Raster> getTiles() {
+        return Arrays.stream(tiles);
     }
 
     /**
