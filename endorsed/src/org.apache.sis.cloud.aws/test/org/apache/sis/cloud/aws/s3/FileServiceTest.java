@@ -23,9 +23,9 @@ import java.nio.file.FileSystemAlreadyExistsException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.logging.LogRecord;
-import org.apache.sis.util.logging.MonolineFormatter;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
+import org.apache.sis.util.logging.MonolineFormatter;
 
 // Test dependencies
 import org.junit.jupiter.api.Test;
