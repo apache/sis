@@ -29,6 +29,7 @@ import static java.lang.Float.NaN;
 import org.opengis.referencing.operation.TransformException;
 import org.apache.sis.image.internal.shared.WritableTiledImage;
 import org.apache.sis.referencing.internal.shared.AffineTransform2D;
+import org.apache.sis.referencing.operation.transform.MathTransforms;
 import org.apache.sis.pending.jdk.JDK18;
 import org.apache.sis.util.ArraysExt;
 
@@ -478,5 +479,72 @@ public final class AggregatedImageTest extends TestCase implements PlanarImage.O
     @Test
     public void testRecomputeOnlyDirtyTiles() throws TransformException {
         testRecompute(false);
+    }
+
+    /**
+     * Tests an aggregated image larger than its source, then a change in a source tile other than the first one.
+     * The right half of the aggregated image is not covered by any source, so its tiles shall be filled with the
+     * fill value. The modified source tile is located in such a way that the set of source tiles to scan again
+     * neither starts at index 0 nor covers all tiles.
+     *
+     * @throws TransformException if an error occurred while computing the bounds of the aggregated image.
+     */
+    @Test
+    public void testUncoveredTilesAndPartialRecompute() throws TransformException {
+        numBands   = 1;
+        tileWidth  = 20;
+        tileHeight = 20;
+        final int numXTiles = 4;
+        final int numYTiles = 2;
+        final int sourceTileSize = 10;
+        bounds = new Rectangle(numXTiles * tileWidth,
+                               numYTiles * tileHeight);
+        // Executed twice: sequentially, then in parallel.
+        do {
+            /*
+             * Source image of 40×40 pixels with 4×4 tiles of 10×10 pixels, mapped to the left half of the
+             * aggregated image by an identity transform. Each tile of the aggregated image covers 2×2 tiles
+             * of the source image.
+             */
+            final var mock = new TiledImageMock(DataBuffer.TYPE_FLOAT, numBands, 0, 0, 40, 40, sourceTileSize, sourceTileSize, 0, 0, false);
+            mock.initializeAllTiles();
+            final WritableTiledImage source = mock.toWritableTiledImage();
+            createAggregatedImage(new AggregatedImage.Source(source, MathTransforms.identity(2)));
+            assertEquals(numXTiles, image.getNumXTiles());
+            assertEquals(numYTiles, image.getNumYTiles());
+            for (int tileY = 0; tileY < numYTiles; tileY++) {
+                for (int tileX = 0; tileX < numXTiles; tileX++) {
+                    final Raster tile = image.getTile(tileX, tileY);
+                    final int xmin = tile.getMinX();
+                    final int ymin = tile.getMinY();
+                    assertEquals(tileHeight,  tile.getWidth());
+                    assertEquals(tileHeight,  tile.getHeight());
+                    assertEquals(tileWidth  * tileX, xmin);
+                    assertEquals(tileHeight * tileY, ymin);
+                    final int xmax = xmin + tileWidth;
+                    final int ymax = ymin + tileHeight;
+                    for (int y = ymin; y < ymax; y += 7) {
+                        for (int x = xmin; x < xmax; x += 7) {
+                            final int stx = x / sourceTileSize;
+                            final int sty = y / sourceTileSize;
+                            final float expected = (x < 40) ? source.getTile(stx, sty).getSampleFloat(x, y, 0) : NaN;
+                            final float actual = tile.getSampleFloat(x, y, 0);
+                            assertEquals(expected, actual, mismatchedSampleValue(x, y, tileX, tileY, 0, expected, actual));
+                        }
+                    }
+                }
+            }
+            /*
+             * Modify a pixel in the source tile (3,2). That source tile is in the aggregated tile (1,1),
+             * which overlaps the source tiles {10, 11, 14, 15} in row-major order.
+             */
+            final WritableRaster tile = source.getWritableTile(3, 2);
+            tile.setSample(35, 25, 0, 5000);
+            source.releaseWritableTile(3, 2);
+            assertEquals(5000, image.getTile(1, 1).getSampleFloat(35, 25, 0));
+            assertTrue(Float.isNaN(image.getTile(3, 1).getSampleFloat(70, 30, 0)));
+            image.dispose();
+            updatedTiles.clear();
+        } while ((parallel = !parallel) == true);
     }
 }
