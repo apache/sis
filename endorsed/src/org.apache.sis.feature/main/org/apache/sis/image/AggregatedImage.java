@@ -1145,6 +1145,9 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
              * The loop is executed only if parallel computation was enabled.
              */
             for (final Future<double[][]> fork : parallelTasks) {
+                if (CommonExecutor.unschedule(fork)) {
+                    continue;       // Never started, so it never took any region.
+                }
                 final double[][] other = fork.get();
                 for (int i=0; i<other.length; i++) {
                     final double[] otherTile = other[i];
