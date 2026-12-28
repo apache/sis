@@ -547,4 +547,63 @@ public final class AggregatedImageTest extends TestCase implements PlanarImage.O
             updatedTiles.clear();
         } while ((parallel = !parallel) == true);
     }
+
+    /**
+     * Tests the computation of a subset of the tiles after a call to {@code prefetch(…)}.
+     * The source image is zoomed by a non-integer factor and translated by a fractional amount,
+     * so that each source tile has a footprint larger than a target tile and not aligned on tiles.
+     * Two identical aggregated images are created. All tiles of the first one are computed together,
+     * while the second image computes first the tiles of a prefetched region,
+     * then the other tiles on a one-by-one basis.
+     * The two images shall contain the same values, both inside and outside the prefetched region.
+     *
+     * @throws TransformException if an error occurred while computing the bounds of the aggregated image.
+     */
+    @Test
+    public void testPrefetchWithZoom() throws TransformException {
+        numBands   = 1;
+        tileWidth  = 20;
+        tileHeight = 20;
+        bounds = new Rectangle(180, 180);
+        final var mock = new TiledImageMock(DataBuffer.TYPE_FLOAT, numBands, 0, 0, 40, 40, 10, 10, 0, 0, false);
+        mock.initializeAllTiles();
+        final WritableTiledImage source = mock.toWritableTiledImage();
+        final var toTarget = new AffineTransform2D(4.3, 0, 0, 4.3, 3, 1);
+        // Executed twice: sequentially, then in parallel.
+        do {
+            createAggregatedImage(new AggregatedImage.Source(source, toTarget));
+            final AggregatedImage reference = image;
+            createAggregatedImage(new AggregatedImage.Source(source, toTarget));
+            final AggregatedImage prefetched = image;
+            prefetched.prefetch(new Rectangle(3, 2, 2, 3));
+            /*
+             * The first tile is inside the prefetched region. The next tiles are a mix of tiles inside
+             * and outside that region, including tiles on the image borders and in the last row/column.
+             */
+            final int[][] tileIndices = {{4,3}, {3,2}, {8,8}, {0,0}, {1,7}, {8,0}, {4,4}};
+            for (final int[] t : tileIndices) {
+                final int tileX = t[0];
+                final int tileY = t[1];
+                updatedTiles.clear();       // Because the same tile indices are used by two images.
+                final Raster expectedTile = reference.getTile(tileX, tileY);
+                updatedTiles.clear();
+                final Raster actualTile = prefetched.getTile(tileX, tileY);
+                assertEquals(expectedTile.getBounds(), actualTile.getBounds());
+                final int xmin = actualTile.getMinX();
+                final int ymin = actualTile.getMinY();
+                final int xmax = xmin + actualTile.getWidth();
+                final int ymax = ymin + actualTile.getHeight();
+                for (int y = ymin; y < ymax; y++) {
+                    for (int x = xmin; x < xmax; x++) {
+                        final float expected = expectedTile.getSampleFloat(x, y, 0);
+                        final float actual   = actualTile  .getSampleFloat(x, y, 0);
+                        assertEquals(expected, actual, mismatchedSampleValue(x, y, tileX, tileY, 0, expected, actual));
+                    }
+                }
+            }
+            reference.dispose();
+            prefetched.dispose();
+            updatedTiles.clear();
+        } while ((parallel = !parallel) == true);
+    }
 }

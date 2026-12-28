@@ -198,12 +198,6 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
     private static final int CHUNK_SIZE = 32;
 
     /**
-     * Number of chunks needed for covering all the surface of this image.
-     * The chunks are created only during the time when aggregation is performed.
-     */
-    private final int numChunks;
-
-    /**
      * All tiles in a row-major fashion. The array elements are initially {@code null}.
      * Some tiles will be created together the first time that a tile is requested.
      * For each tile at index <var>i</var>, the {@code computedTiles.get(i)} bit tells
@@ -303,7 +297,6 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          */
         ArgumentChecks.ensureStrictlyPositive("width",  width  = bounds.width);
         ArgumentChecks.ensureStrictlyPositive("height", height = bounds.height);
-        numChunks = Math.multiplyExact(numChunks(width), numChunks(height));
         minX              = bounds.x;
         minY              = bounds.y;
         minTileX          = layout.preferredMinTileX;
@@ -319,16 +312,6 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         }
         filler = new FillValues(sampleModel, fillValues, true);
         emptyTiles = TilePlaceholder.filled(sampleModel, filler);
-    }
-
-    /**
-     * Returns the number of chunks for the given size.
-     *
-     * @param  size  number of cells.
-     * @return number of chunks needed for the given number of cells.
-     */
-    private static int numChunks(final int size) {
-        return JDK18.ceilDiv(size, CHUNK_SIZE);
     }
 
     /**
@@ -456,6 +439,42 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
     }
 
     /**
+     * Returns the bounding box of the given tiles, in pixel units relative to the image upper-left corner.
+     * The result is clipped to the image bounds, because tiles in the last row or column may extend beyond.
+     * The clip is done in such a way that {@code x + width} and {@code y + height} do not overflow.
+     * The given {@code dirtyTiles} set shall be non-empty.
+     *
+     * @param  dirtyTiles  non-empty row-major indexes of the tiles for which to compute the bounding box.
+     * @return bounding box of the given tiles, in pixel units relative to ({@link #minX}, {@link #minY}).
+     */
+    private Rectangle pixelBounds(final BitSet dirtyTiles) {
+        int start = dirtyTiles.nextSetBit(0);
+        int ymin  = start / numXTiles;
+        int ymax  = (dirtyTiles.length() - 1) / numXTiles + 1;
+        int xmin  = Integer.MAX_VALUE;   // Inclusive.
+        int xmax  = Integer.MIN_VALUE;   // Exclusive.
+        do {
+            int end = dirtyTiles.nextClearBit(start);     // Exclusive end of a sequence of consecutive tiles.
+            if ((end-1)/numXTiles != start/numXTiles) {   // Check if the sequence spans two rows or more.
+                xmax = numXTiles;
+                xmin = 0;
+                break;
+            }
+            final int x = start % numXTiles;
+            xmin  = Math.min(xmin, x);
+            xmax  = Math.max(xmax, x + (end - start));
+            start = dirtyTiles.nextSetBit(end);
+        } while (start >= 0);
+        final int tileWidth  = sampleModel.getWidth();
+        final int tileHeight = sampleModel.getHeight();
+        final int x = Math.multiplyExact(xmin, tileWidth);
+        final int y = Math.multiplyExact(ymin, tileHeight);
+        return new Rectangle(x, y,
+                (int) Math.min(((xmax - (long) xmin) * tileWidth),  width  - x),
+                (int) Math.min(((ymax - (long) ymin) * tileHeight), height - y));
+    }
+
+    /**
      * Returns a tile of this image, computing it when needed.
      *
      * @param  tileX  the column index of the tile to get.
@@ -497,9 +516,15 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                 allSourcesChanged(tileFilters);
                 Logging.unexpectedException(ImageUtilities.LOGGER, AggregatedImage.class, "getTile", e);
             }
-            try {
+            if (!dirtyTiles.isEmpty()) try {
                 // Execute the aggregation now, possibly using many threads.
-                createTiles(new SourceScanner(Planner.split(sources, tileFilters), 0).run(), dirtyTiles);
+                final Rectangle areaOfInterest = pixelBounds(dirtyTiles);
+                final var planner = Planner.split(sources, tileFilters,
+                        MathTransforms.translation(
+                                -(areaOfInterest.x + minX),
+                                -(areaOfInterest.y + minY)));
+                final var scanner = new SourceScanner(planner, 0, areaOfInterest);
+                createTiles(scanner.run(), scanner, dirtyTiles);
             } catch (ImagingOpException e) {
                 throw e;
             } catch (Exception cause) {
@@ -521,11 +546,11 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
      * Creates the tiles from the data computed by {@code SourceScanner}.
      * The data layout is described in {@link SourceScanner#call()}.
      *
-     * @param  data  row-major results of the aggregation of source images, separated in chunks.
-     * @param  dirtyTiles  tiles in this image to recreate, or {@code null} for all tiles.
+     * @param  data        row-major results of the aggregation of source images, separated in chunks.
+     * @param  scanner     the scanner which computed the data, used for the layout of chunks.
+     * @param  dirtyTiles  tiles in this image to recreate.
      */
-    private void createTiles(final double[][] data, final BitSet dirtyTiles) {
-        final int chunksPerImageRow = numChunks(width);
+    private void createTiles(final double[][] data, final SourceScanner scanner, final BitSet dirtyTiles) {
         final int chunkCellStride = effectiveNumBands * NUM_ACCUMULATORS;
         final var bounds = new Rectangle(CHUNK_SIZE, CHUNK_SIZE);
         final double[] fillValues = filler.asDoubles();
@@ -540,14 +565,13 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             final double[] dataChunk = data[i];
             if (dataChunk != null) {
                 data[i] = null;
-                bounds.y = (i / chunksPerImageRow) * CHUNK_SIZE + minY;
-                bounds.x = (i % chunksPerImageRow) * CHUNK_SIZE + minX;
+                scanner.getChunkLocation(i, bounds);
                 try (WritablePixelIterator it = new PixelIterator.Builder()
                             .setIteratorOrder(SequenceType.LINEAR)
                             .setRegionOfInterest(bounds)
                             .createWritable(writable))
                 {
-                    // Should always be zero because the first chunck starts at the image corner, but check anyway.
+                    // Should always be zero because the first chunck starts inside the image, but check anyway.
                     int valueIndex = ((it.lowerY - bounds.y)  * CHUNK_SIZE
                                    +  (it.lowerX - bounds.x)) * chunkCellStride;
                     final int toNextRow = (bounds.x + CHUNK_SIZE - it.upperX) * chunkCellStride;
@@ -683,6 +707,12 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         final Source source;
 
         /**
+         * Transforms from the source pixel coordinates to the area of interest specified at construction time.
+         * This is the concatenation of {@link Source#fromSource2D} with the {@code targetToAOI} translation.
+         */
+        final MathTransform sourceToAOI;
+
+        /**
          * Total number of tiles, regardless if they will be scanned or ignored.
          */
         private final int numTiles;
@@ -711,11 +741,12 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * Creates a new instance for planning which task will read which tiles of the given source.
          * This constructor computes the coordinates of the tiles enumerated in {@code tileFilter}.
          *
-         * @param  source      the image for which to plan how to dispatch the computation on its tiles.
-         * @param  tileFilter  row-major indexes of the tiles to scan.
+         * @param  source       the image for which to plan how to dispatch the computation on its tiles.
+         * @param  tileFilter   row-major indexes of the tiles to scan.
+         * @param  targetToAOI  translation from image coordinates to the region where to aggregate values.
          * @throws TransformException if an error occurred while computing tile coordinates in target space.
          */
-        private Planner(final Source source, final BitSet tileFilter) throws TransformException {
+        private Planner(final Source source, final BitSet tileFilter, final MathTransform targetToAOI) throws TransformException {
             this.source = source;
             this.tileFilter = tileFilter;
             final RenderedImage image = source.source;
@@ -736,6 +767,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                 throw new ConcurrentModificationException();
             }
             source.fromSource.transform(tileCenters, 0, tileCenters, 0, tileCenters.length / BIDIMENSIONAL);
+            sourceToAOI = MathTransforms.concatenate(source.fromSource2D, targetToAOI);
             tilesPerRegion = new BitSet[NUM_DIVS * NUM_DIVS];
         }
 
@@ -758,10 +790,13 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * @param  sources      value of the {@link AggregatedImage#sources} field.
          * @param  tileFilters  row-major indexes of tiles to scan in each image.
          *         {@code null} element means that the source should be skipped.
+         * @param  targetToAOI  translation from image coordinates to the region where to aggregate values.
          * @return tile coordinates in target space for each source image.
          * @throws TransformException if an error occurred while computing tile coordinates in target space.
          */
-        private static Planner[] split(final Source[] sources, final BitSet[] tileFilters) throws TransformException {
+        private static Planner[] split(final Source[] sources, final BitSet[] tileFilters, final MathTransform targetToAOI)
+                throws TransformException
+        {
             int count = 0;
             var plans = new Planner[sources.length];
             double xmin = Double.POSITIVE_INFINITY;
@@ -771,7 +806,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             for (int k=0; k<sources.length; k++) {
                 final BitSet tileFilter = tileFilters[k];
                 if (tileFilter != null) {
-                    final var plan = new Planner(sources[k], tileFilter);
+                    final var plan = new Planner(sources[k], tileFilter, targetToAOI);
                     final double[] tileCenters = plan.tileCenters;
                     for (int i = 0; i < tileCenters.length;) {
                         final double x = tileCenters[i++];
@@ -862,18 +897,60 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         private boolean finished;
 
         /**
+         * The region where to aggregate values, in pixel units relative to the image upper-left corner.
+         * Source pixels are accumulated only in the part of their footprint which is inside this region.
+         * This is the bounding box of the dirty tiles. Pixels outside that region would be discarded by
+         * {@link #createTiles createTiles(…)} anyway, and accumulating them can consume a lot of memory
+         * when a source tile has a large footprint in the target image (e.g. after a zoom-in).
+         * This rectangle may be shared by many {@code SourceScanner}s and shall not be modified.
+         *
+         * @see #pixelBounds(BitSet)
+         */
+        private final Rectangle areaOfInterest;
+
+        /**
+         * Number of chunks in a row of the {@linkplain SourceScanner#areaOfInterest area of interest}.
+         * This is the row length of the arrays returned by {@link #call()}.
+         */
+        private final int chunksPerRow;
+
+        /**
          * Creates a new task initialized for aggregating tiles.
          * The actual calculation is performed by {@link #run()}.
          *
-         * @param  plans  plan of the order in which to aggregate tiles for reducing memory consumption in parallel calculations.
+         * @param  plans  plan of the order in which to aggregate tiles, one per source image.
          * @param  order  iteration order as a number from 0 to 3 inclusive.
+         * @param  aoi    pixel bounds (relative to image corner) of the region where to aggregate values.
          */
-        SourceScanner(final Planner[] plans, final int order) {
-            this.plans = plans;
-            this.xmask = (order & 1) == 0 ? 0 : Planner.NUM_DIVS - 1;
-            this.ymask = (order & 2) == 0 ? 0 : Planner.NUM_DIVS - 1;
-            this.curve = new RadialFromCorner(Planner.NUM_DIVS);
-            plannedTiles = new BitSet[plans.length];
+        SourceScanner(final Planner[] plans, final int order, final Rectangle aoi) {
+            this.plans     = plans;
+            plannedTiles   = new BitSet[plans.length];
+            curve          = new RadialFromCorner(Planner.NUM_DIVS);
+            xmask          = (order & 1) == 0 ? 0 : Planner.NUM_DIVS - 1;
+            ymask          = (order & 2) == 0 ? 0 : Planner.NUM_DIVS - 1;
+            areaOfInterest = aoi;
+            chunksPerRow   = JDK18.ceilDiv(aoi.width, CHUNK_SIZE);
+        }
+
+        /**
+         * Returns the total number of chunks needed for covering the
+         * {@linkplain SourceScanner#areaOfInterest area of interest}.
+         * This is the length of the arrays returned by {@link #call()}.
+         */
+        private int numChunks() {
+            return Math.multiplyExact(chunksPerRow, JDK18.ceilDiv(areaOfInterest.height, CHUNK_SIZE));
+        }
+
+        /**
+         * Gets the location of a chunk and stores it in the given rectangle.
+         * This method does not change the width and height of the rectangle.
+         *
+         * @param i       index of the chunk for which to set the location.
+         * @param bounds  rectangle where to set the <var>x</var> and <var>y</var> coordinates.
+         */
+        final void getChunkLocation(final int i, final Rectangle bounds) {
+            bounds.x = (i % chunksPerRow) * CHUNK_SIZE + (areaOfInterest.x + minX);
+            bounds.y = (i / chunksPerRow) * CHUNK_SIZE + (areaOfInterest.y + minY);
         }
 
         /**
@@ -905,7 +982,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
 
         /**
          * Number of values in each chunk. This is the length of the arrays to create
-         * in the second dimension of {@link SourceScanner#compute()} return values.
+         * in the second dimension of {@link #call()} return values.
          */
         private int accumulatorValuesPerChunk() {
             return CHUNK_SIZE * CHUNK_SIZE * NUM_ACCUMULATORS * effectiveNumBands;
@@ -914,10 +991,12 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         /**
          * Iterates over the tiles of source images and aggregates their pixel values in a temporary array.
          * The aggregation result is returned in separate arrays of aggregated values for each target tiles.
-         * The index in the first {@code double[][]} array dimension is the tile index (in the target image)
-         * with tiles arranged in a row-major fashion. The index in the second array dimension is the sample
-         * value index with <var>y</var> pixel coordinate varying slowest, then <var>x</var> pixel coordinate,
-         * then band index, then accumulator index for a total length of {@link #accumulatorValuesPerChunk()}.
+         * The index in the first {@code double[][]} array dimension is chunk index in a row-major fashion.
+         * Rows have a length of {@link #chunksPerRow} and the first chunk has its upper-left corner at the
+         * upper-left corner of the {@linkplain SourceScanner#areaOfInterest area of interest}.
+         * The index in the second array dimension is the sample value index with <var>y</var> pixel coordinate
+         * varying slowest, then <var>x</var> pixel coordinate, then band index, then accumulator index
+         * for a total length of {@link #accumulatorValuesPerChunk()}.
          *
          * <p>This method is invoked by executor and should not be invoked directly.
          * For starting the calculation, invoke {@link #run()} instead.</p>
@@ -927,20 +1006,20 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          */
         @Override
         public double[][] call() throws TransformException {
-            final double[] imageOffset = {minX, minY};
-            final double[][] data = new double[numChunks][];
+            final double[][] data = new double[numChunks()][];
             final double[] sourcePixelCorners = new double[BIDIMENSIONAL * 2];  // Bounds of a single source pixel in target coordinates.
             final int chunkValueStride = effectiveNumBands * NUM_ACCUMULATORS;
-            final int chunksPerImageRow = numChunks(width);
+            final int width  = areaOfInterest.width;
+            final int height = areaOfInterest.height;
             do {
                 for (int planIndex = 0; planIndex < plans.length; planIndex++) {
                     final BitSet tilesToScan = plannedTiles[planIndex];
                     if (tilesToScan == null) {
                         continue;
                     }
-                    final Source entry = plans[planIndex].source;
-                    final MathTransform fromSource = entry.fromSource2D;
-                    final RenderedImage source = entry.source;
+                    final Planner planner = plans[planIndex];
+                    final RenderedImage source = planner.source.source;
+                    final MathTransform sourceToAOI = planner.sourceToAOI;
                     final var coordinates = new double[2][(source.getTileWidth() + 1) * BIDIMENSIONAL];
                     final int srcMinX     = source.getMinX();
                     final int srcMinY     = source.getMinY();
@@ -976,7 +1055,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                             xyBottom[i++] = x;
                             xyBottom[i++] = ymax;       // Bottom side of the last row of pixels.
                         }
-                        fromSource.transform(xyBottom, 0, xyBottom, 0, scanline);
+                        sourceToAOI.transform(xyBottom, 0, xyBottom, 0, scanline);
                         double[] sampleValues = null;
                         for (int y = ymax; --y >= ymin;) {
                             final double[] xyTop = coordinates[y & 1];
@@ -984,7 +1063,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                                 xyTop[i++] = x;
                                 xyTop[i++] = y;
                             }
-                            fromSource.transform(xyTop, 0, xyTop, 0, scanline);
+                            sourceToAOI.transform(xyTop, 0, xyTop, 0, scanline);
                             for (int i=0, x=xmin; x<xmax; x++) {        // Now the < comparator (exclusive bound).
                                 /*
                                  * At this point, we can have values in all bands of one pixel of the source image.
@@ -996,9 +1075,8 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                                     final double v10 = xyTop   [i + BIDIMENSIONAL];
                                     final double v11 = xyBottom[i + BIDIMENSIONAL];
                                     final double v01 = xyBottom[i];
-                                    final double off = imageOffset[i & 1];  // Even indexes are x, odd indexes are y.
-                                    sourcePixelCorners[j++] = Math.min(Math.min(v00, v10), Math.min(v01, v11)) - off;
-                                    sourcePixelCorners[j++] = Math.max(Math.max(v00, v10), Math.max(v01, v11)) - off;
+                                    sourcePixelCorners[j++] = Math.min(Math.min(v00, v10), Math.min(v01, v11));
+                                    sourcePixelCorners[j++] = Math.max(Math.max(v00, v10), Math.max(v01, v11));
                                     i++;    // After we have done x, move to y.
                                 }
                                 final int lowerX = Math.max(0,      (int) (Math.floor(sourcePixelCorners[0])));
@@ -1011,7 +1089,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                                         final double weightY = Math.min(sourcePixelCorners[3], py + 1)
                                                              - Math.max(sourcePixelCorners[2], py);
                                         assert weightY > 0 && weightY <= 1: weightY;
-                                        final int chunkIndexBase = (py / CHUNK_SIZE) * chunksPerImageRow;
+                                        final int chunkIndexBase = (py / CHUNK_SIZE) * chunksPerRow;
                                         final int cellIndexBase  = (py % CHUNK_SIZE) * CHUNK_SIZE;
                                         for (int px=lowerX; px<upperX; px++) {
                                             final double weightX = Math.min(sourcePixelCorners[1], px + 1)
@@ -1056,7 +1134,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             final var parallelTasks = new ArrayList<Future<double[][]>>(3);
             if (parallel) {
                 for (int order = 1; order <= 3; order++) {
-                    parallelTasks.add(CommonExecutor.instance().submit(new SourceScanner(plans, order)));
+                    parallelTasks.add(CommonExecutor.instance().submit(new SourceScanner(plans, order, areaOfInterest)));
                 }
             }
             final double[][] data = call();
