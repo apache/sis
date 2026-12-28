@@ -78,9 +78,12 @@ import org.opengis.coverage.grid.SequenceType;
  * Since {@code ResampledImage} and {@code AggregatedImage} use {@link MathTransform} in opposite directions,
  * an exception thrown in one direction may be absent in the opposite direction.</p>
  *
- * <p>Contrary to {@link ComputedImage}, this image computes all tiles immediately when one tile is requested.
- * For very large images, {@link ResampledImage} is preferred because it defers computation on a tile-by-tile
- * basis instead of computing the whole image.</p>
+ * <h2>Memory consumption of aggregated images</h2>
+ * Contrary to {@link ComputedImage}, by default this image computes all tiles immediately as soon as one tile
+ * is requested. For very large images, {@link ResampledImage} is preferred because it defers computation on a
+ * tile-by-tile basis instead of computing the whole image early. If nevertheless {@code AggregatedImage} is
+ * used with large image, it is strongly recommended to invoke {@link #areaOfInterest(Rectangle)} with the
+ * pixel coordinates of a sub-region which will be read, in order to reduce the number of tiles to compute.
  *
  * @author  Martin Desruisseaux (Geomatys)
  * @version 1.8
@@ -202,23 +205,41 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
 
     /**
      * All tiles in a row-major fashion. The array elements are initially {@code null}.
-     * All tiles will be created together the first time that a tile is requested.
+     * Some tiles will be created together the first time that a tile is requested.
+     * For each tile at index <var>i</var>, the {@code computedTiles.get(i)} bit tells
+     * whether that tile has been computed. If a tile is marked as computed while the
+     * corresponding array element is still null, it means that the tile is empty.
      *
      * @see #getTile(int, int)
      */
     private final WritableRaster[] tiles;
 
     /**
-     * Whether the content of {@link #tiles} has been computed.
+     * For each element of the {@link #tiles} array,
+     * whether the corresponding tile (at the same index) has been computed.
+     *
+     * <p><b>Lock:</b> accesses to this field are synchronized on {@code this}.</p>
      */
-    private boolean computedTiles;
+    private final BitSet computedTiles;
+
+    /**
+     * Tiles which will be computed together the next time that a tile will be requested.
+     * A null value means that no tile region have been explicitly requested.
+     *
+     * <p><b>Lock:</b> accesses to this field are synchronized on {@link #tiles}.</p>
+     *
+     * @see #requestedTiles()
+     * @see #prefetch(Rectangle)
+     */
+    private BitSet requestedTiles;
 
     /**
      * Indexes of updated tiles for each source, or {@code null} if there are no change in the sources.
      * If the array is non-null, some elements may still be {@code null} if the source didn't changed.
      * Indexes are the same as {@link #sources}, i.e. {@code updatedSourceTiles[i]} lists which tiles
      * of {@code sources[i].source} need to be scanned again for updating this aggregated image.
-     * Accesses to this flag should be synchronized on the {@link #sources} lock.
+     *
+     * <p><b>Lock:</b> accesses to this field are synchronized on {@link #sources}.</p>
      *
      * @see #sourceTileChanged(RenderedImage, int, int)
      */
@@ -291,6 +312,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         numXTiles         = JDK18.ceilDiv(width,  sampleModel.getWidth());
         numYTiles         = JDK18.ceilDiv(height, sampleModel.getHeight());
         tiles             = new WritableRaster[Math.multiplyExact(numXTiles, numYTiles)];
+        computedTiles     = new BitSet(tiles.length);
         effectiveNumBands = Math.min(sampleModel.getNumBands(), ImageUtilities.getNumBands(template));
         if (effectiveNumBands >= Integer.MAX_VALUE / (CHUNK_SIZE * CHUNK_SIZE * NUM_ACCUMULATORS)) {
             throw new RasterFormatException(Errors.format(Errors.Keys.IllegalPropertyValue_2, "numBands", effectiveNumBands));
@@ -448,19 +470,31 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         checkTileIndex("tileX", minTileX, numXTiles, tileX);
         checkTileIndex("tileY", minTileY, numYTiles, tileY);
         final int tileIndex = (tileY - minTileY) * numXTiles + (tileX - minTileX);
-        Raster tile = tiles[tileIndex];
         BitSet[] tileFilters;
         synchronized (sources) {
             tileFilters = updatedSourceTiles;
             updatedSourceTiles = null;
         }
-        if (tileFilters != null || !computedTiles) {
+        /*
+         * If the tile needs to be computed, pretend that the source has changed.
+         * Elements are initially null (meaning "no tile changed"), but non-null
+         * elements will be created by `findDirtyTiles(…)` when needed.
+         */
+        if (tileFilters == null && !computedTiles.get(tileIndex)) {
+            tileFilters = new BitSet[sources.length];
             registerSourceListeners();      // Does nothing if already registered.
-            BitSet dirtyTiles = null;
-            if (tileFilters != null) try {
-                dirtyTiles = findDirtyTiles(tileFilters);
+        }
+        if (tileFilters != null) {
+            final var dirtyTiles = requestedTiles();
+            dirtyTiles.set(tileIndex);
+            dirtyTiles.andNot(computedTiles);
+            try {
+                findDirtyTiles(dirtyTiles, tileFilters);
             } catch (TransformException e) {
-                tileFilters = null;   // Mean to recompute everything.
+                final int n = tiles.length;
+                dirtyTiles.set(0, n);       // Recompute everything.
+                computedTiles.clear();
+                allSourcesChanged(tileFilters);
                 Logging.unexpectedException(ImageUtilities.LOGGER, AggregatedImage.class, "getTile", e);
             }
             try {
@@ -473,9 +507,8 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                 e.initCause(Exceptions.unwrap(cause));
                 throw e;
             }
-            computedTiles = true;
-            tile = tiles[tileIndex];
         }
+        Raster tile = tiles[tileIndex];
         if (tile == null) {
             tile = emptyTiles.create(new Point(
                     ImageUtilities.tileToPixelX(this, tileX),
@@ -488,7 +521,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
      * Creates the tiles from the data computed by {@code SourceScanner}.
      * The data layout is described in {@link SourceScanner#call()}.
      *
-     * @param  data        row-major results of the aggregation of source images, separated in chunks.
+     * @param  data  row-major results of the aggregation of source images, separated in chunks.
      * @param  dirtyTiles  tiles in this image to recreate, or {@code null} for all tiles.
      */
     private void createTiles(final double[][] data, final BitSet dirtyTiles) {
@@ -537,6 +570,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                 }
             }
         }
+        computedTiles.or(dirtyTiles);   // Flag all requested tiles as computed.
         /*
          * Notify the listeners only after all chunks have been written, because the same tile may be
          * overlapped by many chunks. Notifying after each chunk would report the same tile many times.
@@ -656,7 +690,6 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         /**
          * The row-major indexes of the {@linkplain #source} tiles to scan.
          * The length of each row is {@link RenderedImage#getNumXTiles()}.
-         * If {@code null}, all tiles are scanned (no filtering).
          */
         private final BitSet tileFilter;
 
@@ -679,7 +712,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * This constructor computes the coordinates of the tiles enumerated in {@code tileFilter}.
          *
          * @param  source      the image for which to plan how to dispatch the computation on its tiles.
-         * @param  tileFilter  row-major indexes of the tiles to scan, or {@code null} for all tiles.
+         * @param  tileFilter  row-major indexes of the tiles to scan.
          * @throws TransformException if an error occurred while computing tile coordinates in target space.
          */
         private Planner(final Source source, final BitSet tileFilter) throws TransformException {
@@ -691,9 +724,9 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             final int tileHeight  = image.getTileHeight();
             final double offsetX  = image.getTileGridXOffset() + (image.getMinTileX() + 0.5) * tileWidth;
             final double offsetY  = image.getTileGridYOffset() + (image.getMinTileY() + 0.5) * tileHeight;
-            numTiles = Math.multiplyExact(image.getNumYTiles(), srcNumTileX);
-            int i = (tileFilter != null ? tileFilter.cardinality() : numTiles) * BIDIMENSIONAL;
+            int i = tileFilter.cardinality() * BIDIMENSIONAL;
             tileCenters = new double[i];
+            numTiles = Math.multiplyExact(image.getNumYTiles(), srcNumTileX);
             int srcTileIndex = numTiles;    // We will iterate in reverse order (this is more convenient).
             while ((srcTileIndex = previousTile(srcTileIndex)) >= 0) {
                 tileCenters[--i] = offsetY + Math.multiplyFull(srcTileIndex / srcNumTileX, tileHeight);
@@ -713,11 +746,7 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * @return first (when searching backward) selected tile before {@code srcTileIndex}, or -1 if none.
          */
         private int previousTile(int srcTileIndex) {
-            srcTileIndex--;
-            if (tileFilter != null) {
-                srcTileIndex = tileFilter.previousSetBit(srcTileIndex);
-            }
-            return srcTileIndex;
+            return tileFilter.previousSetBit(srcTileIndex - 1);
         }
 
         /**
@@ -727,8 +756,8 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
          * Then, the box is divided in {@value #NUM_DIVS} segments along each axis.
          *
          * @param  sources      value of the {@link AggregatedImage#sources} field.
-         * @param  tileFilters  row-major indexes of tiles to scan in each image, or {@code null} for all.
-         *                      If non-null, {@code null} element means that the source should be skipped.
+         * @param  tileFilters  row-major indexes of tiles to scan in each image.
+         *         {@code null} element means that the source should be skipped.
          * @return tile coordinates in target space for each source image.
          * @throws TransformException if an error occurred while computing tile coordinates in target space.
          */
@@ -740,22 +769,20 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
             double xmax = Double.NEGATIVE_INFINITY;
             double ymax = Double.NEGATIVE_INFINITY;
             for (int k=0; k<sources.length; k++) {
-                BitSet tileFilter = null;
-                if (tileFilters != null) {
-                    tileFilter = tileFilters[k];
-                    if (tileFilter == null) continue;
+                final BitSet tileFilter = tileFilters[k];
+                if (tileFilter != null) {
+                    final var plan = new Planner(sources[k], tileFilter);
+                    final double[] tileCenters = plan.tileCenters;
+                    for (int i = 0; i < tileCenters.length;) {
+                        final double x = tileCenters[i++];
+                        final double y = tileCenters[i++];
+                        if (x < xmin) xmin = x;
+                        if (x > xmax) xmax = x;
+                        if (y < ymin) ymin = y;
+                        if (y > ymax) ymax = y;
+                    }
+                    plans[count++] = plan;
                 }
-                final var plan = new Planner(sources[k], tileFilter);
-                final double[] tileCenters = plan.tileCenters;
-                for (int i = 0; i < tileCenters.length;) {
-                    final double x = tileCenters[i++];
-                    final double y = tileCenters[i++];
-                    if (x < xmin) xmin = x;
-                    if (x > xmax) xmax = x;
-                    if (y < ymin) ymin = y;
-                    if (y > ymax) ymax = y;
-                }
-                plans[count++] = plan;
             }
             plans = ArraysExt.resize(plans, count);
             // Divise the bounding box as a QuadTree.
@@ -1076,41 +1103,56 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
         tileX -= source.getMinTileX();
         tileY -= source.getMinTileY();
         if ((tileX | tileY) >= 0) {     // Paranoiac check.
-            for (int imageIndex = 0; imageIndex < sources.length; imageIndex++) {
-                if (sources[imageIndex].source == source) {
-                    synchronized (sources) {
-                        BitSet[] sourcesToScan = updatedSourceTiles;
-                        if (sourcesToScan == null) {
-                            updatedSourceTiles = sourcesToScan = new BitSet[sources.length];
+            final int srcNumTileX = source.getNumXTiles();
+            if (tileX < srcNumTileX && tileY < source.getNumYTiles()) {
+                for (int imageIndex = 0; imageIndex < sources.length; imageIndex++) {
+                    if (sources[imageIndex].source == source) {
+                        synchronized (sources) {
+                            BitSet[] sourcesToScan = updatedSourceTiles;
+                            if (sourcesToScan == null) {
+                                updatedSourceTiles = sourcesToScan = new BitSet[sources.length];
+                            }
+                            BitSet tilesToScan = sourcesToScan[imageIndex];
+                            if (tilesToScan == null) {
+                                sourcesToScan[imageIndex] = tilesToScan = new BitSet();
+                            }
+                            tilesToScan.set(tileY * srcNumTileX + tileX);
                         }
-                        BitSet tilesToScan = sourcesToScan[imageIndex];
-                        if (tilesToScan == null) {
-                            sourcesToScan[imageIndex] = tilesToScan = new BitSet();
-                        }
-                        tilesToScan.set(tileY * source.getNumXTiles() + tileX);
-                        computedTiles = false;
+                        break;
                     }
-                    break;
                 }
             }
         }
     }
 
     /**
-     * Finds which tiles of this images need to be computed after the specified changes in source images.
+     * Marks all tile filters as if all tiles of all source images had changed.
+     * This is used as a conservative fallback when a smaller set of changes cannot be computed.
+     *
+     * @param  tileFilters  for each source image, the row-major indexes of the tiles to scan.
+     */
+    private void allSourcesChanged(final BitSet[] tileFilters) {
+        for (int i=0; i<tileFilters.length; i++) {
+            final RenderedImage source = sources[i].source;
+            final int n = Math.multiplyExact(source.getNumXTiles(), source.getNumYTiles());
+            BitSet tileFilter = tileFilters[i];
+            if (tileFilter == null) {
+                tileFilters[i] = tileFilter = new BitSet(n);
+            }
+            tileFilter.set(0, n);
+        }
+    }
+
+    /**
+     * Finds which tiles of this image need to be computed after the specified changes in source images.
+     * The given {@code dirtyTiles} set is updated in place, with additional bits set but no bit cleared.
      * In addition, updates the given {@code sourcesToScan} for scanning all sources overlapping the dirty tiles.
      *
-     * <p>Note: the dirty tiles will not necessarily have all their pixel overwritten with new values,
-     * because the tiles of source images are not necessarily aligned with the tiles of this images.
-     * This is okay because the pixel that were not overwritten are still valid is the source used
-     * for computing their values did not changed.</p>
-     *
+     * @param  dirtyTiles     row-major indexes of the dirty tiles in this image.
      * @param  sourcesToScan  for each source image, the row-major indexes of the tiles to scan. May be updated.
-     * @return row-major indexes of the dirty tiles in this image.
      * @throws TransformException if the bounds of a tile cannot be computed.
      */
-    private BitSet findDirtyTiles(final BitSet[] sourcesToScan) throws TransformException {
-        final var dirtyTiles = new BitSet();
+    private void findDirtyTiles(final BitSet dirtyTiles, final BitSet[] sourcesToScan) throws TransformException {
         final var oneTile = new Rectangle(1, 1);
         final var limit = new Rectangle(minTileX, minTileY, numXTiles, numYTiles);
         for (int imageIndex = 0; imageIndex < sourcesToScan.length; imageIndex++) {
@@ -1163,21 +1205,100 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
                 }
             }
         }
+    }
+
+    /**
+     * Sets the bits in {@code tiles} for all tiles in the given rectangle.
+     * The origin of the given rectangle is tiles first tile, not the minimum tile indices.
+     *
+     * @param tiles     the bit set where to set some bits in a row-major fashion.
+     * @param bounds    bounds of the bits to set, in units of tile indices.
+     * @param scanline  the row length.
+     */
+    private static void setInRect(final BitSet tiles, final Rectangle bounds, final int scanline) {
+        if (!bounds.isEmpty()) {
+            for (int y = bounds.y + bounds.height; --y >= bounds.y;) {
+                final int base = y * scanline + bounds.x;
+                tiles.set(base, base + bounds.width);
+            }
+        }
+    }
+
+    /**
+     * Notifies this image that tiles will be requested soon in the given region.
+     * If a call to {@link #getTile(int, int)} needs to compute tiles, all tiles in
+     * regions specified by calls to {@code prefetch(…)} will be computed together.
+     *
+     * @param  tiles  indices of the tiles which will be prefetched.
+     * @return handler on which to invoke {@code dispose()} after the prefetch operation
+     *         completed (successfully or not), or {@code null} if none.
+     *
+     * @see ImageProcessor#prefetch(RenderedImage, Rectangle)
+     * @see #areaOfInterest(Rectangle)
+     */
+    @Override
+    final Disposable prefetch(Rectangle tiles) {
+        tiles = tiles.intersection(new Rectangle(minTileX, minTileY, numXTiles, numYTiles));
+        tiles.x -= minTileX;
+        tiles.y -= minTileY;
+        synchronized (this.tiles) {
+            if (requestedTiles == null) {
+                requestedTiles = new BitSet();
+            }
+            setInRect(requestedTiles, tiles, numXTiles);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the row-major indices of tiles requested by user.
+     * This is the union of tiles requested by calls to {@link #prefetch(Rectangle)}.
+     * If the {@code prefetch(…)} method has not been invoked, assumes that all tiles are requested.
+     * The returned set can be modified by the caller (and actually should be modified for including
+     * tiles to recompute because of changes in sources and for excluding the {@link #computedTiles}).
+     * The previous set of requested tiles recorded in this {@code AggregatedImage} is cleared.
+     *
+     * @return tiles requested by users, or all tiles if no explicit request has been done.
+     */
+    private BitSet requestedTiles() {
+        BitSet dirtyTiles;
+        synchronized (this.tiles) {
+            dirtyTiles = requestedTiles;
+            requestedTiles = null;
+        }
+        if (dirtyTiles == null) {
+            final int n = tiles.length;
+            dirtyTiles = new BitSet(n);
+            dirtyTiles.set(0, n);   // Assume that all tiles are requested.
+        }
         return dirtyTiles;
     }
 
     /**
-     * Sets the bits in {@code dirtyTiles} for all tiles in the given rectangle.
+     * Notifies this image that tiles will be requested inside the given region.
+     * Invoking this method is optional. If this method is not invoked, the first
+     * call to {@link #getTile(int, int)} will cause the calculation of all tiles.
+     * If this method is invoked, the next call to {@link #getTile(int, int)} will
+     * compute only the tiles that intersect the given region, at the cost of wasted
+     * computation if a tile outside this region is requested later.
      *
-     * @param dirtyTiles  the bit set where to set some bits in a row-major fashion.
-     * @param bounds      bounds of the bits to set.
-     * @param scanline    the row length.
+     * <p>This method can be invoked many times for specifying many regions.
+     * Overlapping regions are okay. Out-of-bounds or empty regions are ignored.
+     * The specified regions are discarded after the tiles have been computed.
+     * Therefore, it is recommended to always invoke this method before any
+     * sequence of {@link #getTile(int, int)} calls if the region is known.</p>
+     *
+     * <p>An alternative to this method is to invoke
+     * {@link ImageProcessor#prefetch(RenderedImage, Rectangle)}.
+     * The results are similar, except that this method only records a hint
+     * while {@code prefetch(…)} forces immediate computation.</p>
+     *
+     * @param  region  pixel coordinates of the region of interest.
+     *
+     * @see ImageProcessor#prefetch(RenderedImage, Rectangle)
      */
-    private static void setInRect(final BitSet dirtyTiles, final Rectangle bounds, final int scanline) {
-        for (int y = bounds.y + bounds.height; --y >= bounds.y;) {
-            final int base = y * scanline + bounds.x;
-            dirtyTiles.set(base, base + bounds.width);
-        }
+    public void areaOfInterest(final Rectangle region) {
+        prefetch(ImageUtilities.pixelsToTiles(this, region));
     }
 
     /**
@@ -1190,7 +1311,8 @@ public class AggregatedImage extends MonolithicImage implements Disposable {
     public synchronized void dispose() {
         Arrays.fill(tiles, null);
         updatedSourceTiles = null;
-        computedTiles = false;
+        requestedTiles = null;
+        computedTiles.clear();
         unregisterSourceListeners();
     }
 }

@@ -1422,7 +1422,8 @@ public class ImageProcessor implements Cloneable {
      *
      * <p>Contrary to {@code interpolate(…)} , this operation computes all tiles immediately when one tile is requested.
      * For very large images, {@link #interpolate(RenderedImage, Rectangle, MathTransform) interpolate(…)} is preferred
-     * because it defers computation on a tile-by-tile basis instead of computing the whole image.</p>
+     * because it defers computation on a tile-by-tile basis instead of computing the whole image.
+     * See {@link AggregatedImage} for more information.</p>
      *
      * <p>This operation uses the following properties in addition to method parameters:</p>
      * <ul>
