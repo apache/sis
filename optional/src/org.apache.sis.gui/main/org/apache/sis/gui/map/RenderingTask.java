@@ -46,9 +46,17 @@ abstract class RenderingTask<V> extends Task<V> {
     }
 
     /**
+     * Returns the renderer used by this task. This is a way to get information such as the
+     * {@linkplain MapCanvas.Renderer#objectiveToDisplay objective to display} transform.
+     *
+     * @return the renderer (never {@code null}).
+     */
+    abstract MapCanvas.Renderer renderer();
+
+    /**
      * Takes a copy of the given transform. This method may use an implementation simpler than {@link Affine},
-     * such as {@link Translate}, because the transform stored by this method may become part of the transform
-     * chain of graphics such as {@link MapCanvas.StaticGraphics}.
+     * such as {@link Translate}, because pans are very frequent operations and simpler transforms are cheaper
+     * to apply (for example on the cursor position) and to invert.
      *
      * @param  transform  value of {@link MapCanvas#transform}.
      */

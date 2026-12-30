@@ -212,27 +212,53 @@ public abstract class MapCanvasAWT extends MapCanvas {
      * {@link #commit(MapCanvas)} method.
      *
      * @author  Martin Desruisseaux (Geomatys)
-     * @version 1.1
+     * @version 1.8
      * @since SIS 1.1
      */
     protected abstract static class Renderer extends MapCanvas.Renderer {
         /**
          * Values of the {@link MapCanvasAWT#imageMargin} property at construction time.
-         * Those values are initialized by {@link #isValid(Insets, BufferedImage)}.
          */
-        private int left, top;
+        private final int left, top;
 
         /**
          * Image width and height, taking in account the margins.
-         * Those values are initialized by {@link #isValid(Insets, BufferedImage)}.
          */
-        private int width, height;
+        private final int width, height;
 
         /**
-         * Creates a new renderer. The {@linkplain #getWidth() width} and {@linkplain #getHeight() height}
-         * are initially zero; they will get a non-zero values before {@link #paint(Graphics2D)} is invoked.
+         * Creates a new renderer.
+         *
+         * @param  canvas  the enclosing canvas.
+         * @since SIS 1.8
          */
-        protected Renderer() {
+        protected Renderer(final MapCanvasAWT canvas) {
+            super(canvas);
+            Insets margin = canvas.imageMargin.get();
+            if (margin == null) {
+                margin = Insets.EMPTY;
+            }
+            final int right, bottom;
+            top    = clamp(margin.getTop());
+            right  = clamp(margin.getRight());
+            bottom = clamp(margin.getBottom());
+            left   = clamp(margin.getLeft());
+            width  = Math.addExact(super.getWidth(), left + right);
+            height = Math.addExact(super.getHeight(), top + bottom);
+        }
+
+        /**
+         * Creates a new renderer with a copy of the state of the given renderer.
+         *
+         * @param  other  the renderer to copy.
+         * @since SIS 1.8
+         */
+        protected Renderer(final Renderer other) {
+            super(other);
+            top    = other.top;
+            left   = other.left;
+            width  = other.width;
+            height = other.height;
         }
 
         /**
@@ -244,23 +270,10 @@ public abstract class MapCanvasAWT extends MapCanvas {
 
         /**
          * Returns whether the given buffer is non-null and has the expected size.
-         * This verification shall be done only after {@link #initialize(Pane)} has been invoked.
          *
-         * @param  margin  value of {@link #imageMargin}.
          * @param  buffer  value of {@link #buffer}.
          */
-        private boolean isValid(final Insets margin, final BufferedImage buffer) {
-            width  = getWidth();
-            height = getHeight();
-            if (margin != null) {
-                final int right, bottom;
-                top    = clamp(margin.getTop());
-                right  = clamp(margin.getRight());
-                bottom = clamp(margin.getBottom());
-                left   = clamp(margin.getLeft());
-                width  = Math.addExact(width, left + right);
-                height = Math.addExact(height, top + bottom);
-            }
+        private boolean isValid(final BufferedImage buffer) {
             return (buffer != null)
                     && buffer.getWidth()  == width
                     && buffer.getHeight() == height;
@@ -357,7 +370,7 @@ public abstract class MapCanvasAWT extends MapCanvas {
     final RenderingTask<?> createWorker(final MapCanvas.Renderer mc) {
         assert Platform.isFxApplicationThread();
         final Renderer context = (Renderer) mc;
-        if (!context.isValid(imageMargin.get(), buffer)) {
+        if (!context.isValid(buffer)) {
             clearBuffer();
             return new Creator(context);
         } else {
@@ -400,6 +413,11 @@ public abstract class MapCanvasAWT extends MapCanvas {
          */
         Creator(final Renderer context) {
             renderer = context;
+        }
+
+        /** Returns the renderer used by this task. */
+        @Override MapCanvas.Renderer renderer() {
+            return renderer;
         }
 
         /**
@@ -498,6 +516,11 @@ public abstract class MapCanvasAWT extends MapCanvas {
             renderer       = context;
             previousBuffer = doubleBuffer;
             configuration  = bufferConfiguration;
+        }
+
+        /** Returns the renderer used by this task. */
+        @Override MapCanvas.Renderer renderer() {
+            return renderer;
         }
 
         /**

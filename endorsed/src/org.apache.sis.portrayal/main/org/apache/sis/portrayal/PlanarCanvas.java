@@ -55,8 +55,8 @@ public abstract class PlanarCanvas extends Canvas {
     /**
      * The conversion from {@linkplain #getObjectiveCRS() objective CRS} to the display coordinate system as a
      * Java2D affine transform. This transform will be modified in-place when user applies zoom, translation or
-     * rotation on the view area. Subclasses should generally not modify this affine transform directly; invoke
-     * one of the <code>transform<var>Foo</var>Coordinates(AffineTransform)</code> methods instead.
+     * rotation on the view area. Subclasses should generally not modify this affine transform directly.
+     * Invoke one of the <code>transform<var>Foo</var>Coordinates(AffineTransform)</code> methods instead.
      *
      * @see #getObjectiveToDisplay()
      * @see #transformObjectiveCoordinates(AffineTransform)
