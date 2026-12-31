@@ -30,6 +30,7 @@ import org.apache.sis.test.TestCase;
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
  */
+@SuppressWarnings("exports")
 public final class AffineTransforms2DTest extends TestCase {
     /**
      * Tolerance value for comparisons.

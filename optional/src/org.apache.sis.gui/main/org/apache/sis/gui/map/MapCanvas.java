@@ -62,7 +62,9 @@ import org.opengis.geometry.DirectPosition;
 import org.opengis.referencing.ReferenceSystem;
 import org.opengis.referencing.cs.AxisDirection;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
+import org.opengis.referencing.operation.MathTransform;
 import org.opengis.referencing.operation.TransformException;
+import org.apache.sis.referencing.CRS;
 import org.apache.sis.referencing.IdentifiedObjects;
 import org.apache.sis.referencing.operation.matrix.Matrices;
 import org.apache.sis.referencing.operation.matrix.MatrixSIS;
@@ -124,7 +126,7 @@ import org.opengis.geometry.MismatchedDimensionException;
  *   <tr><td>Ctrl + above</td> <td>Above actions as a smaller translation, zoom or rotation</td></tr>
  * </table>
  *
- * <h2>Subclassing</h2>
+ * <h2>Rendering a map canvas</h2>
  * Implementations need to add at least one JavaFX node in the {@link #floatingPane} list of children.
  * Map rendering involves the following steps:
  *
@@ -138,7 +140,7 @@ import org.opengis.geometry.MismatchedDimensionException;
  * </ol>
  *
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.1
  */
 public abstract class MapCanvas extends PlanarCanvas {
@@ -182,7 +184,7 @@ public abstract class MapCanvas extends PlanarCanvas {
     private static final long WAIT_CURSOR_DELAY = (500 - REPAINT_DELAY) * NANOS_PER_MILLISECOND;
 
     /**
-     * The pane showing the map and any other JavaFX nodes to scale and translate together with the map.
+     * The pane showing the map and any other JavaFX nodes to be scaled and translated together with the map.
      * This pane is initially empty; subclasses should add nodes (canvas, images, shapes, texts, <i>etc.</i>)
      * into the {@link Pane#getChildren()} list.
      * All children must specify their coordinates in units relative to the pane (absolute layout).
@@ -264,6 +266,16 @@ public abstract class MapCanvas extends PlanarCanvas {
      * @see #runAfterRendering(Runnable)
      */
     private Runnable afterRendering;
+
+    /**
+     * Objective <abbr>CRS</abbr> and <i>objective <abbr>CRS</abbr> to display</i> transform
+     * used by the last rendering which has been completed. These information are the same as
+     * {@link #getObjectiveCRS()} and {@link #getObjectiveToDisplay()} only when there is no
+     * rendering in progress.
+     *
+     * @see #renderingInProgress
+     */
+    private Snapshot lastRenderingData;
 
     /**
      * Whether the size of this canvas changed.
@@ -467,7 +479,7 @@ public abstract class MapCanvas extends PlanarCanvas {
      * @since SIS 1.7
      */
     public StaticGraphics usingFixedTransform() {
-        return new StaticGraphics(this).unique();
+        return new StaticGraphics().unique();
     }
 
     /**
@@ -486,44 +498,37 @@ public abstract class MapCanvas extends PlanarCanvas {
      * may disappear at any time, for example after a change of objective <abbr>CRS</abbr>.</p>
      *
      * @author  Martin Desruisseaux (Geomatys)
-     * @version 1.7
+     * @version 1.8
      * @since SIS 1.7
      */
-    public static class StaticGraphics {
-        /**
-         * The parent where to add the nodes computed from a snapshot of this <i>objective to display</i> transform.
-         *
-         * @see MapCanvas#floatingPane
-         */
-        final Pane floatingPane;
-
+    public class StaticGraphics {
         /**
          * The <abbr>CRS</abbr> which is the source of the <i>objective to display</i> transform.
-         * This is the value of {@link #getObjectiveCRS()} at the time when this
-         * {@code StaticGraphics} instance has been obtained.
+         * The value is a snapshot of the {@linkplain MapCanvas#getObjectiveCRS() state of the enclosing canvas}
+         * at the time when this {@code StaticGraphics} instance has been obtained.
          * May be {@code null} if the snapshot was created before {@code Canvas} was initialized with data.
          *
-         * @see #getObjectiveCRS()
+         * @see MapCanvas#getObjectiveCRS()
          */
         public final CoordinateReferenceSystem objectiveCRS;
 
         /**
          * The (usually affine) conversion from objective <abbr>CRS</abbr> to display coordinate system.
-         * This is the value of {@link #getObjectiveToDisplay()} at the time when this {@code StaticGraphics}
-         * instance has been obtained. This is never {@code null}.
+         * The value is a snapshot of the {@linkplain MapCanvas#getObjectiveToDisplay() state of the enclosing canvas}
+         * at the time when this {@code StaticGraphics} instance has been obtained. This is never {@code null}.
          *
-         * @see #getObjectiveToDisplay()
+         * @see MapCanvas#getObjectiveToDisplay()
          */
         public final LinearTransform objectiveToDisplay;
 
         /**
          * The pane of evanescent nodes with coordinates computed from this snapshot.
-         * This is created when first needed.
+         * Created by {@link #getChildren()} when first needed.
          */
         private EvanescentPane pane;
 
         /**
-         * Creates a snapshot of the <i>objective to display</i> transform from the given canvas.
+         * Creates a snapshot of the <i>objective to display</i> transform from the enclosing canvas.
          * This constructor is made available for {@code MapCanvas} subclasses wanting to override
          * their {@link #usingFixedTransform()} method. This constructor should be used in a code
          * equivalent to the following snippet:
@@ -531,18 +536,24 @@ public abstract class MapCanvas extends PlanarCanvas {
          * {@snippet lang="java" :
          *     @Override
          *     public StaticGraphics usingFixedTransform() {
-         *         return new MySubclass(this).unique();
+         *         return new MySubclass();
          *     }
          *     }
-         *
-         * @param  canvas  the enclosing canvas.
          *
          * @see #usingFixedTransform()
+         * @since SIS 1.8
          */
+        protected StaticGraphics() {
+            objectiveCRS       = getObjectiveCRS();
+            objectiveToDisplay = getObjectiveToDisplay();
+        }
+
+        /**
+         * @deprecated Replaced by the no-argument constructor.
+         */
+        @Deprecated(since = "1.8", forRemoval = true)
         protected StaticGraphics(final MapCanvas canvas) {
-            floatingPane       = canvas.floatingPane;
-            objectiveCRS       = canvas.getObjectiveCRS();
-            objectiveToDisplay = canvas.getObjectiveToDisplay();
+            this();
         }
 
         /**
@@ -552,7 +563,9 @@ public abstract class MapCanvas extends PlanarCanvas {
          * is returned and {@code this} should be discarded. Otherwise, this method returns {@code this}.
          *
          * @return a unique instance of this snapshot.
+         * @deprecated No replacement.
          */
+        @Deprecated(since = "1.8", forRemoval = true)   // Actually will become a private method.
         protected StaticGraphics unique() {
             final ObservableList<Node> siblings = floatingPane.getChildren();
             for (int i = siblings.size(); --i >= 0;) {
@@ -573,15 +586,65 @@ public abstract class MapCanvas extends PlanarCanvas {
          * Returns children to show with coordinates computed from the <i>objective to display</i> snapshot.
          * The shapes added in the children list should use an animation effect such as
          * {@link javafx.animation.FadeTransition} and be removed from the list after a few seconds.
-         * This method shall be invoked from the JavaFX thread.
+         * This method shall be invoked from the JavaFX thread (verified if assertions are enabled).
          *
          * @return children to show using the <i>objective to display</i> snapshot.
          */
         public ObservableList<Node> getChildren() {
+            assert Platform.isFxApplicationThread();
             if (pane == null) {
-                pane = EvanescentPane.create(this);
+                final StaticGraphics other = unique();
+                if ((pane = other.pane) == null) {
+                    other.pane = pane = EvanescentPane.create(this);
+                }
             }
             return pane.getChildren();
+        }
+
+        /**
+         * Invoked when the children list changed from empty to non-empty or conversely.
+         * It is important to remove the pane when the list of children become empty
+         * because many panes are created during users action (zoom or pan),
+         * and they will accumulate if we do not remove them.
+         *
+         * @param  empty  {@code true} if the children list became empty, {@code false} if it became non-empty.
+         */
+        final void emptinessChanged(final boolean empty) {
+            final ObservableList<Node> siblings = floatingPane.getChildren();
+            if (empty) {
+                siblings.remove(pane);
+            } else {
+                updateEvanescentPaneTransform(lastRenderingData);
+                siblings.add(pane);
+            }
+        }
+
+        /**
+         * Sets the transform of the evanescent pane for converting the coordinates of its children
+         * to the coordinates of {@link #floatingPane} children. The children of the evanescent pane
+         * have coordinates computed with the <i>objective to display</i> snapshot of this instance,
+         * while the {@link #floatingPane} children have coordinates computed with the transform of
+         * the last successful rendering.
+         *
+         * <p>Note: this method is invoked in a context where {@link #pane} cannot be null.</p>
+         */
+        @SuppressWarnings("UseSpecificCatch")
+        final void updateEvanescentPaneTransform(final Renderer renderer) {
+            assert Platform.isFxApplicationThread();
+            boolean visible = false;
+            if (renderer != null) try {
+                MathTransform oldToNew = objectiveToDisplay.inverse();
+                if (objectiveCRS != renderer.objectiveCRS) {   // Quick check for a very common case.
+                    var c = CRS.findOperation(objectiveCRS, renderer.objectiveCRS, getGeographicArea().orElse(null));
+                    oldToNew = MathTransforms.concatenate(oldToNew, c.getMathTransform());
+                }
+                oldToNew  = MathTransforms.concatenate(oldToNew, renderer.objectiveToDisplay);
+                var pivot = new DirectPosition2D(0.5*renderer.getWidth(), 0.5*renderer.getHeight());
+                visible   = pane.setTransform(MathTransforms.tangent(oldToNew, pivot).getMatrix());
+            } catch (Exception e) {
+                unexpectedException("renderingCompleted", e);
+            }
+            pane.setVisible(visible);
         }
     }
 
@@ -1126,7 +1189,7 @@ public abstract class MapCanvas extends PlanarCanvas {
      * This method must be invoked in the JavaFX thread. The visual is updated immediately by transforming
      * the current image, then a more accurate image is prepared in a background thread.
      *
-     * <h4>Transform events</h4>
+     * <h4>Transform events resulting from user interactions</h4>
      * This method sends immediately a {@link TransformChangeEvent}
      * with the {@value #OBJECTIVE_TO_DISPLAY_PROPERTY} property name
      * and {@link TransformChangeEvent.Reason#INTERIM Reason.INTERIM}.
@@ -1240,40 +1303,77 @@ public abstract class MapCanvas extends PlanarCanvas {
      *     That method shall take a snapshot of every information needed for performing the rendering
      *     in a background thread.</li>
      *   <li>{@link MapCanvas} invokes {@link #render()} in a background thread. That method creates or
-     *     updates the nodes to show in the canvas but without reading or writing any canvas property;
-     *     that method should use only the snapshot taken in step 1.</li>
+     *     updates the nodes to show in the canvas but without reading or writing any canvas property.
+     *     That method should use only the snapshot taken in step 1.</li>
      *   <li>{@link MapCanvas} invokes {@link #commit(MapCanvas)} in the JavaFX thread. The nodes prepared
      *     at step 2 can be transferred to {@link MapCanvas#floatingPane} in that method.</li>
      * </ol>
      *
      * @author  Martin Desruisseaux (Geomatys)
-     * @version 1.4
+     * @version 1.8
      * @since SIS 1.1
      */
     protected abstract static class Renderer {
         /**
-         * The canvas size.
+         * The canvas size in pixels.
          */
-        private int width, height;
+        private final int width, height;
 
         /**
-         * Creates a new renderer. The {@linkplain #getWidth() width} and {@linkplain #getHeight() height}
-         * are initially zero; they will get a non-zero values before {@link #render()} is invoked.
+         * The <abbr>CRS</abbr> which is the source of the <i>objective to display</i> transform.
+         * The value is a snapshot of the {@linkplain MapCanvas#getObjectiveCRS() state of the enclosing canvas}
+         * at the time when this {@code Renderer} instance has been created.
+         * This is the coordinate reference system in which to reproject the data, in "real world" units.
+         *
+         * @see MapCanvas#getObjectiveCRS()
+         * @since SIS 1.8
          */
-        protected Renderer() {
+        protected final CoordinateReferenceSystem objectiveCRS;
+
+        /**
+         * The (usually affine) conversion from objective <abbr>CRS</abbr> to display coordinate system.
+         * The value is a snapshot of the {@linkplain MapCanvas#getObjectiveToDisplay() state of the enclosing canvas}
+         * at the time when this {@code Renderer} instance has been created.
+         * This is a conversion from "real world" units to pixel units
+         * and depends on the zoom and translation events that happened before rendering.
+         *
+         * @see MapCanvas#getObjectiveToDisplay()
+         * @since SIS 1.8
+         */
+        protected final LinearTransform objectiveToDisplay;
+
+        /**
+         * Creates a new renderer.
+         *
+         * <p><b>Design note:</b>
+         * conceptually, this {@code Renderer} inner class could be non-static in order to access data
+         * of the enclosing {@link MapCanvas}. But the canvas is specified in the constructor instead
+         * because {@code Renderer} needs a <em>snapshot</em> of the canvas state at construction time.
+         * Keeping {@code Renderer} static avoids the risk of accidental uses of {@link MapCanvas} data
+         * that have changed since {@code Renderer} construction.</p>
+         *
+         * @param  canvas  the enclosing canvas.
+         * @since SIS 1.8
+         */
+        protected Renderer(final MapCanvas canvas) {
+            final Pane view = canvas.floatingPane;
+            width  = Numerics.clamp(Math.round(view.getWidth()));
+            height = Numerics.clamp(Math.round(view.getHeight()));
+            objectiveCRS       = canvas.getObjectiveCRS();
+            objectiveToDisplay = canvas.getObjectiveToDisplay();
         }
 
         /**
-         * Sets the width and height to the size of the given view,
-         * then returns {@code true} if the view is non-empty.
+         * Creates a new renderer with a copy of the state of the given renderer.
          *
-         * <p>This method is invoked after {@link #createRenderer()}
-         * and before {@link #createWorker(Renderer)}.</p>
+         * @param  other  the renderer to copy.
+         * @since SIS 1.8
          */
-        private boolean initialize(final Pane view) {
-            width  = Numerics.clamp(Math.round(view.getWidth()));
-            height = Numerics.clamp(Math.round(view.getHeight()));
-            return width > 0 && height > 0;
+        protected Renderer(final Renderer other) {
+            width  = other.width;
+            height = other.height;
+            objectiveCRS = other.objectiveCRS;
+            objectiveToDisplay = other.objectiveToDisplay;
         }
 
         /**
@@ -1296,7 +1396,7 @@ public abstract class MapCanvas extends PlanarCanvas {
 
         /**
          * Invoked in a background thread for rendering the map. This method should not access any
-         * {@link MapCanvas} property; if some canvas properties are needed, they should have been
+         * {@link MapCanvas} property. If some canvas properties are needed, they should have been
          * copied at construction time.
          *
          * @throws Exception if an error occurred while preparing data or rendering them.
@@ -1480,7 +1580,7 @@ public abstract class MapCanvas extends PlanarCanvas {
          */
         renderedContentStamp = contentChangeCount;
         final Renderer context = createRenderer();
-        if (context != null && context.initialize(floatingPane)) {
+        if (context != null && context.getWidth() > 0 && context.getHeight() > 0) {
             final RenderingTask<?> worker = createWorker(context);
             assert renderingInProgress == null : renderingInProgress;
             worker.setChangeInProgress(transform);
@@ -1510,6 +1610,11 @@ public abstract class MapCanvas extends PlanarCanvas {
      */
     RenderingTask<?> createWorker(final Renderer renderer) {
         return new RenderingTask<Void>() {
+            /** Returns the renderer. */
+            @Override MapCanvas.Renderer renderer() {
+                return renderer;
+            }
+
             /** Invoked in background thread. */
             @Override protected Void call() throws Exception {
                 renderer.render();
@@ -1576,9 +1681,14 @@ public abstract class MapCanvas extends PlanarCanvas {
         final Point2D p = changeInProgress.transform(xPanStart, yPanStart);
         xPanStart = p.getX();
         yPanStart = p.getY();
+        /*
+         * The `floatingPane` children are now in the coordinates of the new rendering.
+         * Update the transforms of the evanescent panes accordingly.
+         */
+        lastRenderingData = new Snapshot(task.renderer());
         for (final Node child : floatingPane.getChildren()) {
-            if (child instanceof EvanescentPane) {
-                child.getTransforms().addFirst(changeInProgress);
+            if (child instanceof EvanescentPane pane) {
+                pane.owner.updateEvanescentPaneTransform(lastRenderingData);
             }
         }
         try {
@@ -1616,6 +1726,24 @@ public abstract class MapCanvas extends PlanarCanvas {
             // `runAfterRendering(…)` is the documented method providing this feature.
             Logging.recoverableException(LOGGER, MapCanvas.class, "runAfterRendering", e);
         }
+    }
+
+    /**
+     * A snapshot of rendering data. Used for keeping a snapshot of the objective <abbr>CRS</abbr>
+     * and the <i>objective <abbr>CRS</abbr> to display</i> transform. A small private class is used
+     * for avoiding to retain user's resources.
+     *
+     * @see #lastRenderingData
+     */
+    private static final class Snapshot extends Renderer {
+        /** Takes a snapshot of the data of the given renderer. */
+        Snapshot(Renderer other) {super(other);}
+
+        /** No operation (never invoked). */
+        @Override protected void render() {}
+
+        /** No rendering is done by this class (never invoked). */
+        @Override protected boolean commit(MapCanvas canvas) {return false;}
     }
 
     /**
@@ -1891,6 +2019,7 @@ public abstract class MapCanvas extends PlanarCanvas {
         invalidObjectiveToDisplay = true;
         objectiveBounds = null;
         initialState = null;
+        lastRenderingData = null;
         clearError();
         isDragging = false;
         isNavigationDisabled = false;

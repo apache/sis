@@ -155,10 +155,10 @@ public final class Matrices {
      */
     public static MatrixSIS createZero(final int numRow, final int numCol) {
         if (numRow == numCol) switch (numRow) {
-            case 1:  return new Matrix1(false);
-            case 2:  return new Matrix2(false);
-            case 3:  return new Matrix3(false);
-            case 4:  return new Matrix4(false);
+            case 1:  return new Matrix1((double[]) null);
+            case 2:  return new Matrix2((double[]) null);
+            case 3:  return new Matrix3((double[]) null);
+            case 4:  return new Matrix4((double[]) null);
             default: return new GeneralMatrix(numRow, numCol, false);
         }
         return new NonSquareMatrix(numRow, numCol, false);
@@ -173,14 +173,50 @@ public final class Matrices {
     }
 
     /**
-     * Creates a matrix of size {@code numRow} × {@code numCol} initialized to the given elements.
-     * The elements array size must be equal to {@code numRow*numCol}. Column indices vary fastest.
+     * Creates a matrix of the given size for an affine transform initialized to the given elements.
+     * The elements array size must be equal to {@code size * (size-1)} with the last row implicitly
+     * set to [0 0 … 1]. Column indices vary fastest.
      *
-     * <h4>Implementation types</h4>
-     * For {@code numRow} == {@code numCol} with a value between
+     * <p>For {@code size} value between
      * {@value org.apache.sis.referencing.operation.matrix.Matrix1#SIZE} and
      * {@value org.apache.sis.referencing.operation.matrix.Matrix4#SIZE} inclusive, the matrix
-     * is guaranteed to be an instance of one of {@link Matrix1} … {@link Matrix4} subtypes.
+     * is guaranteed to be an instance of one of {@link Matrix1} … {@link Matrix4} subtypes.</p>
+     *
+     * @param  size      number of rows and columns.
+     * @param  elements  the matrix elements in a row-major array, last row omitted. Column indices vary fastest.
+     * @return a matrix initialized to the given elements.
+     *
+     * @since SIS 1.8
+     */
+    public static MatrixSIS createAffine(final int size, final double[] elements) {
+        ArgumentChecks.ensureStrictlyPositive("size", size);
+        MatrixSIS.ensureLengthMatch(size * (size-1), elements);
+        switch (size) {
+            case 1:  return new Matrix1(elements);
+            case 2:  return new Matrix2(elements);
+            case 3:  return new Matrix3(elements);
+            case 4:  return new Matrix4(elements);
+        }
+        final var matrix = new GeneralMatrix(size, size, false);
+        final int last = size - 1;
+        for (int k=0,j=0; j<last; j++) {
+            for (int i=0; i<size; i++) {
+                matrix.setElement(j, i, elements[k++]);
+            }
+        }
+        matrix.setElement(last, last, 1);
+        return matrix;
+    }
+
+    /**
+     * Creates a matrix of size {@code numRow} × {@code numCol} initialized to the given elements.
+     * The elements array size must be equal to {@code numRow * numCol}.
+     * Column indices vary fastest.
+     *
+     * <p>For {@code numRow} == {@code numCol} with a value between
+     * {@value org.apache.sis.referencing.operation.matrix.Matrix1#SIZE} and
+     * {@value org.apache.sis.referencing.operation.matrix.Matrix4#SIZE} inclusive, the matrix
+     * is guaranteed to be an instance of one of {@link Matrix1} … {@link Matrix4} subtypes.</p>
      *
      * @param  numRow    number of rows.
      * @param  numCol    number of columns.
@@ -1042,7 +1078,7 @@ search:     while (freeColumn < numCol) {
         if (matrix == null) {
             return null;
         } else if (matrix instanceof MatrixSIS) {
-            return ((MatrixSIS) matrix).inverse();                  // Maybe the subclass override that method.
+            return ((MatrixSIS) matrix).inverse();  // Maybe the subclass override that method.
         }
         final int numRow = matrix.getNumRow();
         final int numCol = matrix.getNumCol();

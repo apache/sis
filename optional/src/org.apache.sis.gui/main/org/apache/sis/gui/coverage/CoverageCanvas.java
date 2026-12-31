@@ -53,7 +53,6 @@ import org.opengis.util.FactoryException;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.referencing.crs.CoordinateReferenceSystem;
 import org.apache.sis.referencing.operation.transform.MathTransforms;
-import org.apache.sis.referencing.operation.transform.LinearTransform;
 import org.apache.sis.referencing.operation.matrix.AffineTransforms2D;
 import org.apache.sis.coverage.SampleDimension;
 import org.apache.sis.coverage.SubspaceNotSpecifiedException;
@@ -1021,20 +1020,6 @@ public class CoverageCanvas extends MapCanvasAWT {
         private final StyledRenderingData data;
 
         /**
-         * Value of {@link CoverageCanvas#getObjectiveCRS()} at the time this worker has been initialized.
-         * This the coordinate reference system in which to reproject the data, in "real world" units.
-         */
-        private final CoordinateReferenceSystem objectiveCRS;
-
-        /**
-         * Value of {@link CoverageCanvas#getObjectiveToDisplay()} at the time this worker has been initialized.
-         * This is the conversion from {@link #objectiveCRS} to the canvas display <abbr>CRS</abbr>.
-         * Can be thought as a conversion from "real world" units to pixel units
-         * and depends on the zoom and translation events that happened before rendering.
-         */
-        private final LinearTransform objectiveToDisplay;
-
-        /**
          * Value of {@link CoverageCanvas#getDisplayBounds()} at the time this worker has been initialized,
          * expanded by {@link CoverageCanvas#imageMargin}. This is the size and location of the display device
          * in pixel units, plus the margin. This value is usually constant when the widget is not resized.
@@ -1100,12 +1085,11 @@ public class CoverageCanvas extends MapCanvasAWT {
          * Creates a new renderer. Shall be invoked in JavaFX thread.
          */
         Worker(final CoverageCanvas canvas) {
+            super(canvas);
             resource           = canvas.getResource();
             coverage           = canvas.getCoverage();
             data               = canvas.data.clone();
             sliceExtent        = canvas.getSliceExtent();
-            objectiveCRS       = canvas.getObjectiveCRS();
-            objectiveToDisplay = canvas.getObjectiveToDisplay();
             displayBounds      = canvas.getDisplayBounds();
             objectivePOI       = canvas.getPointOfInterest(true);
             recoloredImage     = canvas.derivedImages.get(data.selectedDerivative);

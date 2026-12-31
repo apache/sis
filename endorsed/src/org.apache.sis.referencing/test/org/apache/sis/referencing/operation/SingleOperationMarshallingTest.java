@@ -258,8 +258,7 @@ public final class SingleOperationMarshallingTest extends TestCase.WithLogs {
 
         assertMatrixEquals(
                 new Matrix3(1, 0, 0,
-                            0, 1, 2.33722917,
-                            0, 0, 1),
+                            0, 1, 2.33722917),
                 c.getMathTransform(),
                 "mathTransform.matrix");
         /*

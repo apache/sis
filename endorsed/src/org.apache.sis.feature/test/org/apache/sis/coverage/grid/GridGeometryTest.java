@@ -158,12 +158,11 @@ public final class GridGeometryTest extends TestCase {
         assertEquals(4, trCenter.getSourceDimensions(), "gridToCRS.sourceDimensions");
         assertEquals(4, trCenter.getTargetDimensions(), "gridToCRS.targetDimensions");
         assertMatrixEquals(
-                Matrices.create(5, 5, new double[] {
+                Matrices.createAffine(5, new double[] {
                         1, 0, 0, 0, 0.5,
                         0, 1, 0, 0, 0.5,
                         0, 0, 1, 0, 0.5,
-                        0, 0, 0, 1, 0.5,
-                        0, 0, 0, 0, 1}),
+                        0, 0, 0, 1, 0.5}),
                 trCenter,
                 "gridToCRS");
         /*
@@ -208,8 +207,7 @@ public final class GridGeometryTest extends TestCase {
         assertEquals(3, trCorner.getTargetDimensions(), "gridToCRS.targetDimensions");
         assertMatrixEquals(new Matrix4(1, 0, 0, -0.5,
                                        0, 1, 0, -0.5,
-                                       0, 0, 1, -0.5,
-                                       0, 0, 0,  1), trCorner, "gridToCRS");
+                                       0, 0, 1, -0.5), trCorner, "gridToCRS");
         /*
          * Verify the envelope, which should have been computed using the math transform shifted by 0.5.
          */
@@ -246,8 +244,7 @@ public final class GridGeometryTest extends TestCase {
         assertSame(extent, grid.getExtent());
         assertGridToCornerEquals(new Matrix4(2, 0, 0, 5,
                                              0, 1, 0, 7,     // Combination of above scales (diagonal) and translation (last column).
-                                             0, 0, 3, 8,
-                                             0, 0, 0, 1), grid);
+                                             0, 0, 3, 8), grid);
         /*
          * Verify other computed properties.
          */
@@ -338,8 +335,7 @@ public final class GridGeometryTest extends TestCase {
         final var extent    = new GridExtent(null, low, high, true);
         final var gridToCRS = MathTransforms.linear(new Matrix3(
                 1, 0, 0.5,
-                0, 1, 0.5,
-                0, 0, 1));
+                0, 1, 0.5));
 
         final var grid = new GridGeometry(extent, PixelInCell.CELL_CENTER, gridToCRS, null);
         assertTrue(grid.getGridToCRS(PixelInCell.CELL_CORNER).isIdentity(), "gridToCRS.isIdentity");
@@ -362,8 +358,7 @@ public final class GridGeometryTest extends TestCase {
                 new long[] {100, 200, 3, 9}, false);
         final MathTransform horizontal = MathTransforms.linear(new Matrix3(
                 0.5, 0,    12,
-                0,   0.25, -2,
-                0,   0,     1));
+                0,   0.25, -2));
         final MathTransform vertical  = MathTransforms.interpolate(null, new double[] {1, 2, 4, 10});
         final MathTransform temporal  = MathTransforms.linear(3600, 60);
         final MathTransform gridToCRS = MathTransforms.compound(horizontal, vertical, temporal);
@@ -386,8 +381,7 @@ public final class GridGeometryTest extends TestCase {
         envelope.setRange(1,   4.997,  15.003);
         final MathTransform gridToCRS = MathTransforms.linear(new Matrix3(
             0,   0.5, -90,
-            0.5, 0,  -180,
-            0,   0,     1));
+            0.5, 0,  -180));
 
         final var grid = new GridGeometry(PixelInCell.CELL_CORNER, gridToCRS, envelope, GridRoundingMode.NEAREST);
         assertExtentEquals(
@@ -397,8 +391,7 @@ public final class GridGeometryTest extends TestCase {
                 new double[] {-70,  5},
                 new double[] {+80, 15}), grid.getEnvelope());
         assertGridToCenterEquals(new Matrix3(0,   0.5, -89.75,
-                                             0.5, 0,  -179.75,
-                                             0,   0,     1), grid);
+                                             0.5, 0,  -179.75), grid);
         /*
          * Verify other computed properties.
          */
@@ -433,8 +426,7 @@ public final class GridGeometryTest extends TestCase {
          */
         var grid = new GridGeometry(extent, aoi, GridOrientation.HOMOTHETY);
         assertGridToCornerEquals(new Matrix3(0.5,  0,   50,
-                                             0,    2,   40,
-                                             0,    0,    1), grid);
+                                             0,    2,   40), grid);
 
         // Verify other computed properties.
         assertArrayEquals(new double[] {50, 40}, grid.getOrigin(), "origin");
@@ -448,8 +440,7 @@ public final class GridGeometryTest extends TestCase {
          */
         grid = new GridGeometry(extent, aoi, GridOrientation.REFLECTION_Y);
         assertGridToCornerEquals(new Matrix3(0.5,  0,   50,
-                                             0,   -2,   20,
-                                             0,    0,    1), grid);
+                                             0,   -2,   20), grid);
 
         // Verify other computed properties.
         assertArrayEquals(new double[] {50, 20}, grid.getOrigin(), "origin");
@@ -488,8 +479,7 @@ public final class GridGeometryTest extends TestCase {
          */
         var grid = new GridGeometry(extent, aoi, GridOrientation.DISPLAY);
         assertGridToCornerEquals(new Matrix3(0,  0.5,   50,
-                                            -2,    0,   20,
-                                             0,    0,    1), grid);
+                                            -2,    0,   20), grid);
 
         // Verify other computed properties.
         assertArrayEquals(new double[] {50, 20}, grid.getOrigin(), "origin");
@@ -503,8 +493,7 @@ public final class GridGeometryTest extends TestCase {
          */
         grid = new GridGeometry(extent, aoi, GridOrientation.DISPLAY.canReorderGridAxis(true));
         assertGridToCornerEquals(new Matrix3(0.5,  0,   50,
-                                             0,   -2,   20,
-                                             0,    0,    1), grid);
+                                             0,   -2,   20), grid);
 
         assertExtentEquals(
                 new long[] {-20, -25},
@@ -561,8 +550,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                     0.25, 0,    -2,
-                    0,   -0.25, -3,
-                    0,    0,     1)),
+                    0,   -0.25, -3)),
                 HardCodedCRS.WGS84);
 
         // When the CRS is the same, envelope should be the same.
@@ -600,8 +588,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.linear(new Matrix4(
                     0.25, 0,    0, -2,
                     0,   -0.25, 0, -3,
-                    0,    0,    9, 11,
-                    0,    0,    0,  1)),
+                    0,    0,    9, 11)),
                 HardCodedCRS.WGS84_WITH_TIME);
 
         // When the CRS is the same, envelope should be the same.
@@ -645,8 +632,7 @@ public final class GridGeometryTest extends TestCase {
                     PixelInCell.CELL_CORNER,
                     MathTransforms.linear(new Matrix3(
                         0.25, 0,   -2,
-                        0,    sy,  -3,
-                        0,    0,    1)),
+                        0,    sy,  -3)),
                     HardCodedCRS.WGS84);
 
             final var constant = grid.getConstantCoordinates();
@@ -668,8 +654,7 @@ public final class GridGeometryTest extends TestCase {
             var extent = new GridExtent(null, new long[] {10,-8}, new long[] {100, 50}, false);
             var mat = new Matrix3(
                     1,  0, 10,
-                    0, -2, 50,
-                    0,  0,  1);
+                    0, -2, 50);
             MathTransform gridToCRS = MathTransforms.linear(mat);
             grid = new GridGeometry(extent, PixelInCell.CELL_CENTER, gridToCRS, HardCodedCRS.CARTESIAN_2D);
         }
@@ -681,8 +666,7 @@ public final class GridGeometryTest extends TestCase {
             var extent = new GridExtent(null, new long[] {40,-32}, new long[] {400, 200}, false);
             var mat = new Matrix3(
                     0.25,  0,  9.625,
-                    0,  -0.5, 50.750,
-                    0,     0,      1);
+                    0,  -0.5, 50.750);
             MathTransform gridToCRS = MathTransforms.linear(mat);
             expected = new GridGeometry(extent, PixelInCell.CELL_CENTER, gridToCRS, HardCodedCRS.CARTESIAN_2D);
         }
@@ -702,8 +686,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
                     1,   0,  -7,
-                    0,  -1,  50,
-                    0,   0,   1)),
+                    0,  -1,  50)),
                 HardCodedCRS.WGS84);
         /*
          * The "real world" envelope should be unchanged by grid translation.
@@ -733,8 +716,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                     2,  0,  10,
-                    0,  3,  20,
-                    0,  0,   1)),
+                    0,  3,  20)),
                 HardCodedCRS.WGS84);
 
         assertSame(grid, grid.relocate(new GridExtent(10, 10)));
@@ -760,8 +742,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER, MathTransforms.linear(new Matrix4(
                         0,   0.5, 0,  -90,
                         0.5, 0,   0, -180,
-                        0,   0,   2,    3,
-                        0,   0,   0,    1)), HardCodedCRS.GEOID_3D);
+                        0,   0,   2,    3)), HardCodedCRS.GEOID_3D);
         /*
          * Tests on the two first dimensions.
          */
@@ -772,8 +753,7 @@ public final class GridGeometryTest extends TestCase {
         assertArrayEquals(new double[] {-90, -180}, reduced.getOrigin(), "origin");
         assertArrayEquals(new double[] {0.5, 0.5}, reduced.getResolution(false), "resolution");
         assertGridToCornerEquals(new Matrix3(0, 0.5,  -90,
-                                             0.5, 0, -180,
-                                             0,   0,    1), reduced);
+                                             0.5, 0, -180), reduced);
         final var resolution = new DefaultResolution();
         final var verticalRs = new DefaultResolution();
         resolution.setAngularDistance(Quantities.create(0.5, Units.DEGREE));
@@ -789,7 +769,7 @@ public final class GridGeometryTest extends TestCase {
         assertSame(HardCodedCRS.GRAVITY_RELATED_HEIGHT, reduced.getReferenceSystem(), "CRS");
         assertArrayEquals(new double[] {3}, reduced.getOrigin(), "origin");
         assertArrayEquals(new double[] {2}, reduced.getResolution(false), "resolution");
-        assertGridToCornerEquals(new Matrix2(2, 3, 0, 1), reduced);
+        assertGridToCornerEquals(new Matrix2(2, 3), reduced);
         /*
          * Verify other computed properties.
          */
@@ -811,8 +791,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER, MathTransforms.linear(new Matrix4(
                         0,   0.5, 0,  -90,
                         0.5, 0,   0, -180,
-                        0,   0,   0,    3,   // All scale coefficients set to 0.
-                        0,   0,   0,    1)), HardCodedCRS.GEOID_3D);
+                        0,   0,   0,    3)), HardCodedCRS.GEOID_3D);    // All scale coefficients set to 0.
 
         final GridGeometry reduced = grid.selectDimensions(0, 1);
         /*
@@ -821,9 +800,7 @@ public final class GridGeometryTest extends TestCase {
          * line. The role of the `GridGeometry.findTargetDimensions(int[])` is to filter that line.
          */
         assertGridToCornerEquals(new Matrix3(0,   0.5, -90,
-                                             0.5, 0,  -180,
-                                          // 0,   0,     3,  // All scale coefficients set to 0.
-                                             0,   0,     1), reduced);
+                                             0.5, 0,  -180), reduced);
         /*
          * Verify other computed properties.
          */
@@ -835,7 +812,7 @@ public final class GridGeometryTest extends TestCase {
          * Test again by keeping the dimension without scale instead of discarding it.
          * We have to skip `verifyGridToCRS(reduced)` because matrix is non-invertible.
          */
-        assertGridToCornerEquals(new Matrix2(0, 3, 0, 1), grid.selectDimensions(2));
+        assertGridToCornerEquals(new Matrix2(0, 3), grid.selectDimensions(2));
     }
 
     /**
@@ -850,16 +827,13 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
                     1,   0,  -7,
-                    0,  -1,  50,
-                    0,   0,   1)),
+                    0,  -1,  50)),
                 HardCodedCRS.WGS84);
 
         final var upper = new GridGeometry(
                 new GridExtent(null, null, new long[] {4}, true),
                 PixelInCell.CELL_CENTER,
-                MathTransforms.linear(new Matrix2(
-                    8, 20,
-                    0,  1)),
+                MathTransforms.linear(new Matrix2(8, 20)),
                 HardCodedCRS.TIME);
 
         final var expected = new GridGeometry(
@@ -868,8 +842,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.linear(new Matrix4(
                     1,   0,  0, -7,
                     0,  -1,  0, 50,
-                    0,   0,  8, 20,
-                    0,   0,  0,  1)),
+                    0,   0,  8, 20)),
                 HardCodedCRS.WGS84_WITH_TIME);
 
         final var actual = new GridGeometry(lower, upper);
@@ -894,8 +867,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.linear(new Matrix4(
                     0,  -1,  0, 50,     // Longitude
                     1,   0,  0, -7,     // Latitude
-                    0,   0,  8, 20,     // Time
-                    0,   0,  0,  1)),
+                    0,   0,  8, 20)),   // Time
                 HardCodedCRS.WGS84_WITH_TIME);
         /*
          * Metadata about the CRS as a whole (a CompoundCRS).
@@ -925,12 +897,11 @@ public final class GridGeometryTest extends TestCase {
         assertAxisDirectionsEqual(temporal  .getCoordinateSystem(), AxisDirection.FUTURE);
         assertMatrixEquals(
                 new Matrix3(0, 1,  7,   // Opposite sign of translation term because this is the inverse transform.
-                           -1, 0, 50,   // Reminder: sign of translation term is inversed by the scale factor -1.
-                            0, 0,  1),
+                           -1, 0, 50),  // Reminder: sign of translation term is inversed by the scale factor -1.
                 horizontal.getConversionFromBase().getMathTransform(),
                 "CRS to grid");
         assertMatrixEquals(
-                new Matrix2(0.125, -2.5, 0, 1),
+                new Matrix2(0.125, -2.5),
                 temporal.getConversionFromBase().getMathTransform(),
                 "CRS to grid");
         /*
@@ -960,8 +931,7 @@ public final class GridGeometryTest extends TestCase {
         for (int i=0; i<crsPair.length; i++) {
             MathTransform gridToCRS = MathTransforms.linear(new Matrix3(
                     1, 0, 150 + i,  // Longitude overlapping the anti-meridian.
-                    0, 1, 25,       // Latitude
-                    0, 0,  1));
+                    0, 1, 25));     // Latitude
             if (i == 0) {
                 /*
                  * Add an arbitrary non-linear transform while still pretending that the CRS is WGS84.
@@ -1003,8 +973,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
                     1,   0,  -7.0,
-                    0,  -1,  50.0,
-                    0,   0,   1)),
+                    0,  -1,  50.0)),
                 HardCodedCRS.WGS84);
 
         final var target = new GridGeometry(
@@ -1012,14 +981,12 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
                    -0.05,  0,    53.0,
-                    0,     0.1,  -8.0,
-                    0,     0,     1)),
+                    0,     0.1,  -8.0)),
                 HardCodedCRS.WGS84_LATITUDE_FIRST);
 
         final MathTransform tr = source.createTransformTo(target, PixelInCell.CELL_CENTER);
         assertMatrixEquals(new Matrix3(0,  20,  60,
-                                      10,   0,  10,
-                                       0,   0,   1), tr, "createTransformTo");
+                                      10,   0,  10), tr, "createTransformTo");
     }
 
     /**
@@ -1036,8 +1003,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.compound(
                     MathTransforms.linear(new Matrix3(
                         1,   0,  -7.0,
-                        0,  -1,  50.0,
-                        0,   0,   1)),
+                        0,  -1,  50.0)),
                     MathTransforms.interpolate(null, new double[] {3, 4, 9})),
                 HardCodedCRS.WGS84_WITH_TIME);
 
@@ -1046,8 +1012,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
                    -0.05,  0,    53.0,
-                    0,     0.1,  -8.0,
-                    0,     0,     1)),
+                    0,     0.1,  -8.0)),
                 HardCodedCRS.WGS84_LATITUDE_FIRST);
 
         final Matrix expected = Matrices.create(3, 4, new double[] {
@@ -1072,8 +1037,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.linear(new Matrix4(
                     0.25, 0,   0,  2,
                     0,    0.5, 0,  3,
-                    0,    0,   2,  7,
-                    0,    0,   0,  1)),
+                    0,    0,   2,  7)),
                 HardCodedCRS.WGS84_3D);
 
         assertArrayEquals(new double[][] {
@@ -1102,8 +1066,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.linear(new Matrix4(
                     0.25, 0,   0,  2,
                     0,    0.5, 0,  3,
-                    0,    0,   2,  7,
-                    0,    0,   0,  1)),
+                    0,    0,   2,  7)),
                 HardCodedCRS.WGS84_WITH_TIME);
 
         assertArrayEquals(new String[] {
@@ -1127,8 +1090,7 @@ public final class GridGeometryTest extends TestCase {
                 MathTransforms.linear(new Matrix4(
                     0.25, 0,   0,  2,
                     0,    0.5, 0,  3,
-                    0,    0,   2,  7,
-                    0,    0,   0,  1)),
+                    0,    0,   2,  7)),
                 HardCodedCRS.WGS84_WITH_TIME);
 
         assertArrayEquals(IntStream.range(0, 3001).mapToDouble((i) -> 7 + 2*i).toArray(),
@@ -1145,8 +1107,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                     1,   0,  -7,
-                    0,  -1,  50,
-                    0,   0,   1)),
+                    0,  -1,  50)),
                 HardCodedCRS.WGS84);
 
         final var inner = new GridGeometry(
@@ -1154,8 +1115,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                     0,  -2,  50,
-                    2,   0,  -7,
-                    0,   0,   1)),
+                    2,   0,  -7)),
                 HardCodedCRS.WGS84_LATITUDE_FIRST);
 
         final var other = new GridGeometry(
@@ -1163,8 +1123,7 @@ public final class GridGeometryTest extends TestCase {
                 PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                     1,   0,  -7,
-                    0,  -1,  80,
-                    0,   0,   1)),
+                    0,  -1,  80)),
                 HardCodedCRS.WGS84);
 
         assertTrue (outer.contains(inner));

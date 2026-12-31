@@ -109,8 +109,7 @@ public final class TransformSeparatorTest extends TestCase {
         Matrix matrix = new Matrix4(
             2, 0, 0, 7,                                         // Some random values.
             0, 5, 0, 6,
-            1, 0, 3, 8,
-            0, 0, 0, 1
+            1, 0, 3, 8
         );
         final var s = new TransformSeparator(MathTransforms.linear(matrix));
         /*
@@ -199,8 +198,7 @@ public final class TransformSeparatorTest extends TestCase {
         Matrix matrix = new Matrix4(
             2, 0, 0, 7,
             0, 4, 0, 6,
-            0, 0, 0, 5,                 // All scale factors are zero.
-            0, 0, 0, 1);
+            0, 0, 0, 5);    // All scale factors are zero.
 
         MathTransform tr = new ProjectiveTransform(matrix);
         TransformSeparator s = new TransformSeparator(tr);
@@ -213,8 +211,7 @@ public final class TransformSeparatorTest extends TestCase {
         s.addTargetDimensions(0, 1);
         matrix = new Matrix3(           // Expected result.
             2, 0, 7,
-            0, 4, 6,
-            0, 0, 1);
+            0, 4, 6);
 
         tr = s.separate();
         assertArrayEquals(new int[] {0, 1}, s.getSourceDimensions());
@@ -250,14 +247,11 @@ public final class TransformSeparatorTest extends TestCase {
         Matrix matrix = new Matrix4(
                 1,   0,   0,   7,
                 0,   0,   1,   8,
-                0, NaN,   0,   6,
-                0,   0,   0,   1);
+                0, NaN,   0,   6);
         var s = new TransformSeparator(MathTransforms.linear(matrix));
         s.addSourceDimensions(1);
         assertMatrixEquals(
-                new Matrix2(
-                    NaN, 6,
-                      0, 1),
+                new Matrix2(NaN, 6),
                 s.separate(),
                 "transform");
         assertArrayEquals(new int[] {2}, s.getTargetDimensions());
@@ -344,8 +338,7 @@ public final class TransformSeparatorTest extends TestCase {
          */
         expected = new Matrix3(
             1, 0, 0,
-            0, 1, 0,
-            0, 0, 1
+            0, 1, 0
         );
         s.clear();
         s.addSourceDimensions(0, 6);
@@ -411,10 +404,10 @@ public final class TransformSeparatorTest extends TestCase {
         final MathTransform concatenated = new ConcatenatedTransform(linear, passthrough);  // Bypass optimizations.
         final TransformSeparator sep = new TransformSeparator(concatenated);
         sep.addSourceDimensionRange(0, 2);
-        assertMatrixEquals(new Matrix3(4, 0, 0, 0, 1, 0, 0,  0, 1), sep.separate(), "Leading passthrough dimensions");
+        assertMatrixEquals(new Matrix3(4, 0, 0, 0, 1, 0), sep.separate(), "Leading passthrough dimensions");
         sep.clear();
         sep.addSourceDimensionRange(5, 6);
-        assertMatrixEquals(new Matrix2(6, 0, 0, 1), sep.separate(), "Trailing passthrough dimensions");
+        assertMatrixEquals(new Matrix2(6, 0), sep.separate(), "Trailing passthrough dimensions");
         sep.clear();
         sep.addSourceDimensionRange(2, 5);
         assertSame(nonLinear, sep.separate());
@@ -446,12 +439,11 @@ public final class TransformSeparatorTest extends TestCase {
         MathTransform mt = sep.separate();
         var concat = assertInstanceOf(ConcatenatedTransform.class, mt);
         assertMatrixEquals(
-                Matrices.create(5, 5, new double[] {
+                Matrices.createAffine(5, new double[] {
                         3, 0, 0, 0, 0,
                         0, 2, 0, 0, 0,
                         0, 0, 1, 0, 0,
-                        0, 0, 0, 1, 0,
-                        0, 0, 0, 0, 1}),
+                        0, 0, 0, 1, 0}),
                 concat.transform1,
                 "Leading passthrough dimensions");
 
@@ -487,8 +479,7 @@ public final class TransformSeparatorTest extends TestCase {
          */
         Matrix expected = new Matrix3(
                 0,   0.5, -90,
-                0.5, 0,  -180,
-                0,   0,     1);
+                0.5, 0,  -180);
         s.clear();
         MathTransform reduced = s.separate();
         assertNotEquals(tr, reduced);
@@ -509,8 +500,7 @@ public final class TransformSeparatorTest extends TestCase {
         assertArrayEquals(new int[] {1, 2}, s.getSourceDimensions());
         assertArrayEquals(new int[] {0, 1}, s.getTargetDimensions());
         expected = new Matrix3(0,   0.5, -90,
-                               0.5, 0,  -180,
-                               0,   0,     1);
+                               0.5, 0,  -180);
         assertMatrixEquals(expected, reduced, "separate()");
     }
 }

@@ -71,8 +71,7 @@ public final class TranslationTransformTest extends MathTransformTestCase {
         create(3, new Matrix4(
                 1, 0, 0, 2,
                 0, 1, 0, 3,
-                0, 0, 1, 8,
-                0, 0, 0, 1));
+                0, 0, 1, 8));
 
         verifyTransform(new double[] {1,1,1,   6, 0,  2,   2, Double.NaN,  6},
                         new double[] {3,4,9,   8, 3, 10,   4, Double.NaN, 14});

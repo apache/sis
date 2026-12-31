@@ -17,6 +17,7 @@
 package org.apache.sis.referencing.operation.matrix;
 
 import java.util.Random;
+import java.util.Arrays;
 import java.awt.geom.AffineTransform;
 import static java.lang.StrictMath.*;
 import Jama.Matrix;
@@ -700,6 +701,38 @@ public abstract class MatrixTestCase extends TestCase {
             final MatrixSIS matrix = Matrices.create(numRow, numCol, elements);
             assertEqualsJAMA(reference.inverse(), matrix.inverse(), TOLERANCE);
             validateImplementation(matrix);
+        }
+    }
+
+    /**
+     * Compares the {@code inverse()} method of a matrix implementation with the generic implementation.
+     * This method is for testing implementations that override {@link MatrixSIS#inverse()} with a faster
+     * algorithm. The matrices are created with random elements, sometimes with the last row of an affine
+     * transform. Matrices that are too ill-conditioned for a meaningful comparison are skipped.
+     *
+     * @param  seed  the seed of the random number generator.
+     * @throws NoninvertibleMatrixException if a matrix cannot be inverted.
+     */
+    final void compareInverseWithSolver(final long seed) throws NoninvertibleMatrixException {
+        initialize(seed);
+        final int size = getNumRow();
+        final var elements = new double[size * size];
+        for (int n=0; n < NUMBER_OF_REPETITIONS; n++) {
+            int numRandoms = elements.length;
+            final boolean affine = random.nextBoolean();
+            if (affine) {
+                final int last = numRandoms - 1;
+                Arrays.fill(elements, numRandoms -= size, last, 0);
+                elements[last] = 1;
+            }
+            for (int i=0; i<numRandoms; i++) {
+                elements[i] = random.nextDouble() * 200 - 100;
+            }
+            final MatrixSIS matrix  = Matrices.create(size, size, elements);
+            final MatrixSIS inverse = matrix.inverse();
+            final double maxInverse = Arrays.stream(inverse.getElements()).map(Math::abs).max().orElseThrow();
+            assertMatrixEquals(Solver.inverse(matrix), inverse, maxInverse*1E-12, "Inverse algorithm comparison.");
+            assertEquals(affine, inverse.isAffine(), "isAffine");
         }
     }
 

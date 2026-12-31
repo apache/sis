@@ -242,7 +242,7 @@ public class ProjectiveTransformTest extends TransformTestCase {
      */
     @Test
     public void testOptimizeConstant() throws FactoryException, TransformException {
-        matrix = new Matrix2(0, 10, 0, 1);
+        matrix = new Matrix2(0, 10);
         transform = mtFactory.createAffineTransform(matrix);
         Assertions.assertMatrixEquals(matrix, transform, "Transform shall use the given matrix unmodified.");
     }

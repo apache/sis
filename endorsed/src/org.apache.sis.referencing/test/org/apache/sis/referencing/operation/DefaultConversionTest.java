@@ -266,8 +266,7 @@ public final class DefaultConversionTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(1, 0, 0, OFFSET,
                             0, 1, 0, 0,
-                            0, 0, 1, 0,
-                            0, 0, 0, 1),
+                            0, 0, 1, 0),
                 op.getMathTransform(),
                 "Longitude rotation of a three-dimensional CRS");
         /*
@@ -310,8 +309,7 @@ public final class DefaultConversionTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(1, 0, 0, 0,
                             0, 1, 0, OFFSET,
-                            0, 0, 1, 0,
-                            0, 0, 0, 1),
+                            0, 0, 1, 0),
                 op.getMathTransform(),
                 "Longitude rotation of a time-varying CRS");
 
@@ -323,8 +321,7 @@ public final class DefaultConversionTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(1, 0, 0, 0,
                             0, 0, 1, 0,
-                            0, 1, 0, OFFSET,
-                            0, 0, 0, 1),
+                            0, 1, 0, OFFSET),
                 c.getMathTransform(),
                 "Longitude rotation of a time-varying CRS");
     }

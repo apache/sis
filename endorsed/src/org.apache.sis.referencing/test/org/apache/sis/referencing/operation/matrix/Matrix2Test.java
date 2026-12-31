@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings("exports")
 public final class Matrix2Test extends MatrixTestCase {
     /**
      * Creates a new test case.
@@ -59,10 +60,21 @@ public final class Matrix2Test extends MatrixTestCase {
     public void testConstructor() {
         initialize(-8453835559080304420L);
         final double[] elements = createRandomPositiveValues(SIZE * SIZE);
-        final Matrix2 matrix = new Matrix2(
+        final var matrix = new Matrix2(
                 elements[0], elements[1],
                 elements[2], elements[3]);
         validateImplementation(matrix);
         assertArrayEquals(elements, matrix.getElements());
+    }
+
+    /**
+     * Compares {@link Matrix2#inverse()} with the generic algorithm implemented in {@link Solver}.
+     * The {@code Matrix2} class overrides the {@code inverse()} method with a faster algorithm.
+     *
+     * @throws NoninvertibleMatrixException if a matrix cannot be inverted.
+     */
+    @Test
+    public void testInverseConsistency() throws NoninvertibleMatrixException {
+        compareInverseWithSolver(5535686942803949275L);
     }
 }

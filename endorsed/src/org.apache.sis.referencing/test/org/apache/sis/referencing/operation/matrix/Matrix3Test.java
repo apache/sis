@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings("exports")
 public final class Matrix3Test extends MatrixTestCase {
     /**
      * Creates a new test case.
@@ -78,13 +79,11 @@ public final class Matrix3Test extends MatrixTestCase {
     public void testSolveEquivalence() throws NoninvertibleMatrixException {
         final Matrix3 A = new Matrix3(
                 0.5,  0,    0,
-                0,    0.5,  0,
-                0,    0,    1);
+                0,    0.5,  0);
 
         final Matrix3 B = new Matrix3(
                 0,  3,  0,
-                3,  0,  0,
-                0,  0,  1);
+                3,  0,  0);
 
         // Verify the result of A.inverse().multiply(B) as a matter of principle.
         final double[] expected = A.inverse().multiply(B).getElements();
@@ -131,5 +130,16 @@ public final class Matrix3Test extends MatrixTestCase {
     @Test
     public void testTranslateVector() {
         testTranslateVector(new Matrix3());
+    }
+
+    /**
+     * Compares {@link Matrix3#inverse()} with the generic algorithm implemented in {@link Solver}.
+     * The {@code Matrix3} class overrides the {@code inverse()} method with a faster algorithm.
+     *
+     * @throws NoninvertibleMatrixException if a matrix cannot be inverted.
+     */
+    @Test
+    public void testInverseConsistency() throws NoninvertibleMatrixException {
+        compareInverseWithSolver(4734672493028816719L);
     }
 }

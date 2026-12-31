@@ -432,8 +432,7 @@ public final class LinearTransformBuilderTest extends TestCase {
         final Matrix actual = builder.create(null).getMatrix();
         final Matrix expected = new Matrix3(
                 111319, 0,   0,
-                0, 110662, -62,
-                0, 0, 1);
+                0, 110662, -62);
         assertMatrixEquals(expected, actual, 0.5, "linear");
     }
 
@@ -477,8 +476,7 @@ public final class LinearTransformBuilderTest extends TestCase {
         assertArrayEquals(new double[] {1, 1}, builder.correlation(), 1E-15);
         final Matrix expected = new Matrix3(
                 2, 0, 3,
-                0, 1, 1,
-                0, 0, 1);
+                0, 1, 1);
         assertMatrixEquals(expected, actual, 1E-15, "linear");
     }
 }

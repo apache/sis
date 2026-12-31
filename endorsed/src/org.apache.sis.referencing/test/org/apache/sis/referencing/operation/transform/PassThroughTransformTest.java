@@ -100,8 +100,7 @@ public final class PassThroughTransformTest extends MathTransformTestCase {
     public void testLinear() throws TransformException {
         final Matrix matrix = new Matrix3(
                 4, 0, 0,
-                0, 3, 0,
-                0, 0, 1);
+                0, 3, 0);
         runTest(MathTransforms.linear(matrix), LinearTransform.class);
     }
 

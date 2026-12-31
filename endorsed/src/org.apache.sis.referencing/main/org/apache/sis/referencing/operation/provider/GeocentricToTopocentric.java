@@ -215,8 +215,7 @@ public final class GeocentricToTopocentric extends AbstractProvider {
         MathTransform mt = factory.createAffineTransform(new Matrix4(
                 -sinλ,  -sinφ*cosλ,  cosφ*cosλ,  x,
                  cosλ,  -sinφ*sinλ,  cosφ*sinλ,  y,
-                    0,   cosφ,       sinφ,       z,
-                    0,   0,          0,          1)).inverse();
+                    0,   cosφ,       sinφ,       z)).inverse();
         if (geographic) {
             mt = factory.createConcatenatedTransform(toGeocentric, mt);
         }

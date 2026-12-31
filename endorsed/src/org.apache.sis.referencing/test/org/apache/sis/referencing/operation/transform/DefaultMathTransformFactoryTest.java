@@ -192,7 +192,7 @@ public final class DefaultMathTransformFactoryTest extends TestCase {
                     + "PARAMETER[\"num_col\",2],"
                     + "PARAMETER[\"elt_0_1\",7]]");
 
-        assertMatrixEquals(new Matrix2(1, 7, 0, 1), tr, "Affine");
+        assertMatrixEquals(new Matrix2(1, 7), tr, "Affine");
     }
 
     /**

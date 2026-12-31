@@ -233,8 +233,7 @@ public final class DefaultGeodeticDatumTest extends TestCase {
          */
         assertMatrixEquals(new Matrix4(1,   7.961E-7,  7.287E-7,   -82.981,
                                -7.961E-7,          1,  2.461E-6,   -99.719,
-                               -7.287E-7,  -2.461E-6,         1,  -115.209,
-                                       0,          0,         0,         1),
+                               -7.287E-7,  -2.461E-6,         1,  -115.209),
                 m, 0.01, "getPositionVectorTransformation");
     }
 

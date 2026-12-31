@@ -226,7 +226,7 @@ public class TransferFunction implements Cloneable, Serializable {
      * @param  withScale  {@code true} for using {@link #scale}, or {@code false} for replacing the scale by zero.
      */
     private MathTransform createAffineTransform(final MathTransformFactory factory, final boolean withScale) throws FactoryException {
-        return factory.createAffineTransform(new Matrix2(withScale ? scale : 0, offset, 0, 1));
+        return factory.createAffineTransform(new Matrix2(withScale ? scale : 0, offset));
     }
 
     /**

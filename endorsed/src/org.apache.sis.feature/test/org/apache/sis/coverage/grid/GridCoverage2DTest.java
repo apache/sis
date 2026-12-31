@@ -254,7 +254,7 @@ public class GridCoverage2DTest extends TestCase {
      */
     @Test
     public void testEvaluatorWithScaleNaN() throws TransformException {
-        final var gridToCRS = new Matrix3(0, 100, 17, Double.NaN, 0, 21, 0, 0, 1);
+        final var gridToCRS = new Matrix3(0, 100, 17, Double.NaN, 0, 21);
         final GridCoverage.Evaluator evaluator = createTestCoverage(MathTransforms.linear(gridToCRS)).evaluator();
         FractionalGridCoordinates fc;
         fc = evaluator.toGridCoordinates(new DirectPosition2D(18, 23));

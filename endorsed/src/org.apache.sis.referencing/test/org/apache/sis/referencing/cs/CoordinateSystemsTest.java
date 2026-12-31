@@ -211,10 +211,9 @@ public final class CoordinateSystemsTest extends TestCase {
         final CoordinateSystem φλ = new DefaultEllipsoidalCS(Map.of(NAME_KEY, "(φ,λ)"),
                 HardCodedAxes.GEODETIC_LATITUDE,
                 HardCodedAxes.GEODETIC_LONGITUDE);
-        final Matrix expected = Matrices.create(3, 3, new double[] {
+        final Matrix expected = new Matrix3(
                 0, 1, 0,
-                1, 0, 0,
-                0, 0, 1});
+                1, 0, 0);
         assertTrue(swapAndScaleAxes(λφ, λφ).isIdentity());
         assertTrue(swapAndScaleAxes(φλ, φλ).isIdentity());
         assertMatrixEquals(expected, swapAndScaleAxes(λφ, φλ), "(λ,φ) → (φ,λ)");
@@ -237,11 +236,10 @@ public final class CoordinateSystemsTest extends TestCase {
                 HardCodedAxes.GEODETIC_LATITUDE,
                 HardCodedAxes.GEODETIC_LONGITUDE,
                 HardCodedAxes.ELLIPSOIDAL_HEIGHT);
-        final Matrix expected = Matrices.create(4, 4, new double[] {
+        final Matrix expected = new Matrix4(
                 0, 1, 0, 0,
                 1, 0, 0, 0,
-                0, 0, 1, 0,
-                0, 0, 0, 1});
+                0, 0, 1, 0);
         assertTrue(swapAndScaleAxes(λφh, λφh).isIdentity());
         assertTrue(swapAndScaleAxes(φλh, φλh).isIdentity());
         assertMatrixEquals(expected, swapAndScaleAxes(λφh, φλh), "(λ,φ,h) → (φ,λ,h)");
@@ -269,8 +267,7 @@ public final class CoordinateSystemsTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(0,    0,   -1,    0,
                             0,    1,    0,    0,
-                           -0.01, 0,    0,    0,
-                            0,    0,    0,    1),
+                           -0.01, 0,    0,    0),
                 swapAndScaleAxes(hxy, yxh),
                 "(h,x,y) → (y,x,h)");
 
@@ -278,8 +275,7 @@ public final class CoordinateSystemsTest extends TestCase {
                 new Matrix4(
                         0,    0, -100,    0,
                         0,    1,    0,    0,
-                       -1,    0,    0,    0,
-                        0,    0,    0,    1),
+                       -1,    0,    0,    0),
                 swapAndScaleAxes(yxh, hxy),
                 "(y,x,h) → (h,x,y)");
     }
@@ -298,8 +294,7 @@ public final class CoordinateSystemsTest extends TestCase {
         Matrix matrix = swapAndScaleAxes(HardCodedCS.CARTESIAN_2D, cs);
         assertMatrixEquals(
                 new Matrix3(0,  -100,    0,
-                            1000,  0,    0,
-                            0,     0,    1),
+                            1000,  0,    0),
                 matrix, "(x,y) → (y,x)");
 
         matrix = swapAndScaleAxes(HardCodedCS.CARTESIAN_3D, cs);

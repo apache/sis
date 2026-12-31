@@ -115,8 +115,7 @@ public final class WraparoundTransformTest extends TestCase {
          */
         assertMatrixEquals(
                 new Matrix3(1,  0,    0,        // Latitude (no wrap around)
-                            0,  1,  180,        // Longitude in [0 … 360] range.
-                            0,  0,    1),
+                            0,  1,  180),       // Longitude in [0 … 360] range.
                 MathTransforms.getMatrix(steps.get(2)),
                 "denormalize");
         /*
@@ -125,8 +124,7 @@ public final class WraparoundTransformTest extends TestCase {
          */
         assertMatrixEquals(
                 new Matrix3(3,  0,    0,         // 3 is a factor in MathTransforms.scale(…).
-                            0,  5, -180,         // 5 is (idem).
-                            0,  0,    1),
+                            0,  5, -180),        // 5 is (idem).
                 MathTransforms.getMatrix(steps.get(0)),
                 "normalize");
         /*
@@ -176,8 +174,7 @@ public final class WraparoundTransformTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(1,   0,   0,   0,        // Longitude in [-180 … 180] range.
                             0,   1,   0,   0,        // Latitude (no wrap around)
-                            0,   0,   1, 183.5,      // Day of year in [1 … 366] range.
-                            0,   0,   0,   1),
+                            0,   0,   1, 183.5),     // Day of year in [1 … 366] range.
                 MathTransforms.getMatrix(steps.get(3)),
                 "denormalize");
         /*
@@ -187,8 +184,7 @@ public final class WraparoundTransformTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(3,   0,   0,    0,       // 3 is a factor in MathTransforms.scale(…).
                             0,   2,   0,    0,       // 2 is (idem).
-                            0,   0,   5, -183.5,     // 5 is (idem).
-                            0,   0,   0,    1),
+                            0,   0,   5, -183.5),    // 5 is (idem).
                 MathTransforms.getMatrix(steps.get(0)),
                 1E-15,  // Tolerance
                 "normalize");
