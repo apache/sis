@@ -639,8 +639,7 @@ public abstract class MapCanvas extends PlanarCanvas {
                     oldToNew = MathTransforms.concatenate(oldToNew, c.getMathTransform());
                 }
                 oldToNew  = MathTransforms.concatenate(oldToNew, renderer.objectiveToDisplay);
-                Bounds b  = floatingPane.getBoundsInLocal();    // We want old bounds, but assume they were the same.
-                var pivot = new DirectPosition2D(b.getCenterX(), b.getCenterY()); // Usually ignored, but not always.
+                var pivot = new DirectPosition2D(0.5*renderer.getWidth(), 0.5*renderer.getHeight());
                 visible   = pane.setTransform(MathTransforms.tangent(oldToNew, pivot).getMatrix());
             } catch (Exception e) {
                 unexpectedException("renderingCompleted", e);
