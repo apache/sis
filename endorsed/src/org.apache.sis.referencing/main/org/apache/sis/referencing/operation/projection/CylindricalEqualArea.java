@@ -230,9 +230,7 @@ public class CylindricalEqualArea extends AuthalicConversion {
             dstPts[dstOff  ] = srcPts[srcOff];  // Multiplication by k₀ will be applied by the denormalization matrix.
             dstPts[dstOff+1] = qm(sinφ);        // Multiplication by (1-ℯ²)/(2k₀) will be applied by the denormalization matrix.
         }
-        /*
-         * End of map projection. Now compute the derivative, if requested.
-         */
+        // End of map projection. Now compute the derivative, if requested.
         return derivate ? new Matrix2(1, 0, 0, dqm_dφ(sinφ, cos(φ))) : null;
     }
 

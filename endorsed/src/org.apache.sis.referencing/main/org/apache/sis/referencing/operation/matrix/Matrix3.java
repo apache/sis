@@ -30,7 +30,7 @@ import org.opengis.referencing.operation.Matrix;
  * └             ┘</pre></blockquote>
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.4
+ * @version 1.8
  *
  * @see Matrix1
  * @see Matrix2
@@ -67,11 +67,23 @@ public class Matrix3 extends MatrixSIS {
     }
 
     /**
-     * Creates a new matrix filled with only zero values.
+     * Creates a new matrix for an affine transform initialized to the specified values.
+     * The last row is omitted in constructor arguments and implicitly set to [0 0 1].
      *
-     * @param ignore  shall always be {@code false} in current version.
+     * @param m00  the first matrix element in the first row.
+     * @param m01  the second matrix element in the first row.
+     * @param m02  the third matrix element in the first row.
+     * @param m10  the first matrix element in the second row.
+     * @param m11  the second matrix element in the second row.
+     * @param m12  the third matrix element in the second row.
+     * @since SIS 1.8
      */
-    Matrix3(final boolean ignore) {
+    public Matrix3(final double m00, final double m01, final double m02,
+                   final double m10, final double m11, final double m12)
+    {
+        this.m00 = m00;    this.m01 = m01;    this.m02 = m02;
+        this.m10 = m10;    this.m11 = m11;    this.m12 = m12;
+        m22 = 1;
     }
 
     /**
@@ -98,16 +110,24 @@ public class Matrix3 extends MatrixSIS {
 
     /**
      * Creates a new matrix initialized to the specified values.
-     * The length of the given array must be 9 and the values in the same order as the above constructor.
+     * The length of the given array must be 6 (affine transform case) or 9 (general case)
+     * and the values must be in the same order as the arguments of above two constructors.
      *
-     * @param  elements  elements of the matrix. Column indices vary fastest.
+     * @param  elements  elements of the matrix, or {@code null} for all zeros. Column indices vary fastest.
      * @throws IllegalArgumentException if the given array does not have the expected length.
      *
      * @see #setElements(double[])
      * @see Matrices#create(int, int, double[])
      */
-    public Matrix3(final double[] elements) throws IllegalArgumentException {
-        setElements(elements);
+    public Matrix3(final double[] elements) {
+        if (elements != null) {
+            if (elements.length == SIZE * (SIZE-1)) {
+                setAffineElements(elements);
+                m22 = 1;
+            } else {
+                setElements(elements);
+            }
+        }
     }
 
     /**
@@ -244,15 +264,25 @@ public class Matrix3 extends MatrixSIS {
     }
 
     /**
+     * Sets the elements of an affine transform. The last row is unchanged.
+     * It is caller's responsibility to set the values in the last row.
+     */
+    private void setAffineElements(final double[] elements) {
+        m00 = elements[0];    m01 = elements[1];    m02 = elements[2];
+        m10 = elements[3];    m11 = elements[4];    m12 = elements[5];
+    }
+
+    /**
      * Sets all matrix elements from a flat, row-major (column indices vary fastest) array.
      * The array length shall be 9.
      */
     @Override
     public final void setElements(final double[] elements) {
         ensureLengthMatch(SIZE*SIZE, elements);
-        m00 = elements[0];    m01 = elements[1];    m02 = elements[2];
-        m10 = elements[3];    m11 = elements[4];    m12 = elements[5];
-        m20 = elements[6];    m21 = elements[7];    m22 = elements[8];
+        setAffineElements(elements);
+        m20 = elements[6];
+        m21 = elements[7];
+        m22 = elements[8];
     }
 
     /**
@@ -304,6 +334,40 @@ public class Matrix3 extends MatrixSIS {
             m10 * x + m11 * y + m12 * z,
             m20 * x + m21 * y + m22 * z
         };
+    }
+
+    /**
+     * Returns the inverse of this matrix.
+     * This implementation overrides the default method for performance reasons,
+     * but at the cost of some rounding errors.
+     *
+     * @return the inverse of this matrix.
+     * @throws NoninvertibleMatrixException if this matrix is not invertible.
+     *
+     * @since SIS 1.8
+     */
+    @Override
+    public MatrixSIS inverse() throws NoninvertibleMatrixException {
+        if (isAffine()) {
+            final double det = m00*m11 - m01*m10;
+            if (det != 0 && Double.isFinite(det) && Double.isFinite(m02) && Double.isFinite(m12)) {
+                return new Matrix3(
+                         m11 / det, -m01 / det, (m01*m12 - m11*m02) / det,
+                        -m10 / det,  m00 / det, (m10*m02 - m00*m12) / det);
+            }
+        } else {
+            final double c00 = m11*m22 - m12*m21;
+            final double c10 = m12*m20 - m10*m22;
+            final double c20 = m10*m21 - m11*m20;
+            final double det = m00*c00 + m01*c10 + m02*c20;
+            if (det != 0 && Double.isFinite(det)) {
+                return new Matrix3(
+                        c00 / det, (m02*m21 - m01*m22) / det, (m01*m12 - m02*m11) / det,
+                        c10 / det, (m00*m22 - m02*m20) / det, (m02*m10 - m00*m12) / det,
+                        c20 / det, (m01*m20 - m00*m21) / det, (m00*m11 - m01*m10) / det);
+            }
+        }
+        return super.inverse();     // Generic algorithm, which handles NaN in a special way.
     }
 
     /**

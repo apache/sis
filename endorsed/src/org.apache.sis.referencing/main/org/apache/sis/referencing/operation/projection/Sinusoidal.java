@@ -241,7 +241,7 @@ public class Sinusoidal extends MeridianArcBased {
                 dstPts[dstOff  ] = λ * cosφ;            // Part of Snyder 30-1
                 dstPts[dstOff+1] = φ;                   // Part of Snyder 30-2
             }
-            return derivate ? new Matrix2(cosφ, -λ*sin(φ), 0, 1) : null;
+            return derivate ? new Matrix2(cosφ, -λ*sin(φ)) : null;
         }
 
         /**

@@ -1048,11 +1048,10 @@ public final class CoordinateOperationFinderTest extends MathTransformTestCase {
         final CompoundCRS   sourceCRS = compound("Test3D", WGS84, CommonCRS.Temporal.UNIX.crs());
         final DerivedCRS    targetCRS = DefaultDerivedCRS.create(properties, WGS84, null,
                 CoordinateOperations.findMethod(factory.getMathTransformFactory(), "Affine"),
-                MathTransforms.linear(Matrices.create(3, 3, new double[] {
+                MathTransforms.linear(new Matrix3(
                     12,  0, 480,
-                    0, -12, 790,
-                    0,   0,   1
-                })), HardCodedCS.DISPLAY);
+                    0, -12, 790
+                )), HardCodedCS.DISPLAY);
 
         final CoordinateOperation operation = finder().createOperation(sourceCRS, targetCRS);
         assertSame(sourceCRS, operation.getSourceCRS());
@@ -1092,8 +1091,7 @@ public final class CoordinateOperationFinderTest extends MathTransformTestCase {
         assertEquals(2, transform.getTargetDimensions());
         assertMatrixEquals(new Matrix3(
                 1,  0,  0,
-                0, -1,  0,
-                0,  0,  1));
+                0, -1,  0));
         validate();
     }
 

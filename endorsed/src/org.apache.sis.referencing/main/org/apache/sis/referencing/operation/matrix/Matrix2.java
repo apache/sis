@@ -18,7 +18,6 @@ package org.apache.sis.referencing.operation.matrix;
 
 import org.opengis.referencing.operation.Matrix;
 import org.apache.sis.util.internal.shared.Numerics;
-import org.apache.sis.referencing.internal.Resources;
 
 
 /**
@@ -32,7 +31,7 @@ import org.apache.sis.referencing.internal.Resources;
  * └         ┘</pre></blockquote>
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.5
+ * @version 1.8
  *
  * @see Matrix1
  * @see Matrix3
@@ -64,11 +63,17 @@ public class Matrix2 extends MatrixSIS {
     }
 
     /**
-     * Creates a new matrix filled with only zero values.
+     * Creates a new matrix for an affine transform initialized to the specified values.
+     * The last row is omitted in constructor arguments and implicitly set to [0 1].
      *
-     * @param ignore  shall always be {@code false} in current version.
+     * @param m00  the first matrix element in the first row.
+     * @param m01  the second matrix element in the first row.
+     * @since SIS 1.8
      */
-    Matrix2(final boolean ignore) {
+    public Matrix2(final double m00, final double m01) {
+        this.m00 = m00;
+        this.m01 = m01;
+        this.m11 = 1;
     }
 
     /**
@@ -88,16 +93,24 @@ public class Matrix2 extends MatrixSIS {
 
     /**
      * Creates a new matrix initialized to the specified values.
-     * The length of the given array must be 4 and the values in the same order as the above constructor.
+     * The length of the given array must be 2 (affine transform case) or 4 (general case)
+     * and the values must be in the same order as the arguments of above two constructors.
      *
-     * @param  elements  elements of the matrix. Column indices vary fastest.
+     * @param  elements  elements of the matrix, or {@code null} for all zeros. Column indices vary fastest.
      * @throws IllegalArgumentException if the given array does not have the expected length.
      *
      * @see #setElements(double[])
      * @see Matrices#create(int, int, double[])
      */
-    public Matrix2(final double[] elements) throws IllegalArgumentException {
-        setElements(elements);
+    public Matrix2(final double[] elements) {
+        if (elements != null) {
+            if (elements.length == SIZE * (SIZE-1)) {
+                setAffineElements(elements);
+                m11 = 1;
+            } else {
+                setElements(elements);
+            }
+        }
     }
 
     /**
@@ -222,19 +235,29 @@ public class Matrix2 extends MatrixSIS {
     }
 
     /**
+     * Sets the elements of an affine transform. The last row is unchanged.
+     * It is caller's responsibility to set the values in the last row.
+     */
+    private void setAffineElements(final double[] elements) {
+        m00 = elements[0];
+        m01 = elements[1];
+    }
+
+    /**
      * Sets all matrix elements from a flat, row-major (column indices vary fastest) array.
      * The array length shall be 4.
      */
     @Override
     public final void setElements(final double[] elements) {
         ensureLengthMatch(SIZE*SIZE, elements);
-        m00 = elements[0];    m01 = elements[1];
-        m10 = elements[2];    m11 = elements[3];
+        setAffineElements(elements);
+        m10 = elements[2];
+        m11 = elements[3];
     }
 
     /**
      * Sets the elements to a rotation matrix of the given arithmetic angle.
-     * Angle 0 is oriented toward positive <var>x</bar> axis,
+     * Angle 0 is oriented toward positive <var>x</var> axis,
      * rotation is counter-clockwise and the unit of measurement is radians.
      * The resulting matrix is not affine in the sense of {@link #isAffine()}.
      * The matrix is:
@@ -308,9 +331,11 @@ public class Matrix2 extends MatrixSIS {
      */
     @Override
     public MatrixSIS inverse() throws NoninvertibleMatrixException {
-        final double id = m00*m11 - m01*m10;
-        if (id != 0) return new Matrix2(m11/id, -m01/id, -m10/id, m00/id);
-        throw new NoninvertibleMatrixException(Resources.format(Resources.Keys.SingularMatrix));
+        final double det = m00*m11 - m01*m10;
+        if (det != 0 && Double.isFinite(det)) {
+            return new Matrix2(m11/det, -m01/det, -m10/det, m00/det);
+        }
+        return super.inverse();     // Handle NaN in a special way.
     }
 
     /**

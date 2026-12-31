@@ -145,8 +145,7 @@ public final class DefaultDerivedCRSTest extends TestCase {
         assertSame(crs,              conversion.getTargetCRS());
         assertMatrixEquals(
                 new Matrix3(0, 1, 0,
-                            1, 0, 2.33722917,
-                            0, 0, 1),
+                            1, 0, 2.33722917),
                 conversion.getMathTransform(),
                 "Longitude rotation");
     }

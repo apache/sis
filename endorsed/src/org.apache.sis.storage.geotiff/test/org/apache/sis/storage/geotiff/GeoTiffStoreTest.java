@@ -153,8 +153,7 @@ public final class GeoTiffStoreTest extends DataStoreTestCase {
                 assertGridToCornerEquals(
                         new Matrix4(0, -0.25, 0, 0,
                                     0.25,  0, 0, 0,
-                                    0,     0, 1, 3,
-                                    0,     0, 0, 1), gg);
+                                    0,     0, 1, 3), gg);
 
                 RenderedImage image = r.read(null).render(null);
                 assertEquals(width,  image.getWidth(),  "width");

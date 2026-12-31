@@ -102,8 +102,7 @@ public final class AffineTransforms2D {
      */
     public static Matrix3 toMatrix(final AffineTransform transform) {
         return new Matrix3(transform.getScaleX(), transform.getShearX(), transform.getTranslateX(),
-                           transform.getShearY(), transform.getScaleY(), transform.getTranslateY(),
-                           0,                     0,                     1);
+                           transform.getShearY(), transform.getScaleY(), transform.getTranslateY());
     }
 
     /**

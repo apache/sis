@@ -85,8 +85,7 @@ public final class GridDerivationTest extends TestCase {
         final MathTransform gridToCRS = MathTransforms.linear(new Matrix4(
                 0,   0.5, 0,  -90,
                 0.5, 0,   0, -180,
-                0,   0,   2,    3,
-                0,   0,   0,    1));
+                0,   0,   2,    3));
         final var grid = new GridGeometry(PixelInCell.CELL_CORNER, gridToCRS, envelope, GridRoundingMode.NEAREST);
         assertExtentEquals(
                 new long[] {336,  20,  4},
@@ -160,8 +159,7 @@ public final class GridDerivationTest extends TestCase {
         GridExtentTest.assertExtentEquals(extent, 0,  40, 110);
         GridExtentTest.assertExtentEquals(extent, 1,  -3,  27);               // NEAREST grid rounding mode.
         assertGridToCornerEquals(new Matrix3(100,    0, 200,
-                                               0, -300, 600,
-                                               0,    0,   1), tg);
+                                               0, -300, 600), tg);
         /*
          * The envelope is the intersection of the envelopes of `query` and `base` grid geometries, documented above.
          * That intersection should be approximately the same or smaller. Note that without the clipping documented in
@@ -189,8 +187,7 @@ public final class GridDerivationTest extends TestCase {
         final MathTransform linear = MathTransforms.linear(new Matrix4(
                 2, 0, 0, -180,
                 0, 2, 0,  -90,
-                0, 0, 5,   10,
-                0, 0, 0,    1));
+                0, 0, 5,   10));
         final MathTransform latitude  = MathTransforms.interpolate(new double[] {0, 20, 50, 70, 90}, new double[] {-90, -45, 0, 45, 90});
         final MathTransform gridToCRS = MathTransforms.concatenate(linear, MathTransforms.passThrough(1, latitude, 1));
         final GridGeometry  grid      = new GridGeometry(extent, PixelInCell.CELL_CENTER, gridToCRS, HardCodedCRS.WGS84_3D);
@@ -222,8 +219,7 @@ public final class GridDerivationTest extends TestCase {
         envelope.setRange(1,   5,  15);
         final MathTransform gridToCRS = MathTransforms.linear(new Matrix3(
                 0,   0.5, -90,
-                0.5, 0,  -180,
-                0,   0,     1));
+                0.5, 0,  -180));
         /*
          * Consistency checks before to test the `subgrid(…)` operation.
          */
@@ -240,8 +236,7 @@ public final class GridDerivationTest extends TestCase {
         assertExtentEquals(new long[] {94, 40}, new long[] {95, 119}, grid.getExtent());
         assertEnvelopeEquals(envelope, grid.getEnvelope());
         assertGridToCornerEquals(new Matrix3(0, 1,  -90,
-                                             2, 0, -180,
-                                             0, 0,    1), grid);
+                                             2, 0, -180), grid);
         /*
          * A sub-region again but with a requested resolution which is not a divisor of the actual resolution.
          * It will force GridGeometry to adjust the translation term to compensate. We verify that the adustment
@@ -251,8 +246,7 @@ public final class GridDerivationTest extends TestCase {
         assertExtentEquals(new long[] {94, 13}, new long[] {95, 39}, grid.getExtent());
         assertEnvelopeEquals(envelope, grid.getEnvelope());
         assertGridToCornerEquals(new Matrix3(0, 3,  -89,
-                                             2, 0, -180,
-                                             0, 0,    1), grid);
+                                             2, 0, -180), grid);
 
         DirectPosition2D src = new DirectPosition2D();
         DirectPosition2D tgt = new DirectPosition2D();
@@ -274,8 +268,7 @@ public final class GridDerivationTest extends TestCase {
         envelope.setRange(1,   5,  15);
         final MathTransform gridToCRS = MathTransforms.linear(new Matrix3(
                 0,   0.5, -90,
-                0.5, 0,  -180,
-                0,   0,     1));
+                0.5, 0,  -180));
         /*
          * Same grid geometry as `testSubgridFromEnvelope()` with consistency checks omitted.
          */
@@ -327,7 +320,7 @@ public final class GridDerivationTest extends TestCase {
          */
         assertExtentEquals(new long[] {60, 12}, new long[] {199, 39}, derivation.getIntersection());
         assertExtentEquals(new long[] {15,  3}, new long[] { 49,  9}, grid.getExtent());
-        assertGridToCenterEquals(new Matrix3(2, 0, -69, 0, 1, 5.5, 0, 0, 1), grid);
+        assertGridToCenterEquals(new Matrix3(2, 0, -69, 0, 1, 5.5), grid);
     }
 
     /**
@@ -375,12 +368,12 @@ public final class GridDerivationTest extends TestCase {
         var grid   = new GridGeometry(extent, envelope, GridOrientation.DISPLAY);
         var aoi    = new GridGeometry(new GridExtent(2, 2), env2D, GridOrientation.DISPLAY);
         GridGeometry slice = grid.derive().subgrid(aoi).build();
-        Matrix expected = Matrices.create(5, 5, new double[] {
+        Matrix expected = Matrices.createAffine(5, new double[] {
             5,   0,   0,   0,  10,
             0,  -5,   0,   0,  40,
             0,   0,   2,   0,   2,
-            0,   0,   0,   3,   3,
-            0,   0,   0,   0,   1});
+            0,   0,   0,   3,   3
+        });
         assertGridToCornerEquals(expected, slice);
     }
 
@@ -548,8 +541,7 @@ public final class GridDerivationTest extends TestCase {
         GridExtentTest.assertExtentEquals(extent, 0, 100,   149);
         GridExtentTest.assertExtentEquals(extent, 1, subLow, 27);
         assertGridToCornerEquals(new Matrix3(78,    0, 200,
-                                              0, -294, 500 - offset,
-                                              0,    0,   1), tg);
+                                              0, -294, 500 - offset), tg);
 
         var expected = new GeneralEnvelope(2);
         expected.setRange(0,  8000, 11900);
@@ -575,8 +567,7 @@ public final class GridDerivationTest extends TestCase {
         assertArrayEquals(new long[] {15,  84}, change.getSubsampling());
         assertArrayEquals(new long[] { 0, -70}, change.getSubsamplingOffsets());
         assertGridToCornerEquals(new Matrix3(30,   0, 200,
-                                              0, -84, 570,
-                                              0,   0,   1), result);
+                                              0, -84, 570), result);
     }
 
     /**
@@ -589,8 +580,8 @@ public final class GridDerivationTest extends TestCase {
         GridDerivation change = base.derive().subgrid(query);
         GridGeometry   result = change.build();
         assertGridToCenterEquals(new Matrix3(10,   0, 205,
-                                              0, -40, 480,      // Note the negative sign, preserved from base grid geometry.
-                                              0,   0,   1), result);
+                                              0, -40, 480), result);
+        // Note the negative sign, preserved from base grid geometry.
     }
 
     /**
@@ -650,8 +641,7 @@ public final class GridDerivationTest extends TestCase {
                 PixelInCell.CELL_CORNER, MathTransforms.linear(new Matrix4(
                         0,   0.5, 0,  -90,
                         0.5, 0,   0, -180,
-                        0,   0,   2,    3,
-                        0,   0,   0,    1)), HardCodedCRS.WGS84_3D);
+                        0,   0,   2,    3)), HardCodedCRS.WGS84_3D);
         /*
          * There are two ways to ask for a slice. The first way is to set some coordinates to NaN.
          */
@@ -771,8 +761,7 @@ public final class GridDerivationTest extends TestCase {
                 PixelInCell.CELL_CORNER, MathTransforms.linear(new Matrix4(
                         0,   0.5, 0,  -90,
                         0.5, 0,   0, -180,
-                        0,   0,   2,    3,
-                        0,   0,   0,    1)), HardCodedCRS.WGS84_3D);
+                        0,   0,   2,    3)), HardCodedCRS.WGS84_3D);
 
         GridGeometry projected = grid.derive().excludeAxes(Set.of(AxisDirection.UP)).build();
         assertNotSame(grid, projected);
@@ -825,8 +814,7 @@ public final class GridDerivationTest extends TestCase {
                 new GridExtent(200, 180), PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                         1,  0, 80,
-                        0, -1, 90,
-                        0,  0,  1)), HardCodedCRS.WGS84);
+                        0, -1, 90)), HardCodedCRS.WGS84);
 
         final var areaOfInterest = new GeneralEnvelope(HardCodedCRS.WGS84);
         areaOfInterest.setRange(0, 140, -179);                 // Cross anti-meridian.
@@ -853,8 +841,8 @@ public final class GridDerivationTest extends TestCase {
         final GridGeometry grid = new GridGeometry(
                 new GridExtent(null, null, new long[] {8400, 4860}, true), PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
-                        0.016664682775860015,  0,  100.00833234138793,   0,
-                        0.016663238016868958,      -20.991668380991566,  0, 0, 1)),
+                        0.016664682775860015,  0,  100.00833234138793,
+                        0,  0.016663238016868958,  -20.991668380991566)),
                 HardCodedCRS.WGS84.forConvention(AxesConvention.POSITIVE_RANGE));
         /*
          * 180°W to 180″E (the world) and 80°S to 80°N in Mercator projection.
@@ -863,8 +851,8 @@ public final class GridDerivationTest extends TestCase {
         final GridGeometry areaOfInterest = new GridGeometry(
                 new GridExtent(null, null, new long[] {256, 256}, false), PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
-                         156543.03392804097,  0,  -2.0037508342789244E7,  0,
-                        -121066.95890409155,       1.5496570739723722E7,  0, 0, 1)),
+                         156543.03392804097,  0,  -2.0037508342789244E7,
+                         0, -121066.95890409155,   1.5496570739723722E7)),
                 HardCodedConversions.mercator());
         /*
          * Since the area of interest covers the world (in longitude), the intersection should
@@ -906,8 +894,8 @@ public final class GridDerivationTest extends TestCase {
         final GridGeometry grid = new GridGeometry(
                 new GridExtent(null, null, new long[] {8400, 4860}, true), PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
-                        0.016664682775860015,  0,  100.00833234138793,   0,
-                        0.016663238016868958,      -20.991668380991566,  0, 0, 1)),
+                        0.016664682775860015,  0,  100.00833234138793,
+                        0,  0.016663238016868958,  -20.991668380991566)),
                 HardCodedCRS.WGS84.forConvention(AxesConvention.POSITIVE_RANGE));
         /*
          * 22°27′34″W to 102°27′35″W in Mercator projection.
@@ -916,8 +904,8 @@ public final class GridDerivationTest extends TestCase {
         final GridGeometry areaOfInterest = new GridGeometry(
                 new GridExtent(null, null, new long[] {865, 725}, true), PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
-                         35992.44506018084,  0,  -2482193.2646860380,  0,
-                        -35992.44506018084,      16123175.875372937,   0, 0, 1)),
+                         35992.44506018084,  0,  -2482193.2646860380,
+                         0, -35992.44506018084,  16123175.875372937)),
                 HardCodedConversions.mercator());
         /*
          * Verify that the area of interest contains the full grid.
@@ -946,8 +934,7 @@ public final class GridDerivationTest extends TestCase {
                 new GridExtent(20, 140), PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                         1,  0, 80,
-                        0, -1, 70,
-                        0,  0,  1)), HardCodedCRS.WGS84);
+                        0, -1, 70)), HardCodedCRS.WGS84);
 
         final var areaOfInterest = new GeneralEnvelope(HardCodedCRS.WGS84);
         areaOfInterest.setRange(0,  70,  90);
@@ -990,8 +977,7 @@ public final class GridDerivationTest extends TestCase {
                 new GridExtent(340, 140), PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                         1,  0, 5,
-                        0, -1, 70,
-                        0,  0,  1)), HardCodedCRS.WGS84);
+                        0, -1, 70)), HardCodedCRS.WGS84);
 
         final var areaOfInterest = new GeneralEnvelope(HardCodedCRS.WGS84);
         areaOfInterest.setRange(0, -30,  40);
@@ -1014,8 +1000,7 @@ public final class GridDerivationTest extends TestCase {
                 new GridExtent(10, 20), PixelInCell.CELL_CORNER,
                 MathTransforms.linear(new Matrix3(
                         2, 0, 0,
-                        0, 2, 0,
-                        0, 0, 1)), HardCodedCRS.WGS84);
+                        0, 2, 0)), HardCodedCRS.WGS84);
 
         final var areaOfInterest = new GeneralEnvelope(HardCodedCRS.WGS84);
         areaOfInterest.setRange(0, 60, 85);
@@ -1072,8 +1057,7 @@ public final class GridDerivationTest extends TestCase {
                 new GridExtent(10, 20), PixelInCell.CELL_CENTER,
                 MathTransforms.linear(new Matrix3(
                         2, 0, 0,
-                        0, 3, 0,
-                        0, 0, 1)), HardCodedCRS.WGS84);
+                        0, 3, 0)), HardCodedCRS.WGS84);
 
         final GridGeometry expanded = grid.derive().margin(4,5).clipping(GridClippingMode.BORDER_EXPANSION).build();
         assertSame(grid.gridToCRS, expanded.gridToCRS);

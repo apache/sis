@@ -18,8 +18,10 @@ package org.apache.sis.gui.map;
 
 import javafx.scene.Node;
 import javafx.scene.layout.Pane;
-import javafx.collections.ObservableList;
+import javafx.scene.transform.Affine;
 import javafx.collections.ListChangeListener;
+import org.opengis.referencing.operation.Matrix;
+import org.apache.sis.referencing.operation.matrix.Matrices;
 
 
 /**
@@ -28,7 +30,8 @@ import javafx.collections.ListChangeListener;
  *
  * <p>This pane is used when it is not worth to update the shapes coordinates after user's navigation
  * (zooms, pans, rotations) because those shapes will disappear soon anyway. Instead, a transform will
- * be added the whole pane when needed.</p>
+ * be set on the whole pane. That transform is recomputed by {@link MapCanvas} every time that this pane
+ * is added in the canvas and every time that the coordinates of the canvas content change.</p>
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
@@ -39,9 +42,13 @@ final class EvanescentPane extends Pane implements ListChangeListener<Node> {
     final MapCanvas.StaticGraphics owner;
 
     /**
-     * Whether this pane has been added in {@link MapCanvas#floatingPane}.
+     * The transform for converting the coordinates of children of this pane to the coordinates
+     * of children of {@link MapCanvas#floatingPane}. The children of this pane have coordinates
+     * computed with the <i>objective to display</i> snapshot of the pane {@linkplain #owner},
+     * while the {@link MapCanvas#floatingPane} children have coordinates computed with the
+     * snapshot of the last {@link MapCanvas.Renderer} which have completed its rendering.
      */
-    private boolean added;
+    private final Affine transform;
 
     /**
      * Creates an initially empty pane with no shape and no transform.
@@ -51,17 +58,16 @@ final class EvanescentPane extends Pane implements ListChangeListener<Node> {
     private EvanescentPane(final MapCanvas.StaticGraphics owner) {
         this.owner = owner;
         setManaged(false);
+        transform = new Affine();
+        getTransforms().add(transform);
     }
 
     /**
-     * Creates an initially empty pane with no shape and no transform.
-     *
-     * <p>Note that the returned pane has an identity transform at the time when
-     * this method is invoked, but that transform may become non-identity later
-     * if the user navigates on the map (e.g. zoom or pan events).</p>
+     * Creates an initially empty pane with no shape.
+     * The transform will be computed when the pane will be added in the canvas.
      *
      * @param  owner  the object that created this pane.
-     * @return a pane with an identity transform at the time when this method is invoked.
+     * @return a new pane for the given owner.
      */
     static EvanescentPane create(final MapCanvas.StaticGraphics owner) {
         final var pane = new EvanescentPane(owner);
@@ -71,19 +77,29 @@ final class EvanescentPane extends Pane implements ListChangeListener<Node> {
 
     /**
      * Invoked after the list of evanescent children changed.
+     * If the first child has been added, adds this pane in the map canvas.
      * If the last child has been removed, removes this pane from the map canvas.
      */
     @Override
     public void onChanged(Change<? extends Node> change) {
-        if (getChildren().isEmpty() == added) {
-            final ObservableList<Node> siblings = owner.floatingPane.getChildren();
-            if (added) {
-                siblings.remove(this);
-                added = false;
-            } else {
-                siblings.add(this);
-                added = true;
-            }
+        final boolean attached = (getParent() != null);
+        if (getChildren().isEmpty() == attached) {
+            owner.emptinessChanged(attached);
         }
+    }
+
+    /**
+     * Sets the transform from this pane to the {@link MapCanvas#floatingPane} after the last successful rendering.
+     *
+     * @param  m  the transform to set.
+     * @return whether given transform has been accepted.
+     */
+    final boolean setTransform(final Matrix m) {
+        if (Matrices.isAffine(m)) {
+            transform.setToTransform(m.getElement(0, 0), m.getElement(0, 1), m.getElement(0, 2),
+                                     m.getElement(1, 0), m.getElement(1, 1), m.getElement(1, 2));
+            return true;
+        }
+        return false;
     }
 }

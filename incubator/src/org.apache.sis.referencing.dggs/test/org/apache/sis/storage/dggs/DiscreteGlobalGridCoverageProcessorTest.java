@@ -173,8 +173,7 @@ public class DiscreteGlobalGridCoverageProcessorTest {
                 new AbstractCS(Map.of(AbstractCS.NAME_KEY, "slice, cell"), gridCS.getAxis(1), gridCS.getAxis(0)));
         final Matrix3 gridToCRS = new Matrix3(
                 1, 0,      0,
-                0, 0x1p61, 0x1p60,
-                0, 0,      1);
+                0, 0x1p61, 0x1p60);
         final GridGeometry domain = new GridGeometry(new GridExtent(null, new long[2], new long[] {2, 4}, false),
                 PixelInCell.CELL_CENTER, MathTransforms.linear(gridToCRS), crs);
 

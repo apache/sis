@@ -72,6 +72,7 @@ final class NonSquareMatrix extends GeneralMatrix {
      * Sets the value of this matrix to its transpose.
      */
     @Override
+    @SuppressWarnings("LocalVariableHidesMemberVariable")
     public void transpose() {
         final short numRow = this.numRow;                 // Protection against accidental changes before we are done.
         final short numCol = this.numCol;
@@ -159,6 +160,7 @@ final class NonSquareMatrix extends GeneralMatrix {
      * columns on the assumption that last dimensions are more likely to be independent dimensions
      * like time.
      */
+    @SuppressWarnings("LocalVariableHidesMemberVariable")
     private MatrixSIS inverseDimensionReduction() throws NoninvertibleMatrixException {
         final int numRow = this.numRow;                         // Protection against accidental changes.
         final int numCol = this.numCol;
@@ -216,6 +218,7 @@ next:   do {
      * be any value). We restrict <var>n</var> to 1 for now because a different value may indicate a
      * matrix created for another purpose than coordinate conversions.</p>
      */
+    @SuppressWarnings("LocalVariableHidesMemberVariable")
     private MatrixSIS inverseDimensionIncrease() throws NoninvertibleMatrixException {
         final int numRow = this.numRow;                     // Protection against accidental changes.
         final int numCol = this.numCol;

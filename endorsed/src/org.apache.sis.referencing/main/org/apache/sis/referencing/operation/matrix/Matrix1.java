@@ -18,7 +18,6 @@ package org.apache.sis.referencing.operation.matrix;
 
 import org.opengis.referencing.operation.Matrix;
 import org.apache.sis.util.internal.shared.Numerics;
-import org.apache.sis.referencing.internal.Resources;
 
 
 /**
@@ -31,7 +30,7 @@ import org.apache.sis.referencing.internal.Resources;
  * └     ┘</pre></blockquote>
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.5
+ * @version 1.8
  *
  * @see Matrix2
  * @see Matrix3
@@ -63,14 +62,6 @@ public class Matrix1 extends MatrixSIS {
     }
 
     /**
-     * Creates a new matrix filled with only zero values.
-     *
-     * @param ignore  shall always be {@code false} in current version.
-     */
-    Matrix1(final boolean ignore) {
-    }
-
-    /**
      * Creates a new matrix initialized to the specified value.
      *
      * @param m00 The element in this matrix.
@@ -81,16 +72,23 @@ public class Matrix1 extends MatrixSIS {
 
     /**
      * Creates a new matrix initialized to the specified values.
-     * The length of the given array must be 1.
+     * The length of the given array shall be 0 or 1. The 0 length is accepted as
+     * the affine transform case accepted by the constructor of other matrix classes.
      *
-     * @param  elements  elements of the matrix.
+     * @param  elements  elements of the matrix, or {@code null} for all zeros.
      * @throws IllegalArgumentException if the given array does not have the expected length.
      *
      * @see #setElements(double[])
      * @see Matrices#create(int, int, double[])
      */
-    public Matrix1(final double[] elements) throws IllegalArgumentException {
-        setElements(elements);
+    public Matrix1(final double[] elements) {
+        if (elements != null) {
+            if (elements.length == 0) {
+                m00 = 1;
+            } else {
+                setElements(elements);
+            }
+        }
     }
 
     /**
@@ -259,8 +257,10 @@ public class Matrix1 extends MatrixSIS {
      */
     @Override
     public MatrixSIS inverse() throws NoninvertibleMatrixException {
-        if (m00 != 0) return new Matrix1(1 / m00);
-        throw new NoninvertibleMatrixException(Resources.format(Resources.Keys.SingularMatrix));
+        if (m00 != 0 && Double.isFinite(m00)) {
+            return new Matrix1(1 / m00);
+        }
+        return super.inverse();     // For consistent behaviour with special values such as NaN.
     }
 
     /**
