@@ -71,8 +71,7 @@ public final class LinearizerTest extends TestCase {
         var domain = new Envelope2D(null, 0, 0, 2, 4);  // Upper values are inclusive.
         LinearTransform linear = LinearTransformBuilder.approximate(transform, domain);
         var expected = new Matrix3(111319, 0,   0,
-                                   0, 110662, -62,
-                                   0, 0, 1);
+                                   0, 110662, -62);
         Assertions.assertMatrixEquals(expected, linear.getMatrix(), 0.5, "linear");
         assertSame(points.create(null), linear, "Should have extracted the existing instance instead of computing a new one.");
     }

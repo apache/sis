@@ -70,8 +70,7 @@ public final class ScaleTransformTest extends MathTransformTestCase {
         create(3, 3, new Matrix4(
                 2, 0, 0, 0,
                 0, 3, 0, 0,
-                0, 0, 8, 0,
-                0, 0, 0, 1));
+                0, 0, 8, 0));
 
         verifyTransform(new double[] {1,1,1,   6, 0,  2,   2, Double.NaN,  6},
                         new double[] {2,3,8,  12, 0, 16,   4, Double.NaN, 48});

@@ -115,11 +115,10 @@ public final class MatricesTest extends TestCase {
         assertFalse(matrix.isIdentity());
         assertEquals(4, matrix.getNumRow());
         assertEquals(4, matrix.getNumCol());
-        Matrix expected = Matrices.create(4, 4, new double[] {
+        Matrix expected = Matrices.createAffine(4, new double[] {
             0,-1, 0, 0,
             0, 0, 1, 0,
-           -1, 0, 0, 0,
-            0, 0, 0, 1
+           -1, 0, 0, 0
         });
         assertMatrixEquals(expected, matrix, "(N,E,U) → (W,U,S)");
     }
@@ -244,10 +243,9 @@ public final class MatricesTest extends TestCase {
         assertFalse(matrix.isIdentity());
         assertEquals(3, matrix.getNumRow());
         assertEquals(3, matrix.getNumCol());
-        assertEquals(Matrices.create(3, 3, new double[] {
+        assertEquals(Matrices.createAffine(3, new double[] {
             3.0,  0,    50,
-            0,    2.5,  75,
-            0,    0,     1
+            0,    2.5,  75
         }), matrix);
         /*
          * Test dropping a dimension.
@@ -293,10 +291,9 @@ public final class MatricesTest extends TestCase {
         assertFalse(matrix.isIdentity());
         assertEquals(3, matrix.getNumRow());
         assertEquals(3, matrix.getNumCol());
-        Matrix expected = Matrices.create(3, 3, new double[] {
+        Matrix expected = Matrices.createAffine(3, new double[] {
             0,   -3.0, 350,
-            2.5,  0,    75,
-            0,    0,     1
+            2.5,  0,    75
         });
         assertMatrixEquals(expected, matrix, "(N,E) → (E,N)");
         /*
@@ -450,11 +447,10 @@ public final class MatricesTest extends TestCase {
      * Tests {@link Matrices#forceNonZeroScales(Matrix, double)}.
      */
     public void testForceNonZeroScales() {
-        MatrixSIS matrix = Matrices.create(4, 4, new double[] {
+        MatrixSIS matrix = Matrices.createAffine(4, new double[] {
             2, 0, 0, 8,
             0, 0, 4, 7,
-            0, 0, 0, 6,
-            0, 0, 0, 1
+            0, 0, 0, 6
         });
         MatrixSIS expected = matrix.clone();
         expected.setElement(2, 1, 3);
@@ -467,14 +463,14 @@ public final class MatricesTest extends TestCase {
      */
     @Test
     public void testEquals() {
-        Matrix2 m1 = new Matrix2(-1.001, 0, 0, 1);
-        Matrix2 m2 = new Matrix2(-1,     0, 0, 1);
+        Matrix2 m1 = new Matrix2(-1.001, 0);
+        Matrix2 m2 = new Matrix2(-1,     0);
         assertTrue(Matrices.equals(m1, m2, 0.002, true));
         /*
          * An infinite value with a relative tolerance threshold causes an infinite threshold,
          * which is undesirable. Verify that the comparison code handle is robust to infinities.
          */
-        m1 = new Matrix2(Double.POSITIVE_INFINITY, 0, 0, 1);
+        m1 = new Matrix2(Double.POSITIVE_INFINITY, 0);
         assertFalse(Matrices.equals(m1, m2, 0.002, true));
     }
 
@@ -507,7 +503,7 @@ public final class MatricesTest extends TestCase {
                 "│   1    0    0 │\n" +
                 "│ NaN  NaN  NaN │\n" +
                 "│   0    0    1 │\n" +
-                "└               ┘\n", new Matrix3(1, 0, 0, NaN, NaN, NaN, 0, 0, 1).toString());
+                "└               ┘\n", new Matrix3(1, 0, 0, NaN, NaN, NaN).toString());
         /*
          * Mix of values with different precision, ±0, ±1, NaN and infinities.
          * In addition, the first column contains numbers having the maximal number of digits allowed

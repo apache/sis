@@ -197,8 +197,7 @@ public final class NADCONTest extends TestCase {
         assertEquals(ymax, envelope.getMaximum(1), "ymax");
         assertMatrixEquals(
                 new Matrix3(cellSize,  0,  xmin,
-                            0,  cellSize,  ymin,
-                            0,         0,    1),
+                            0,  cellSize,  ymin),
                 grid.getCoordinateToGrid().inverse().getMatrix(),
                 "coordinateToGrid");
         /*

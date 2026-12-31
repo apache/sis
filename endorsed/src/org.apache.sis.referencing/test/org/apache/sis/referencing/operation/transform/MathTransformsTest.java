@@ -112,17 +112,14 @@ public final class MathTransformsTest extends TestCase {
     @Test
     public void testCompound() {
         final MathTransform t1 = MathTransforms.linear(new Matrix2(
-                3, -1,                                                          // Random numbers (no real meaning)
-                0,  1));
+                3, -1));        // Random numbers (no real meaning)
         final MathTransform t2 = MathTransforms.linear(new Matrix4(
                 0,  8,  0,  9,
                 5,  0,  0, -7,
-                0,  0,  2,  0,
-                0,  0,  0,  1));
+                0,  0,  2,  0));
         final MathTransform t3 = MathTransforms.linear(new Matrix3(
                 0, -5, -3,
-                7,  0, -9,
-                0,  0,  1));
+                7,  0, -9));
         final MathTransform r = MathTransforms.compound(t1, t2, t3);
         assertMatrixEquals(
                 Matrices.create(7, 7, new double[] {
@@ -158,8 +155,7 @@ public final class MathTransformsTest extends TestCase {
         MathTransform tr = MathTransforms.concatenate(nonLinear3D(), MathTransforms.linear(new Matrix4(
                 5,  0,  0,  9,
                 0,  1,  0,  0,      // Non-linear transform will be concatenated at this dimension.
-                0,  0,  2, -7,
-                0,  0,  0,  1)));
+                0,  0,  2, -7)));
 
         // In the following position, only 1.5 matter because only dimension 1 is non-linear.
         final DirectPosition pos = new GeneralDirectPosition(3, 1.5, 6);
@@ -167,8 +163,7 @@ public final class MathTransformsTest extends TestCase {
         final Matrix result = new Matrix4(
                 5,  0,  0,  9,
                 0,  8,  0, -2,      // Non-linear transform shall be the only one with different coefficients.
-                0,  0,  2, -7,
-                0,  0,  0,  1);
+                0,  0,  2, -7);
         assertMatrixEquals(result, affine, "Affine approximation");
         /*
          * Transformation using above approximation shall produce the same result as the original
@@ -220,8 +215,7 @@ public final class MathTransformsTest extends TestCase {
         MathTransform tr = MathTransforms.linear(new Matrix4(
                 0,  5,  0,  9,
                 1,  0,  0,  0,      // Non-linear transform will be concatenated at this dimension.
-                0,  0, 12, -3,
-                0,  0,  0,  1));
+                0,  0, 12, -3));
 
         LinearTransform linear = MathTransforms.tangent(tr, pos);
         assertSame(tr, linear, "Linear transform shall be returned unchanged.");

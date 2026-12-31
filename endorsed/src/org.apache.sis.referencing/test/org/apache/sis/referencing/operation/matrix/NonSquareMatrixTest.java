@@ -148,8 +148,7 @@ public final class NonSquareMatrixTest extends MatrixTestCase {
     public void testSolve() throws NoninvertibleMatrixException {
         testDimensionReduction(new Matrix3(
                 2, 0, 0,
-                0, 2, 0,
-                0, 0, 1), 2);
+                0, 2, 0), 2);
         testDimensionIncrease(new GeneralMatrix(5, 5, new Number[] {
                 2, 0, 0, 0, 0,
                 0, 2, 0, 0, 0,

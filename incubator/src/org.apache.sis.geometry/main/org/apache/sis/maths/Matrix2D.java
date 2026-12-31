@@ -184,7 +184,7 @@ public class Matrix2D extends AbstractMatrix<Matrix2D> {
             m10 = b10;m11 = b11;
             return this;
         } else {
-            return (Matrix2D) super.multiply(other);
+            return super.multiply(other);
         }
     }
 

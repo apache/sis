@@ -64,9 +64,7 @@ public final class LongitudeRotationTest extends TestCase {
          */
         var linear = assertInstanceOf(LinearTransform.class, mt, "Shall be an affine transform.");
         assertMatrixEquals(
-                new Matrix3(1, 0, 2.33722917,
-                            0, 1, 0,
-                            0, 0, 1),
+                new Matrix3(1, 0, 2.33722917, 0, 1, 0),
                 linear.getMatrix(),
                 1E-16,  // Tolerance
                 "Longitude offset");

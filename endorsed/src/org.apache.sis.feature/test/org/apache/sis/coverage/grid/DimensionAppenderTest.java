@@ -59,8 +59,7 @@ public final class DimensionAppenderTest extends TestCase {
         var extent = new GridExtent(width, height);
         var gridToCRS = new Matrix3(
                 4, 0, 100,
-                0, 3, -20,
-                0, 0,   1);
+                0, 3, -20);
 
         var gg = new GridGeometry(extent, PixelInCell.CELL_CORNER, MathTransforms.linear(gridToCRS), HardCodedCRS.WGS84);
         return new GridCoverage2D(gg, null, new BufferedImage(width, height, BufferedImage.TYPE_BYTE_BINARY));
@@ -109,18 +108,17 @@ public final class DimensionAppenderTest extends TestCase {
         assertGridGeometryEquals(coverage3D, new Matrix4(
                 4, 0, 0, 100,
                 0, 3, 0, -20,
-                0, 0, 5,   0,
-                0, 0, 0,   1), 0, 0, 52);
+                0, 0, 5,   0), 0, 0, 52);
 
         final var coverage4D = processor.appendDimension(coverage3D, Instant.parse("2022-06-18T00:00:00Z"), Duration.parse("P21D"));
         assertSame(coverage2D, processor.selectGridDimensions(coverage3D, 0, 1));
         verifyTransformLower(coverage4D, 100, -20, 260, 19748);
-        assertGridGeometryEquals(coverage4D, Matrices.create(5, 5, new double[] {
+        assertGridGeometryEquals(coverage4D, Matrices.createAffine(5, new double[] {
                 4, 0, 0,  0, 100,
                 0, 3, 0,  0, -20,
                 0, 0, 5,  0,   0,
-                0, 0, 0, 21,   8,
-                0, 0, 0, 0,    1}), 0, 0, 52, 940);
+                0, 0, 0, 21,   8
+        }), 0, 0, 52, 940);
 
         // Easy way to check that the correct dimensions were selected.
         verifyTransformLower(processor.selectGridDimensions(coverage4D, 0, 1, 2), 100, -20, 260);

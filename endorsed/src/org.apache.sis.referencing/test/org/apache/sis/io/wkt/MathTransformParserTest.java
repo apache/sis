@@ -97,7 +97,7 @@ public final class MathTransformParserTest extends TestCase {
                     + "PARAMETER[\"num_col\",2],"
                     + "PARAMETER[\"elt_0_1\",7]]");
 
-        assertMatrixEquals(new Matrix2(1, 7, 0, 1), tr, "Affine");
+        assertMatrixEquals(new Matrix2(1, 7), tr, "Affine");
         /*
          * Larger matrix, mix quote and bracket styles and insert spaces.
          */
@@ -109,8 +109,7 @@ public final class MathTransformParserTest extends TestCase {
                 + "parameter[“elt_1_2”, 3] )");
 
         assertMatrixEquals(new Matrix3(1, 1, 2,
-                                       0, 1, 3,
-                                       0, 0, 1), tr, "Affine");
+                                       0, 1, 3), tr, "Affine");
     }
 
     /**
@@ -134,8 +133,7 @@ public final class MathTransformParserTest extends TestCase {
                         + "PARAMETER[\"elt_1_2\",3]]]");
 
         assertMatrixEquals(new Matrix3(0.5,  0,     -2.50,
-                                       0,    0.25,  -0.75,
-                                       0,    0,      1), tr, "Affine");
+                                       0,    0.25,  -0.75), tr, "Affine");
     }
 
     /**
@@ -163,7 +161,6 @@ public final class MathTransformParserTest extends TestCase {
                             + "PARAMETER[\"elt_1_2\",3]]]]");
 
         assertMatrixEquals(new Matrix3(2,  0,  -5,
-                                       0,  4,  -3,
-                                       0,  0,   1), tr, "Affine");
+                                       0,  4,  -3), tr, "Affine");
     }
 }

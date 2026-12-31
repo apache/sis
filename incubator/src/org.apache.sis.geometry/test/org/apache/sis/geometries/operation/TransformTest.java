@@ -182,9 +182,7 @@ public class TransformTest extends AbstractD9IMTest {
         final CoordinateReferenceSystem crs = CommonCRS.WGS84.normalizedGeographic();
         final LineString line = GeometryFactory.DEFAULT.createLineString(
                 GeometryFactory.DEFAULT.createDataPoints(crs, 1.0, 2.0,  3.0, 4.0,  5.0, 6.0));
-        final MathTransform mt = MathTransforms.linear(new Matrix3(2, 0, 10,
-                                                                   0, 3, 20,
-                                                                   0, 0,  1));
+        final MathTransform mt = MathTransforms.linear(new Matrix3(2, 0, 10, 0, 3, 20));
         final Geometry result = new GeometryProcessor().transform(line, crs, mt);
         final LineString ls = assertInstanceOf(LineString.class, result);
         assertFalse(ls instanceof LinearRing);

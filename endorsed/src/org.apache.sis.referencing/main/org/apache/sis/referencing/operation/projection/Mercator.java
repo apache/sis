@@ -420,9 +420,7 @@ subst:  if (variant.spherical || eccentricity == 0) {
             dstPts[dstOff  ] = srcPts[srcOff];   // Scale will be applied by the denormalization matrix.
             dstPts[dstOff+1] = y;
         }
-        /*
-         * End of map projection. Now compute the derivative, if requested.
-         */
+        // End of map projection. Now compute the derivative, if requested.
         return derivate ? new Matrix2(1, 0, 0, dy_dφ(sinφ, cos(φ))) : null;
     }
 

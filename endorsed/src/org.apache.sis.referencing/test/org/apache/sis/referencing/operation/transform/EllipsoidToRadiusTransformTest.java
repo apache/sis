@@ -121,8 +121,7 @@ public final class EllipsoidToRadiusTransformTest extends MathTransformTestCase 
         assertNotNull(tr1);
         assertMatrixEquals(new Matrix3(
                 2, 0, -5,
-                0, 3,  0,
-                0, 0,  1), tr1, null, null);
+                0, 3,  0), tr1, null, null);
     }
 
     /**

@@ -33,6 +33,7 @@ import static org.opengis.test.Assertions.assertMatrixEquals;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings("exports")
 public final class Matrix4Test extends MatrixTestCase {
     /**
      * Creates a new test case.
@@ -86,27 +87,23 @@ public final class Matrix4Test extends MatrixTestCase {
         final var m1 = new Matrix4(
                 0.5,  0,    0,   -179.5,
                 0,    0.25, 0,    -89.5,
-                0,    0,  NaN,  20989.0,
-                0,    0,    0,      1);
+                0,    0,  NaN,  20989.0);
 
         final var m2 = new Matrix4(
                 4,  0,  0,      0,
                 0,  6,  0,      0,
-                0,  0,  1,  18262.5,
-                0,  0,  0,      1);
+                0,  0,  1,  18262.5);
 
         var expected = new Matrix4(
                 2.0,  0,      0,   -718.0,
                 0,    1.5,    0,   -537.0,
-                0,    0,    NaN,  39251.5,
-                0,    0,      0,      1);
+                0,    0,    NaN,  39251.5);
         assertMatrixEquals(expected, m2.multiply(m1), "Multiplication with NaN");
 
         expected = new Matrix4(
                 2.0,  0,      0,  -179.5,
                 0,    1.5,    0,   -89.5,
-                0,    0,    NaN,     NaN,
-                0,    0,      0,     1);
+                0,    0,    NaN,     NaN);
         assertMatrixEquals(expected, m1.multiply(m2), "Multiplication with NaN");
     }
 
@@ -126,8 +123,7 @@ public final class Matrix4Test extends MatrixTestCase {
         final Matrix4 step1 = new Matrix4(
                 0.9,  0,    0,    parisMeridian,
                 0,    0.9,  0,    0,
-                0,    0,    0.8,  0,                                    // Random conversion factor for z values.
-                0,    0,    0,    1);
+                0,    0,    0.8,  0);       // Random conversion factor for z values.
         /*
          * Degrees to radians with swapping of (longitude, latitude) axes
          * and a conversion factor of z values from feet to metres.
@@ -135,8 +131,7 @@ public final class Matrix4Test extends MatrixTestCase {
         final Matrix4 step2 = new Matrix4(
                 0, toRadians, 0, 0,
                 toRadians, 0, 0, 0,
-                0, 0, 0.3048, 0,
-                0, 0, 0, 1);
+                0, 0, 0.3048, 0);
         /*
          * Converse of the above operations.
          */
@@ -148,5 +143,16 @@ public final class Matrix4Test extends MatrixTestCase {
          */
         final MatrixSIS result = step3.multiply(step2).multiply(step1);
         assertTrue(result.isIdentity());
+    }
+
+    /**
+     * Compares {@link Matrix4#inverse()} with the generic algorithm implemented in {@link Solver}.
+     * The {@code Matrix4} class overrides the {@code inverse()} method with a faster algorithm.
+     *
+     * @throws NoninvertibleMatrixException if a matrix cannot be inverted.
+     */
+    @Test
+    public void testInverseConsistency() throws NoninvertibleMatrixException {
+        compareInverseWithSolver(-1880290474352698410L);
     }
 }

@@ -31,7 +31,7 @@ import org.opengis.referencing.operation.Matrix;
  * └                 ┘</pre></blockquote>
  *
  * @author  Martin Desruisseaux (IRD, Geomatys)
- * @version 1.4
+ * @version 1.8
  *
  * @see Matrix1
  * @see Matrix2
@@ -75,11 +75,31 @@ public class Matrix4 extends MatrixSIS {
     }
 
     /**
-     * Creates a new matrix filled with only zero values.
+     * Creates a new matrix for an affine transform initialized to the specified values.
+     * The last row is omitted in constructor arguments and implicitly set to [0 0 0 1].
      *
-     * @param ignore  shall always be {@code false} in current version.
+     * @param m00  the first matrix element in the first row.
+     * @param m01  the second matrix element in the first row.
+     * @param m02  the third matrix element in the first row.
+     * @param m03  the forth matrix element in the first row.
+     * @param m10  the first matrix element in the second row.
+     * @param m11  the second matrix element in the second row.
+     * @param m12  the third matrix element in the second row.
+     * @param m13  the forth matrix element in the second row.
+     * @param m20  the first matrix element in the third row.
+     * @param m21  the second matrix element in the third row.
+     * @param m22  the third matrix element in the third row.
+     * @param m23  the forth matrix element in the third row.
+     * @since SIS 1.8
      */
-    Matrix4(final boolean ignore) {
+    public Matrix4(final double m00, final double m01, final double m02, final double m03,
+                   final double m10, final double m11, final double m12, final double m13,
+                   final double m20, final double m21, final double m22, final double m23)
+    {
+        this.m00 = m00;    this.m01 = m01;    this.m02 = m02;    this.m03 = m03;
+        this.m10 = m10;    this.m11 = m11;    this.m12 = m12;    this.m13 = m13;
+        this.m20 = m20;    this.m21 = m21;    this.m22 = m22;    this.m23 = m23;
+        m33 = 1;
     }
 
     /**
@@ -115,16 +135,24 @@ public class Matrix4 extends MatrixSIS {
 
     /**
      * Creates a new matrix initialized to the specified values.
-     * The length of the given array must be 16 and the values in the same order as the above constructor.
+     * The length of the given array must be 12 (affine transform case) or 16 (general case)
+     * and the values must be in the same order as the arguments of above two constructors.
      *
-     * @param  elements  elements of the matrix. Column indices vary fastest.
+     * @param  elements  elements of the matrix, or {@code null} for all zeros. Column indices vary fastest.
      * @throws IllegalArgumentException if the given array does not have the expected length.
      *
      * @see #setElements(double[])
      * @see Matrices#create(int, int, double[])
      */
-    public Matrix4(final double[] elements) throws IllegalArgumentException {
-        setElements(elements);
+    public Matrix4(final double[] elements) {
+        if (elements != null) {
+            if (elements.length == SIZE * (SIZE-1)) {
+                setAffineElements(elements);
+                m33 = 1;
+            } else {
+                setElements(elements);
+            }
+        }
     }
 
     /**
@@ -277,16 +305,27 @@ public class Matrix4 extends MatrixSIS {
     }
 
     /**
+     * Sets the elements of an affine transform. The last row is unchanged.
+     * It is caller's responsibility to set the values in the last row.
+     */
+    private void setAffineElements(final double[] elements) {
+        m00 = elements[0];    m01 = elements[ 1];    m02 = elements[ 2];    m03 = elements[ 3];
+        m10 = elements[4];    m11 = elements[ 5];    m12 = elements[ 6];    m13 = elements[ 7];
+        m20 = elements[8];    m21 = elements[ 9];    m22 = elements[10];    m23 = elements[11];
+    }
+
+    /**
      * Sets all matrix elements from a flat, row-major (column indices vary fastest) array.
      * The array length shall be 16.
      */
     @Override
     public final void setElements(final double[] elements) {
         ensureLengthMatch(SIZE*SIZE, elements);
-        m00 = elements[ 0];    m01 = elements[ 1];    m02 = elements[ 2];    m03 = elements[ 3];
-        m10 = elements[ 4];    m11 = elements[ 5];    m12 = elements[ 6];    m13 = elements[ 7];
-        m20 = elements[ 8];    m21 = elements[ 9];    m22 = elements[10];    m23 = elements[11];
-        m30 = elements[12];    m31 = elements[13];    m32 = elements[14];    m33 = elements[15];
+        setAffineElements(elements);
+        m30 = elements[12];
+        m31 = elements[13];
+        m32 = elements[14];
+        m33 = elements[15];
     }
 
     /**
@@ -344,6 +383,77 @@ public class Matrix4 extends MatrixSIS {
             m20 * x + m21 * y + m22 * z + m23 * w,
             m30 * x + m31 * y + m32 * z + m33 * w
         };
+    }
+
+    /**
+     * Returns the inverse of this matrix.
+     * This implementation overrides the default method for performance reasons,
+     * but at the cost of some rounding errors.
+     *
+     * @return the inverse of this matrix.
+     * @throws NoninvertibleMatrixException if this matrix is not invertible.
+     *
+     * @since SIS 1.8
+     */
+    @Override
+    public MatrixSIS inverse() throws NoninvertibleMatrixException {
+        if (isAffine()) {
+            final double c00 = m11*m22 - m12*m21;
+            final double c10 = m12*m20 - m10*m22;
+            final double c20 = m10*m21 - m11*m20;
+            final double det = m00*c00 + m01*c10 + m02*c20;
+            if (det != 0 && Double.isFinite(det) && Double.isFinite(m03) && Double.isFinite(m13) && Double.isFinite(m23)) {
+                final double c01 = m02*m21 - m01*m22;
+                final double c02 = m01*m12 - m02*m11;
+                final double c11 = m00*m22 - m02*m20;
+                final double c12 = m02*m10 - m00*m12;
+                final double c21 = m01*m20 - m00*m21;
+                final double c22 = m00*m11 - m01*m10;
+                return new Matrix4(
+                        c00 / det, c01 / det, c02 / det, -(c00*m03 + c01*m13 + c02*m23) / det,
+                        c10 / det, c11 / det, c12 / det, -(c10*m03 + c11*m13 + c12*m23) / det,
+                        c20 / det, c21 / det, c22 / det, -(c20*m03 + c21*m13 + c22*m23) / det);
+            }
+        } else {
+            // 2×2 sub-determinants of the two upper rows.
+            final double s0 = m00*m11 - m10*m01;
+            final double s1 = m00*m12 - m10*m02;
+            final double s2 = m00*m13 - m10*m03;
+            final double s3 = m01*m12 - m11*m02;
+            final double s4 = m01*m13 - m11*m03;
+            final double s5 = m02*m13 - m12*m03;
+            // 2×2 sub-determinants of the two lower rows.
+            final double c0 = m20*m31 - m30*m21;
+            final double c1 = m20*m32 - m30*m22;
+            final double c2 = m20*m33 - m30*m23;
+            final double c3 = m21*m32 - m31*m22;
+            final double c4 = m21*m33 - m31*m23;
+            final double c5 = m22*m33 - m32*m23;
+            final double det = s0*c5 - s1*c4 + s2*c3 + s3*c2 - s4*c1 + s5*c0;
+            if (det != 0 && Double.isFinite(det)) {
+                return new Matrix4(
+                        ( m11*c5 - m12*c4 + m13*c3) / det,
+                        (-m01*c5 + m02*c4 - m03*c3) / det,
+                        ( m31*s5 - m32*s4 + m33*s3) / det,
+                        (-m21*s5 + m22*s4 - m23*s3) / det,
+
+                        (-m10*c5 + m12*c2 - m13*c1) / det,
+                        ( m00*c5 - m02*c2 + m03*c1) / det,
+                        (-m30*s5 + m32*s2 - m33*s1) / det,
+                        ( m20*s5 - m22*s2 + m23*s1) / det,
+
+                        ( m10*c4 - m11*c2 + m13*c0) / det,
+                        (-m00*c4 + m01*c2 - m03*c0) / det,
+                        ( m30*s4 - m31*s2 + m33*s0) / det,
+                        (-m20*s4 + m21*s2 - m23*s0) / det,
+
+                        (-m10*c3 + m11*c1 - m12*c0) / det,
+                        ( m00*c3 - m01*c1 + m02*c0) / det,
+                        (-m30*s3 + m31*s1 - m32*s0) / det,
+                        ( m20*s3 - m21*s1 + m22*s0) / det);
+            }
+        }
+        return super.inverse();     // Generic algorithm, which handles NaN in a special way.
     }
 
     /**

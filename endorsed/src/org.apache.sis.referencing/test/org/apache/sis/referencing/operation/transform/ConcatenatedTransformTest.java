@@ -181,12 +181,10 @@ public final class ConcatenatedTransformTest extends MathTransformTestCase {
         };
         final Matrix3 before, after;
         before = new Matrix3(0.25,  0,    -45,
-                             0,    -0.25,  90,
-                             0,     0,      1);
+                             0,    -0.25,  90);
 
         after  = new Matrix3(1,     0,     45,
-                             0,    -1,     90,
-                             0,     0,      1);
+                             0,    -1,     90);
 
         transform = MathTransforms.concatenate(MathTransforms.linear(before), kernel, MathTransforms.linear(after));
         final List<MathTransform> steps = MathTransforms.getSteps(transform);
@@ -256,10 +254,10 @@ public final class ConcatenatedTransformTest extends MathTransformTestCase {
      */
     @Test
     public void testInfinities() {
-        final MathTransform tr1 = MathTransforms.linear(new Matrix2(4.9E-324, -5387, 0, 1));
-        final MathTransform tr2 = MathTransforms.linear(new Matrix2(-1, 0, 0, 1));
+        final MathTransform tr1 = MathTransforms.linear(new Matrix2(4.9E-324, -5387));
+        final MathTransform tr2 = MathTransforms.linear(new Matrix2(-1, 0));
         final MathTransform c   = MathTransforms.concatenate(tr1, tr2);
-        Assertions.assertMatrixEquals(new Matrix2(-4.9E-324, 5387, 0, 1), c, "Concatenate");
+        Assertions.assertMatrixEquals(new Matrix2(-4.9E-324, 5387), c, "Concatenate");
     }
 
     /**
@@ -309,7 +307,6 @@ public final class ConcatenatedTransformTest extends MathTransformTestCase {
         assertNotSame(transform, subtr);
         Assertions.assertMatrixEquals(new Matrix3(
                 10,  0, 15,
-                 0, 10, 15,
-                 0,  0,  1), subtr, "forDomain");
+                 0, 10, 15), subtr, "forDomain");
     }
 }

@@ -279,7 +279,7 @@ public class TINCoverageTest {
     @Test
     public void testResample() {
         final GridGeometry grid = new GridGeometry(new GridExtent(4, 4), PixelInCell.CELL_CENTER,
-                MathTransforms.linear(new Matrix3(3, 0, 1.5,  0, 2, 1,  0, 0, 1)), CommonCRS.WGS84.normalizedGeographic());
+                MathTransforms.linear(new Matrix3(3, 0, 1.5,  0, 2, 1)), CommonCRS.WGS84.normalizedGeographic());
         assertArrayEquals(RESAMPLED, samples(new CoverageProcessor().resample(new TestCoverage(), grid)), TOLERANCE);
     }
 
@@ -290,7 +290,7 @@ public class TINCoverageTest {
     @Test
     public void testResampleOtherCRS() {
         final GridGeometry grid = new GridGeometry(new GridExtent(4, 4), PixelInCell.CELL_CENTER,
-                MathTransforms.linear(new Matrix3(2, 0, 1,  0, 3, 1.5,  0, 0, 1)), CommonCRS.WGS84.geographic());
+                MathTransforms.linear(new Matrix3(2, 0, 1,  0, 3, 1.5)), CommonCRS.WGS84.geographic());
         assertArrayEquals(new double[] {
                 125, 175, 235, 295,
                 155, 175, 205, 265,
@@ -325,7 +325,7 @@ public class TINCoverageTest {
                 new SampleDimension.Builder().setName("depth").build());
         final BandedCoverageResource resource = new TINResource(coverage);
         final GridGeometry grid = new GridGeometry(new GridExtent(4, 4), PixelInCell.CELL_CENTER,
-                MathTransforms.linear(new Matrix3(3, 0, 1.5,  0, 2, 1,  0, 0, 1)), CommonCRS.WGS84.normalizedGeographic());
+                MathTransforms.linear(new Matrix3(3, 0, 1.5,  0, 2, 1)), CommonCRS.WGS84.normalizedGeographic());
         final GridCoverage result = new CoverageProcessor().resample(resource, grid);
         assertArrayEquals(RESAMPLED, samples(result, 0), TOLERANCE);
         assertArrayEquals(new double[] {

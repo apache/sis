@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * @author  Martin Desruisseaux (Geomatys)
  */
+@SuppressWarnings("exports")
 public final class GeneralMatrixTest extends MatrixTestCase {
     /**
      * Number of rows and columns.

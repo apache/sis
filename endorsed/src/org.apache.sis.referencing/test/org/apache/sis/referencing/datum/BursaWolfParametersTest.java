@@ -114,8 +114,7 @@ public final class BursaWolfParametersTest extends TestCase {
         final Matrix4 expected = new Matrix4(
                    S,  -p.rZ*RS,  +p.rY*RS,  p.tX,
             +p.rZ*RS,         S,  -p.rX*RS,  p.tY,
-            -p.rY*RS,  +p.rX*RS,         S,  p.tZ,
-                   0,         0,         0,  1);
+            -p.rY*RS,  +p.rX*RS,         S,  p.tZ);
 
         final MatrixSIS matrix = MatrixSIS.castOrCopy(p.getPositionVectorTransformation(null));
         assertMatrixEquals(expected, matrix, p.isTranslation() ? 0 : 1E-14, "getPositionVectorTransformation");
@@ -172,8 +171,7 @@ public final class BursaWolfParametersTest extends TestCase {
         assertMatrixEquals(
                 new Matrix4(1, 0, 0, -168,
                             0, 1, 0,  -60,
-                            0, 0, 1,  320,
-                            0, 0, 0,    1),
+                            0, 0, 1,  320),
                 getPositionVectorTransformation(createNTF_to_WGS84()),
                 "Translation only");
     }

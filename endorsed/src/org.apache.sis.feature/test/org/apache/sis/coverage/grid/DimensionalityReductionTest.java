@@ -77,12 +77,11 @@ public final class DimensionalityReductionTest extends TestCase {
      * Returns a "grid to CRS" transform for the full grid geometry to be used in tests.
      */
     private static Matrix gridToCRS() {
-        return Matrices.create(5, 5, new double[] {
+        return Matrices.createAffine(5, new double[] {
                         0.5, 0,   0,  0,  -180,
                         0,   0.5, 0,  0,   -90,
                         0,   0,   5,  0,    -2,
-                        0,   0,   0,  7, 60000,
-                        0,   0,   0,  0,     1});
+                        0,   0,   0,  7, 60000});
     }
 
     /**
@@ -91,8 +90,7 @@ public final class DimensionalityReductionTest extends TestCase {
     private static Matrix4 withHeightRemoved() {
         return new Matrix4(0.5, 0,   0,  -180,
                            0,   0.5, 0,   -90,
-                           0,   0,   7, 60000,
-                           0,   0,   0,     1);
+                           0,   0,   7, 60000);
     }
 
     /**
@@ -100,8 +98,7 @@ public final class DimensionalityReductionTest extends TestCase {
      */
     private static Matrix3 withHorizontal() {
         return new Matrix3(0.5, 0,  -180,
-                           0,   0.5, -90,
-                           0,   0,     1);
+                           0,   0.5, -90);
     }
 
     /**
@@ -151,15 +148,14 @@ public final class DimensionalityReductionTest extends TestCase {
                 new long[] {200, 195, -3},
                 new Matrix4(0.5, 0,   0,  -100,
                             0,   0.5, 0,   -80,
-                            0,   0,   7, 60002,
-                            0,   0,   0,     1), crs));
+                            0,   0,   7, 60002), crs));
 
-        crs = verifyGridToCRS(test, Matrices.create(5, 5, new double[] {
+        crs = verifyGridToCRS(test, Matrices.createAffine(5, new double[] {
                         0.5, 0,   0,  0,  -100,
                         0,   0.5, 0,  0,   -80,
                         0,   0,   5,  0,    -2,
-                        0,   0,   0,  7, 60002,
-                        0,   0,   0,  0,     1}));
+                        0,   0,   0,  7, 60002
+        }));
 
         assertSame(reduction.getSourceGridGeometry().getReferenceSystem(), crs);
         testPosition(reduction, new double[] {100, 101, 102, 103}, new double[] {100, 101, 103});
@@ -178,15 +174,14 @@ public final class DimensionalityReductionTest extends TestCase {
                 new long[] {380, 100},
                 new long[] {400, 200},
                 new Matrix3(0,   0.5, -80,
-                            0.5, 0,  -100,
-                            0,   0,     1), HardCodedCRS.WGS84_LATITUDE_FIRST));
+                            0.5, 0,  -100), HardCodedCRS.WGS84_LATITUDE_FIRST));
 
-        var crs = verifyGridToCRS(test, Matrices.create(5, 5, new double[] {
+        var crs = verifyGridToCRS(test, Matrices.createAffine(5, new double[] {
                         0,   0.5, 0,  0,   -80,
                         0.5, 0,   0,  0,  -100,
                         0,   0,   5,  0,    -2,
-                        0,   0,   0,  7, 60000,
-                        0,   0,   0,  0,     1}));
+                        0,   0,   0,  7, 60000
+        }));
         /*
          * CRS should have different axis order.
          */

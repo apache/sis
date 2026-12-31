@@ -507,8 +507,7 @@ public final class GridExtentTest extends TestCase {
          */
         assertMatrixEquals(
                 new Matrix3(0.5,  0,   50,
-                            0,    2,   40,
-                            0,    0,    1),
+                            0,    2,   40),
                 extent.cornerToCRS(aoi, 0, null),
                 "cornerToCRS");
         /*
@@ -517,8 +516,7 @@ public final class GridExtentTest extends TestCase {
          */
         assertMatrixEquals(
                 new Matrix3(0.5,  0,   50,
-                            0,   -2,   20,
-                            0,    0,    1),
+                            0,   -2,   20),
                 extent.cornerToCRS(aoi, 2, null),
                 "cornerToCRS");
         /*
@@ -528,8 +526,7 @@ public final class GridExtentTest extends TestCase {
          */
         assertMatrixEquals(
                 new Matrix3(0,                   0.375,   49.375,
-                            2.6666666666666667,  0,       43.333333333333333,
-                            0,                   0,        1),
+                            2.6666666666666667,  0,       43.333333333333333),
                 extent.cornerToCRS(aoi, 0, new int[] {1,0}),
                 1E-15,  // Tolerance
                 "cornerToCRS");
@@ -577,13 +574,12 @@ public final class GridExtentTest extends TestCase {
             DimensionNameType.VERTICAL
         }, new long[] {100, 5, 200, 40}, new long[] {500, 7, 800, 50}, false);
         final Identifier id = new ImmutableIdentifier(null, null, "Grid cell");
-        final GeneralEnvelope envelope = extent.toEnvelope(MathTransforms.linear(Matrices.create(5, 5, new double[] {
+        final GeneralEnvelope envelope = extent.toEnvelope(MathTransforms.linear(Matrices.createAffine(5, new double[] {
             0,  0,  1,  0,  0,
            -1,  0,  0,  0,  0,
             0,  0,  0, -1,  0,
-            0,  1,  0,  0,  0,
-            0,  0,  0,  0,  1})), id);
-
+            0,  1,  0,  0,  0
+        })), id);
         assertEnvelopeEquals(new GeneralEnvelope(
                 new double[] {200, -500, -50, 5},
                 new double[] {800, -100, -40, 7}), envelope);

@@ -115,17 +115,14 @@ public final class ContextualParametersTest extends TestCase {
 
         assertMatrixEquals(
                 new Matrix3(PI/180,  0,       toRadians(-12),
-                            0,       PI/180,  0,
-                            0,       0,       1), normalize, 1E-16, "normalize");
+                            0,       PI/180,  0), normalize, 1E-16, "normalize");
 
         assertMatrixEquals(
                 new Matrix3(180/PI,  0,       18,
-                            0,       180/PI,  0,
-                            0,       0,       1), denormalize, "denormalize");
+                            0,       180/PI,  0), denormalize, "denormalize");
 
         assertMatrixEquals(
                 new Matrix3(1, 0, 6,
-                            0, 1, 0,
-                            0, 0, 1), product, "product");
+                            0, 1, 0), product, "product");
     }
 }
