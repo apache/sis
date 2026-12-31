@@ -47,7 +47,7 @@ dependencyResolutionManagement {
         mavenLocal()    // For GeoAPI SNAPSHOT, which are built locally.
         maven {
             name = "UCAR"
-            url = uri("https://artifacts.unidata.ucar.edu/repository/unidata-all")
+            url = uri("https://artifacts.unidata.ucar.edu/releases")
             content {
                 includeGroup("edu.ucar")        // Restrict usage to those dependencies.
             }
