@@ -37,8 +37,9 @@ import java.util.zip.ZipFile;
 public final class FXFinder {
     /**
      * Minimal version of JavaFX required by Apache SIS.
+     * This is currently JavaFX 24.
      */
-    static final int JAVAFX_VERSION = 20;
+    public static final int JAVAFX_VERSION = 24;
 
     /**
      * The URL where to download JavaFX.

@@ -16,7 +16,9 @@
  */
 package org.apache.sis.buildtools.gradle;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.FileNotFoundException;
@@ -42,11 +44,11 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
  * @author  Martin Desruisseaux (Geomatys)
  * @author  Quentin Bialota (Geomatys)
  */
-final class Assembler extends ZipWriter.Apache implements FileFilter {
+final class Assembler extends ZipWriter.Apache {
     /**
      * The module on which to apply this task.
      */
-    private static final String MODULE = "org.apache.sis.gui";
+    private static final String GUI_MODULE = "org.apache.sis.gui";
 
     /**
      * The name of the sub-directory inside the ZIP file where the JAR files will be located.
@@ -56,38 +58,27 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
     private static final String LIB_DIRECTORY = "lib/";
 
     /**
-     * Subdirectory of {@link #LIB_DIRECTORY} where to put applications.
-     * We keep them in a separated directory because we need to put only
-     * one of them in the module-path.
-     */
-    private static final String APP_DIRECTORY = "app/";
-
-    /**
-     * Modules to put in the {@link #APP_DIRECTORY} directory.
-     */
-    private static final Set<String> APPLICATIONS = Set.of(MODULE, "org.apache.sis.console");
-
-    /**
-     * Modules to exclude from the {@link #LIB_DIRECTORY}, not counting applications.
-     */
-    private static final Set<String> EXCLUDES = Set.of(
-            "org.apache.sis.profile.japan",             // For avoiding UCAR dependencies.
-            "org.apache.sis.cloud.aws");                // For avoiding AWS dependencies.
-
-    /**
      * Suffix of JAR files. This is the part to remove from filenames for getting the module names.
      */
     private static final String JAR_SUFFIX = ".jar";
 
     /**
-     * Whether this task is in the process of copying the application JAR files.
+     * Subdirectory of {@link #LIB_DIRECTORY} where to put applications and modules with optional dependencies.
+     * We keep applications in a separated directory because we need to put only one of them in the module-path.
+     * Other modules are in separated directories because they have a large number of dependencies and we don't
+     * want to inflate the size of the <abbr>ZIP</abbr> files with them.
      */
-    private boolean isCopyingApplication;
+    private final Map<String, Set<String>> subdirs;
 
     /**
-     * Whether the copy operation shall include dependencies.
+     * Modules to include, or {@code null} for including all of them except the ones in {@link #excludes}.
      */
-    private boolean includeDependencies;
+    private Set<String> includes;
+
+    /**
+     * Modules to exclude.
+     */
+    private final Set<String> excludes;
 
     /**
      * Creates a helper object for creating the assembly.
@@ -97,6 +88,12 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
      */
     private Assembler(final Project project, final ZipArchiveOutputStream out) {
         super(project, out);
+        excludes = new HashSet<>();
+        subdirs  = Map.of(
+            "app/",  Set.of("org.apache.sis.console", GUI_MODULE),
+            "AWS/",  Set.of("org.apache.sis.cloud.aws"),
+            "UCAR/", Set.of("org.apache.sis.storage.netcdf",
+                            "org.apache.sis.profile.japan"));
     }
 
     /**
@@ -106,7 +103,7 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
      */
     static void create(final Task task) {
         final Project project = task.getProject();
-        final File sourceDirectory = getBundleSourceDirectory(project, MODULE);
+        final File sourceDirectory = getBundleSourceDirectory(project, GUI_MODULE);
         if (sourceDirectory.isDirectory()) try {
             File target = fileRelativeToBuild(project, BUNDLE_DIRECTORY);
             mkdir(target);
@@ -114,13 +111,20 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
             target = new File(target, filename + ".zip");
             filename += '/';
             final String libDir = filename + LIB_DIRECTORY;
-            try (ZipArchiveOutputStream out = new ZipArchiveOutputStream(target)) {
+            try (final var out = new ZipArchiveOutputStream(target)) {
                 final var c = new Assembler(project, out);
                 c.writeDirectory(sourceDirectory, null, filename);
-                c.isCopyingApplication = false;
+                c.subdirs.values().forEach(c.excludes::addAll);
                 c.copyCompiledJARs(libDir);
-                c.isCopyingApplication = true;
-                c.copyCompiledJARs(libDir + APP_DIRECTORY);
+                c.excludes.clear();
+                c.subdirs.forEach((subdir, modules) -> {
+                    c.includes = modules;
+                    try {
+                        c.copyCompiledJARs(libDir + subdir);
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                });
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -128,17 +132,18 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
     }
 
     /**
-     * Copies all endorsed and optional JAR files compiled by the Apache SIS project.
+     * Copies endorsed and optional <abbr>JAR</abbr> files compiled by the Apache <abbr>SIS</abbr> project.
+     * If {@ink #includes} is null, then this method copies all JAR files except the {@link #excludes},
+     * together with the dependencies found in the {@code optional/build/libs} directory.
+     * Otherwise, this method copies only the specified modules, without dependencies.
      *
      * @param  libDir  name of the "lib" directory inside the ZIP file.
      * @throws IOException if an error occurred while copying a file.
      */
     private void copyCompiledJARs(final String libDir) throws IOException {
-        includeDependencies = true;
-        writeDirectory(fileRelativeToBuild(LIBS_DIRECTORY), this, libDir);
-        includeDependencies = false;
+        writeDirectory(fileRelativeToBuild(LIBS_DIRECTORY), filter(true), libDir);
         final File endorsed = new File(new File(new File(project.getRootDir(), ENDORSED_SUBPROJECT), BUILD_DIRECTORY), LIBS_DIRECTORY);
-        final File[] deps = endorsed.listFiles(this);
+        final File[] deps = endorsed.listFiles(filter(false));
         if (deps == null) {
             throw new FileNotFoundException("Missing directory: " + endorsed);
         }
@@ -148,20 +153,24 @@ final class Assembler extends ZipWriter.Apache implements FileFilter {
     }
 
     /**
-     * Whether to include the given file in the ZIP file.
+     * Returns a filter for selecting the JAR files to include in the ZIP file.
+     * Modules in the {@link #excludes} set are never included.
      *
-     * @param  path  the file or directory to test.
-     * @return whether to include the file.
+     * @param  includeDependencies  whether to include JAR files which are not Apache SIS modules.
+     * @return filter for selecting the JAR files to include.
      */
-    @Override
-    public boolean accept(final File path) {
-        String name = path.getName();
-        if (name.endsWith(JAR_SUFFIX) && (includeDependencies || name.startsWith("org.apache.sis."))) {
-            name = name.substring(0, name.length() - JAR_SUFFIX.length());
-            if (!EXCLUDES.contains(name)) {
-                return APPLICATIONS.contains(name) == isCopyingApplication;
+    private FileFilter filter(final boolean includeDependencies) {
+        return (path) -> {
+            final String fileName = path.getName();
+            if (fileName.endsWith(JAR_SUFFIX)) {
+                final String moduleName = fileName.substring(0, fileName.length() - JAR_SUFFIX.length());
+                if (!excludes.contains(moduleName)) {
+                    if (includeDependencies || moduleName.startsWith("org.apache.sis.")) {
+                        return (includes == null) || includes.contains(moduleName);
+                    }
+                }
             }
-        }
-        return false;
+            return false;
+        };
     }
 }

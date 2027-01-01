@@ -16,17 +16,52 @@
 # limitations under the License.
 # ------------------------------------------------------------------------
 
-set -o errexit
-
-SIS_HOME="`dirname "$( readlink -f "$0"; )";`/.."
-SIS_DATA="${SIS_DATA:-$SIS_HOME/data}"
+if ! SCRIPT=`readlink -f "$0"`
+then
+    echo "Cannot resolve the path to the $0 script." >&2
+    exit 1
+fi
+BASE_DIR="`dirname "$SCRIPT"`/.."
+SIS_HOME="$BASE_DIR"
+SIS_DATA="${SIS_DATA:-$BASE_DIR/data}"
 export SIS_DATA
 export SIS_HOME
 
-COLUMNS=${COLUMNS:-`tput cols`}
+if [ -z "$COLUMNS" ]
+then
+    COLUMNS=`tput cols 2>/dev/null` || COLUMNS=80
+fi
 export COLUMNS
 
-jshell --module-path "$SIS_HOME/lib:$SIS_HOME/lib/app/org.apache.sis.console.jar" \
-       --add-module org.apache.sis.console \
-       --startup "$SIS_HOME/conf/imports.jsh" \
+
+# Prepare module path, then add optional dependencies if present.
+MODULE_PATH=$BASE_DIR/lib:$BASE_DIR/lib/app/org.apache.sis.console.jar
+ADD_OPTIONAL_MODULES="--add-modules org.apache.sis.console"
+
+for file in "$BASE_DIR"/lib/UCAR/cdm-core-*.jar
+do
+    if [ -e "$file" ]
+    then
+        ADD_OPTIONAL_MODULES="$ADD_OPTIONAL_MODULES,cdm.core,udunits,com.google.common"
+        MODULE_PATH=$MODULE_PATH:$BASE_DIR/lib/UCAR
+    fi
+    break
+done
+
+for file in "$BASE_DIR"/lib/AWS/s3-*.jar
+do
+    if [ -e "$file" ]
+    then
+        MODULE_PATH=$MODULE_PATH:$BASE_DIR/lib/AWS
+    fi
+    break
+done
+
+# Execute JShell with SIS modules. Options prefixed by -R apply to the JVM executing the code snippets.
+jshell --module-path "$MODULE_PATH" $ADD_OPTIONAL_MODULES \
+       -R--enable-native-access=org.apache.sis.storage.gdal \
+       -R-Djava.util.logging.config.class="org.apache.sis.util.logging.Initializer" \
+       -R-Djava.util.logging.config.file="$BASE_DIR/conf/logging.properties" \
+       -R-Dorg.apache.sis.trustedEnvironment=true \
+       --startup "$BASE_DIR/conf/imports.jsh" \
        "$@"

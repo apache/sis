@@ -16,13 +16,15 @@
 # limitations under the License.
 # ------------------------------------------------------------------------
 
-set -o errexit
-
-
 #
 # Initialization.
 #
-BASE_DIR="`dirname "$( readlink -f "$0"; )";`/.."
+if ! SCRIPT=`readlink -f "$0"`
+then
+    echo "Cannot resolve the path to the $0 script." >&2
+    exit 1
+fi
+BASE_DIR="`dirname "$SCRIPT"`/.."
 . "$BASE_DIR/conf/setenv.sh"
 
 SIS_DATA="${SIS_DATA:-$BASE_DIR/data}"
@@ -31,66 +33,63 @@ unset  SIS_HOME
 
 
 #
-# Check requirements. If no path to FX is specified,
-# try the location used by some package managers.
+# Check for the presence of JavaFX using a sentinel JAR file.
+# If no path is specified, try the location used by some package managers.
+# The JavaFX version number is verified by the application at startup time.
+# If JavaFX has not been found, start the installation wizard.
 #
-MIN_FX_VERSION=20
 if [ -z "$PATH_TO_FX" ]
 then
     PATH_TO_FX=/usr/lib/jvm/openjfx
 fi
 
-
-#
-# Check for a sentinel OpenJFX file and its version number.
-# If too old, we will process as if no OpenJFX is installed.
-#
-if [ -r $PATH_TO_FX/javafx.controls.jar ]
+if [ -r "$PATH_TO_FX/javafx.controls.jar" ]
 then
-    FX_VERSION=`java --module-path=$PATH_TO_FX --describe-module=javafx.controls | grep --only-matching --max-count=1 "[0-9]\+" | head --lines=1`
-    if [ $FX_VERSION -lt $MIN_FX_VERSION ]
-    then
-        echo "Found OpenJFX $FX_VERSION in $PATH_TO_FX but requires OpenJFX $MIN_FX_VERSION."
-        unset PATH_TO_FX
-    else
-        export PATH_TO_FX
-    fi
+    export PATH_TO_FX
 else
     unset PATH_TO_FX
 fi
 
-
-#
-# If no suitable OpenJFX version has been found, start the installation wizard.
-#
 if [ -z "$PATH_TO_FX" ]
 then
-    java --class-path "$BASE_DIR/lib/app/org.apache.sis.gui.jar" org.apache.sis.gui.setup.FXFinder $BASE_DIR/conf/setenv.sh
-    if [ $? -ne 0 ]
-    then
-        exit
-    fi
-    . "$BASE_DIR/conf/setenv.sh"
+    java --class-path "$BASE_DIR/lib/app/org.apache.sis.gui.jar" org.apache.sis.gui.setup.FXFinder "$BASE_DIR/conf/setenv.sh" || exit
+    . "$BASE_DIR/conf/setenv.sh" || exit
 fi
 
+
 #
-# Optional UCAR dependencies, if present, need to be added to the environment.
+# Prepare module path with JavaFX, then add optional dependencies if present.
+# Because of unnamed modules, need to update both module path and module set.
 #
-shopt -s nullglob
-files=("$BASE_DIR"/lib/cdm-core-*.jar)
-if [ ${#files[@]} -gt 0 ]; then
-  ADD_OPTIONAL_MODULES="--add-modules cdm.core,udunits,com.google.common"
-else
-  ADD_OPTIONAL_MODULES=
-fi
-shopt -u nullglob
+MODULE_PATH=$PATH_TO_FX:$BASE_DIR/lib:$BASE_DIR/lib/app/org.apache.sis.gui.jar
+ADD_OPTIONAL_MODULES=
+
+for file in "$BASE_DIR"/lib/UCAR/cdm-core-*.jar
+do
+    if [ -e "$file" ]
+    then
+        ADD_OPTIONAL_MODULES="--add-modules cdm.core,udunits,com.google.common"
+        MODULE_PATH=$MODULE_PATH:$BASE_DIR/lib/UCAR
+    fi
+    break
+done
+
+for file in "$BASE_DIR"/lib/AWS/s3-*.jar
+do
+    if [ -e "$file" ]
+    then
+        MODULE_PATH=$MODULE_PATH:$BASE_DIR/lib/AWS
+    fi
+    break
+done
+
 
 #
 # Execute SIS with any optional JAR that the user may put in the `lib` directory.
 #
 java -splash:"$BASE_DIR/lib/logo.jpg" \
-     --enable-native-access javafx.graphics \
-     --module-path "$PATH_TO_FX:$BASE_DIR/lib:$BASE_DIR/lib/app/org.apache.sis.gui.jar" \
+     --module-path "$MODULE_PATH" \
+     --enable-native-access javafx.graphics,org.apache.sis.storage.gdal \
      -Djava.util.logging.config.class="org.apache.sis.util.logging.Initializer" \
      -Djava.util.logging.config.file="$BASE_DIR/conf/logging.properties" \
      -Dorg.apache.sis.trustedEnvironment=true \

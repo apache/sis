@@ -16,12 +16,25 @@ REM See the License for the specific language governing permissions and
 REM limitations under the License.
 
 
+SETLOCAL
 SET BASE_DIR=%~dp0\..
-SET SIS_DATA=%BASE_DIR%\data
+IF NOT DEFINED SIS_DATA SET "SIS_DATA=%BASE_DIR%\data"
+SET SIS_HOME=
+
+REM Prepare module path, then add optional dependencies if present.
+REM Because of unnamed modules, need to update both module path and module set.
+SET "MODULE_PATH=%BASE_DIR%\lib;%BASE_DIR%\lib\app\org.apache.sis.console.jar"
+SET ADD_OPTIONAL_MODULES=
+IF EXIST "%BASE_DIR%\lib\UCAR\cdm-core-*.jar" SET "ADD_OPTIONAL_MODULES=--add-modules cdm.core,udunits,com.google.common"
+IF EXIST "%BASE_DIR%\lib\UCAR\cdm-core-*.jar" SET "MODULE_PATH=%MODULE_PATH%;%BASE_DIR%\lib\UCAR"
+IF EXIST "%BASE_DIR%\lib\AWS\s3-*.jar" SET "MODULE_PATH=%MODULE_PATH%;%BASE_DIR%\lib\AWS"
 
 REM Execute SIS with any optional JAR that the user may put in the 'lib' directory.
-java --module-path "%BASE_DIR%\lib;%BASE_DIR%\lib\app\org.apache.sis.console.jar"^
+java --module-path "%MODULE_PATH%"^
+     --enable-native-access org.apache.sis.storage.gdal^
      -Djava.util.logging.config.class=org.apache.sis.util.logging.Initializer^
      -Djava.util.logging.config.file="%BASE_DIR%\conf\logging.properties"^
+     -Dorg.apache.sis.trustedEnvironment=true^
+     %ADD_OPTIONAL_MODULES%^
      --module org.apache.sis.console/org.apache.sis.console.Command^
      %SIS_OPTS% %*

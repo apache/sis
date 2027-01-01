@@ -35,9 +35,9 @@ encoding to UTF-8 in the console application:
 
     export SIS_OPTS="--encoding UTF-8"
 
-Optional dependencies can be added to the `lib` folder. For example adding the
-UCAR netCDF library in the `lib` folder will allow Apache SIS to decode a wider
-range of file formats like NcML files.
+Optional dependencies can be added to the `lib` directory or some subdirectories.
+For example, adding the UCAR netCDF library in the `lib/UCAR` subdirectory allows
+Apache SIS to decode a wider range of file formats like NcML files.
 
 
 License (see also LICENSE)

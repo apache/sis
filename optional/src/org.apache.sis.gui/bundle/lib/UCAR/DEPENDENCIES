@@ -1,0 +1,45 @@
+# Dependencies of the UCAR netCDF library (version 5.11.0).
+#
+# The Apache SIS modules in this directory can use the UCAR library for reading
+# some formats such as GRIB, or netCDF files with features not supported by the
+# Apache SIS netCDF reader. Those dependencies are not included in the Apache SIS
+# distribution. They can be downloaded in this directory with the following command:
+#
+#     grep -v '^#' DEPENDENCIES | wget --input-file=-
+#
+# Versions are those resolved by the Apache SIS build for cdm-core 5.11.0.
+
+# UCAR libraries.
+https://artifacts.unidata.ucar.edu/releases/edu/ucar/cdm-core/5.11.0/cdm-core-5.11.0.jar
+https://artifacts.unidata.ucar.edu/releases/edu/ucar/udunits/5.11.0/udunits-5.11.0.jar
+https://artifacts.unidata.ucar.edu/releases/edu/ucar/httpservices/5.11.0/httpservices-5.11.0.jar
+
+# Apache HTTP client and Apache Commons (dependencies of httpservices and cdm-core).
+https://repo1.maven.org/maven2/org/apache/httpcomponents/httpclient/4.5.14/httpclient-4.5.14.jar
+https://repo1.maven.org/maven2/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar
+https://repo1.maven.org/maven2/org/apache/httpcomponents/httpmime/4.5.14/httpmime-4.5.14.jar
+https://repo1.maven.org/maven2/commons-logging/commons-logging/1.2/commons-logging-1.2.jar
+https://repo1.maven.org/maven2/commons-codec/commons-codec/1.11/commons-codec-1.11.jar
+https://repo1.maven.org/maven2/org/apache/commons/commons-math3/3.6.1/commons-math3-3.6.1.jar
+
+# Google Guava with its dependencies.
+https://repo1.maven.org/maven2/com/google/guava/guava/33.7.1-jre/guava-33.7.1-jre.jar
+https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar
+https://repo1.maven.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
+https://repo1.maven.org/maven2/org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar
+https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.50.0/error_prone_annotations-2.50.0.jar
+https://repo1.maven.org/maven2/com/google/j2objc/j2objc-annotations/3.1/j2objc-annotations-3.1.jar
+https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
+
+# Other dependencies of cdm-core.
+https://repo1.maven.org/maven2/com/beust/jcommander/1.82/jcommander-1.82.jar
+https://repo1.maven.org/maven2/com/google/protobuf/protobuf-java/4.36.1/protobuf-java-4.36.1.jar
+https://repo1.maven.org/maven2/com/google/re2j/re2j/1.8/re2j-1.8.jar
+https://repo1.maven.org/maven2/joda-time/joda-time/2.14.3/joda-time-2.14.3.jar
+https://repo1.maven.org/maven2/org/jdom/jdom2/2.0.6.1/jdom2-2.0.6.1.jar
+
+# Logging. The slf4j-jdk14 binding is optional: it redirects UCAR logging to java.util.logging,
+# which is the logging framework configured by Apache SIS. Without a binding, SLF4J discards
+# the log records and emits a warning at startup.
+https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.19/slf4j-api-2.0.19.jar
+https://repo1.maven.org/maven2/org/slf4j/slf4j-jdk14/2.0.19/slf4j-jdk14-2.0.19.jar

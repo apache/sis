@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.lang.module.ModuleDescriptor;
 import java.awt.SplashScreen;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -44,6 +45,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.scene.image.Image;
+import org.apache.sis.gui.setup.FXFinder;
 import org.apache.sis.gui.dataset.ResourceExplorer;
 import org.apache.sis.gui.internal.BackgroundThreads;
 import org.apache.sis.gui.internal.ExceptionReporter;
@@ -63,11 +65,10 @@ import org.apache.sis.util.resources.Vocabulary;
 /**
  * Entry point for Apache <abbr>SIS</abbr> application.
  * Current implementation shows a {@link ResourceExplorer} on which user can drop the files to open.
- * The content shown by this {@code Main} class may change in any future Apache <abbr>SIS</abbr> version.
  *
  * @author  Smaniotto Enzo (GSoC)
  * @author  Martin Desruisseaux (Geomatys)
- * @version 1.7
+ * @version 1.8
  * @since SIS 1.1
  */
 public class DataViewer extends Application {
@@ -86,8 +87,20 @@ public class DataViewer extends Application {
      *
      * @param args  the command-line options.
      */
-    @SuppressWarnings("UseOfSystemOutOrSystemErr")
+    @SuppressWarnings({"UseOfSystemOutOrSystemErr", "CallToPrintStackTrace"})
     public static void main(final String[] args) {
+        try {
+            final var version = Application.class.getModule().getDescriptor().version().get();
+            final var require = ModuleDescriptor.Version.parse(String.valueOf(FXFinder.JAVAFX_VERSION));
+            if (version.compareTo(require) < 0) {
+                System.err.println("Found OpenJFX version " + version + " while " + require + " is required.");
+                return;
+            }
+        } catch (RuntimeException e) {
+            System.err.println("OpenJFX is not on the module-path as expected:");
+            e.printStackTrace();
+            return;
+        }
         if (args != null && args.length != 0) {
             final var files = new ArrayList<>(Arrays.asList(args));
             Option.parse(files.iterator());

@@ -16,20 +16,52 @@
 # limitations under the License.
 # ------------------------------------------------------------------------
 
-set -o errexit
-
-BASE_DIR="`dirname "$( readlink -f "$0"; )";`/.."
+if ! SCRIPT=`readlink -f "$0"`
+then
+    echo "Cannot resolve the path to the $0 script." >&2
+    exit 1
+fi
+BASE_DIR="`dirname "$SCRIPT"`/.."
 SIS_DATA="${SIS_DATA:-$BASE_DIR/data}"
 export SIS_DATA
 unset  SIS_HOME
 
-COLUMNS=${COLUMNS:-`tput cols`}
+if [ -z "$COLUMNS" ]
+then
+    COLUMNS=`tput cols 2>/dev/null` || COLUMNS=80
+fi
 export COLUMNS
 
+
+# Prepare module path, then add optional dependencies if present.
+MODULE_PATH=$BASE_DIR/lib:$BASE_DIR/lib/app/org.apache.sis.console.jar
+ADD_OPTIONAL_MODULES=
+
+for file in "$BASE_DIR"/lib/UCAR/cdm-core-*.jar
+do
+    if [ -e "$file" ]
+    then
+        ADD_OPTIONAL_MODULES="--add-modules cdm.core,udunits,com.google.common"
+        MODULE_PATH=$MODULE_PATH:$BASE_DIR/lib/UCAR
+    fi
+    break
+done
+
+for file in "$BASE_DIR"/lib/AWS/s3-*.jar
+do
+    if [ -e "$file" ]
+    then
+        MODULE_PATH=$MODULE_PATH:$BASE_DIR/lib/AWS
+    fi
+    break
+done
+
 # Execute SIS with any optional JAR that the user may put in the 'lib' directory.
-java --module-path "$BASE_DIR/lib:$BASE_DIR/lib/app/org.apache.sis.console.jar" \
+java --module-path "$MODULE_PATH" \
+     --enable-native-access org.apache.sis.storage.gdal \
      -Djava.util.logging.config.class="org.apache.sis.util.logging.Initializer" \
      -Djava.util.logging.config.file="$BASE_DIR/conf/logging.properties" \
      -Dorg.apache.sis.trustedEnvironment=true \
+     $ADD_OPTIONAL_MODULES \
      --module org.apache.sis.console/org.apache.sis.console.Command \
      $SIS_OPTS "$@"
