@@ -40,7 +40,7 @@ IF EXIST "%BASE_DIR%\lib\UCAR\cdm-core-*.jar" SET "MODULE_PATH=%MODULE_PATH%;%BA
 IF EXIST "%BASE_DIR%\lib\AWS\s3-*.jar" SET "MODULE_PATH=%MODULE_PATH%;%BASE_DIR%\lib\AWS"
 
 REM Execute SIS with any optional JAR that the user may put in the 'lib' directory.
-java -splash:"%BASE_DIR%\lib\logo.jpg"^
+java -splash:"%BASE_DIR%\lib\logo.png"^
      --module-path "%MODULE_PATH%"^
      --enable-native-access javafx.graphics,org.apache.sis.storage.gdal^
      -Djava.util.logging.config.class=org.apache.sis.util.logging.Initializer^

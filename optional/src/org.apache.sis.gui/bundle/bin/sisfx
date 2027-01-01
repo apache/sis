@@ -87,7 +87,7 @@ done
 #
 # Execute SIS with any optional JAR that the user may put in the `lib` directory.
 #
-java -splash:"$BASE_DIR/lib/logo.jpg" \
+java -splash:"$BASE_DIR/lib/logo.png" \
      --module-path "$MODULE_PATH" \
      --enable-native-access javafx.graphics,org.apache.sis.storage.gdal \
      -Djava.util.logging.config.class="org.apache.sis.util.logging.Initializer" \

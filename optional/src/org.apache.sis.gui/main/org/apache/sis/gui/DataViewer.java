@@ -222,7 +222,7 @@ public class DataViewer extends Application {
         final Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
         window.setTitle("Apache Spatial Information System");
         window.getIcons().addAll(new Image(DataViewer.class.getResourceAsStream("SIS_64px.png")),
-                                 new Image(DataViewer.class.getResourceAsStream("SIS_128px.png")));
+                                 new Image(DataViewer.class.getResourceAsStream("SIS_180px.png")));
         window.setScene(scene);
         window.setWidth (0.75 * bounds.getWidth());
         window.setHeight(0.75 * bounds.getHeight());
